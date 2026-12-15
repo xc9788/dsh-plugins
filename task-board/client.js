@@ -6,12 +6,12 @@ window.__ModuleLoader__.load({
     const NS = 'taskBoard'
     const PANEL_ID = 'task-board'
     const ROUTE_PATH = '/local-plugin/task-board'
-    const STATUSES = ['planned', 'todo', 'doing', 'done', 'paused']
+    const STATUSES = ['todo', 'doing', 'done', 'paused']
 
     const zh = {
       'panel': '任务看板',
       'title': '任务看板',
-      'subtitle': '按状态查看所有会话任务',
+      'subtitle': '按状态查看所有会话任务，拖拽卡片可切换状态',
       'allWorkspaces': '全部工作区',
       'workspaceFilter': '筛选工作区',
       'searchPlaceholder': '搜索会话标题或工作区',
@@ -20,6 +20,9 @@ window.__ModuleLoader__.load({
       'dismiss': '关闭',
       'loadError': '无法读取任务状态，当前显示自动推断的状态',
       'saveError': '状态保存失败，请重试',
+      'archiveError': '归档操作失败；如果会话仍在运行，请先停止或使用侧栏归档',
+      'archiveAction': '归档',
+      'unarchiveAction': '取消归档',
       'changeStatus': '更改任务状态',
       'emptyColumn': '暂无会话',
       'blankTitle': '新会话',
@@ -31,7 +34,6 @@ window.__ModuleLoader__.load({
       'time.minutes': '{count} 分钟前',
       'time.hours': '{count} 小时前',
       'time.days': '{count} 天前',
-      'status.planned': '待规划',
       'status.todo': '待办',
       'status.doing': '进行中',
       'status.done': '已完成',
@@ -40,7 +42,7 @@ window.__ModuleLoader__.load({
     const en = {
       'panel': 'Task board',
       'title': 'Task board',
-      'subtitle': 'All session tasks grouped by status',
+      'subtitle': 'All session tasks grouped by status; drag a card to change its status',
       'allWorkspaces': 'All workspaces',
       'workspaceFilter': 'Filter by workspace',
       'searchPlaceholder': 'Search session title or workspace',
@@ -49,6 +51,9 @@ window.__ModuleLoader__.load({
       'dismiss': 'Dismiss',
       'loadError': 'Cannot read task statuses; showing inferred statuses',
       'saveError': 'Could not save the status. Try again.',
+      'archiveError': 'Could not archive the session; stop it first or use the sidebar archive action if it is still running',
+      'archiveAction': 'Archive',
+      'unarchiveAction': 'Unarchive',
       'changeStatus': 'Change task status',
       'emptyColumn': 'No sessions',
       'blankTitle': 'New session',
@@ -60,7 +65,6 @@ window.__ModuleLoader__.load({
       'time.minutes': '{count}m ago',
       'time.hours': '{count}h ago',
       'time.days': '{count}d ago',
-      'status.planned': 'Planned',
       'status.todo': 'To do',
       'status.doing': 'In progress',
       'status.done': 'Done',
@@ -94,7 +98,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-link-button { border: 0; padding: 0 4px; background: transparent; color: var(--dsw-alias-state-business-primary);
         font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; }
       .dsh-tb-link-button:hover { text-decoration: underline; }
-      .dsh-tb-board { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 12px;
+      .dsh-tb-board { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 12px;
         overflow-x: auto; padding-bottom: 6px; --dsh-scrollbar-width: 9px; --dsh-scrollbar-thumb-border: 2px; }
       .dsh-tb-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
         border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-layer-2); }
@@ -130,12 +134,13 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-workspace { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .dsh-tb-time { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
-      .dsh-tb-card-select { width: 100%; height: 24px; box-sizing: border-box; padding: 0 6px; border: 0;
-        border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-interactive-bg-hover);
-        color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer;
-        outline: none; }
-      .dsh-tb-card-select:disabled { cursor: default; opacity: 0.6; }
-      .dsh-tb-card-select:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+      .dsh-tb-card-action { flex: none; margin: 0; padding: 2px 4px; border: 0; border-radius: var(--dsw-radius-sm);
+        background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 11px; line-height: 16px;
+        white-space: nowrap; cursor: pointer; }
+      .dsh-tb-card-action:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover);
+        color: var(--dsw-alias-label-secondary); }
+      .dsh-tb-card-action:disabled { cursor: default; opacity: 0.5; }
+      .dsh-tb-card-action:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
       .dsh-tb-empty { padding: 16px 8px; text-align: center; font-size: 12px; line-height: 18px;
         color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-loading { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px;
@@ -145,7 +150,7 @@ window.__ModuleLoader__.load({
       @keyframes dsh-tb-spin { to { transform: rotate(360deg); } }
       .dsh-tb-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
         white-space: nowrap; border: 0; }
-      @media (max-width: 1180px) { .dsh-tb-board { grid-template-columns: repeat(5, minmax(240px, 1fr)); } }
+      @media (max-width: 1180px) { .dsh-tb-board { grid-template-columns: repeat(4, minmax(260px, 1fr)); } }
       @media (max-width: 767px) { .dsh-tb-content { padding-inline: 20px; }
         .dsh-tb-search { width: 100%; min-width: 0; } .dsh-tb-tools { width: 100%; } .dsh-tb-filter { flex: 1; min-width: 0; } }
     `
@@ -155,8 +160,10 @@ window.__ModuleLoader__.load({
         && typeof data.tasks === 'object' && !Array.isArray(data.tasks) ? data.tasks : {}
       const out = {}
       for (const [sessionId, entry] of Object.entries(tasks)) {
-        if (entry !== null && typeof entry === 'object' && STATUSES.includes(entry.status)) {
-          out[sessionId] = { status: entry.status, updatedAt: typeof entry.updatedAt === 'number' ? entry.updatedAt : 0 }
+        if (entry === null || typeof entry !== 'object') continue
+        const status = entry.status === 'planned' ? 'todo' : entry.status
+        if (STATUSES.includes(status)) {
+          out[sessionId] = { status, updatedAt: typeof entry.updatedAt === 'number' ? entry.updatedAt : 0 }
         }
       }
       return out
@@ -195,19 +202,21 @@ window.__ModuleLoader__.load({
         }
 
         const TaskBoardPage = (props) => {
-          const { useSessions, useWorkspaces, t } = props
+          const { useSessions, useWorkspaces, useSessionStatus, t } = props
           const sessions = useSessions(state => state)
           const workspaces = useWorkspaces(state => state)
+          const sessionStatuses = useSessionStatus(state => state)
           const [tasks, setTasks] = React.useState({})
           const [statusPhase, setStatusPhase] = React.useState('loading')
           const [loadError, setLoadError] = React.useState(false)
-          const [actionError, setActionError] = React.useState(false)
+          const [actionError, setActionError] = React.useState(null)
           const [reloadToken, setReloadToken] = React.useState(0)
           const [workspaceFilter, setWorkspaceFilter] = React.useState('all')
           const [query, setQuery] = React.useState('')
           const [dragOver, setDragOver] = React.useState(null)
           const [draggingId, setDraggingId] = React.useState(null)
           const [savingId, setSavingId] = React.useState(null)
+          const [archivingId, setArchivingId] = React.useState(null)
           const savingRef = React.useRef(null)
 
           React.useEffect(() => {
@@ -255,22 +264,25 @@ window.__ModuleLoader__.load({
               const workspace = workspaceBySession.get(sessionId)
               const stored = tasks[sessionId]?.status
               const archived = archivedSet.has(sessionId)
+              const live = sessionStatuses?.get(sessionId)
+              const running = summary.running === true || live?.running === true
+              const waiting = live?.pendingInteraction !== undefined
               const status = STATUSES.includes(stored)
                 ? stored
-                : archived ? 'paused' : summary.blank ? 'planned' : summary.running ? 'doing' : 'done'
+                : archived ? 'paused' : (running || waiting) ? 'doing' : summary.blank ? 'todo' : 'done'
               result.push({
                 sessionId,
                 title: summary.blank ? t('blankTitle') : (summary.title || summary.displayTitle || t('unnamed')),
                 workspaceTitle: workspace?.title ?? t('ungrouped'),
                 workspacePath: workspace?.path,
                 updatedAt: summary.updatedAt ?? 0,
-                running: summary.running === true,
+                running,
                 archived,
                 status,
               })
             }
             return result
-          }, [sessions, workspaceBySession, archivedSet, tasks, t])
+          }, [sessions, workspaceBySession, archivedSet, sessionStatuses, tasks, t])
 
           const rows = React.useMemo(() => {
             const normalized = query.trim().toLowerCase()
@@ -292,7 +304,7 @@ window.__ModuleLoader__.load({
             if (!STATUSES.includes(status) || savingRef.current !== null) return
             savingRef.current = sessionId
             setSavingId(sessionId)
-            setActionError(false)
+            setActionError(null)
             try {
               const response = await fetch(ROUTE_PATH, {
                 method: 'POST',
@@ -308,10 +320,26 @@ window.__ModuleLoader__.load({
                 setLoadError(false)
               }
             } catch {
-              setActionError(true)
+              setActionError('saveError')
             } finally {
               savingRef.current = null
               setSavingId(null)
+            }
+          }
+
+          const toggleArchive = async (row) => {
+            if (archivingId !== null) return
+            setArchivingId(row.sessionId)
+            setActionError(null)
+            try {
+              const uiWorkspace = ctx.get('uiWorkspace')
+              if (uiWorkspace === undefined) throw new Error('workspace service unavailable')
+              if (row.archived) await uiWorkspace.unarchiveSession(row.sessionId)
+              else await uiWorkspace.archiveSession(row.sessionId)
+            } catch {
+              setActionError('archiveError')
+            } finally {
+              setArchivingId(null)
             }
           }
 
@@ -325,7 +353,7 @@ window.__ModuleLoader__.load({
           }
 
           const workspaceTitles = [...new Set((workspaces?.items ?? []).map(item => item.title))]
-          const notice = loadError || actionError
+          const notice = loadError || actionError !== null
 
           const renderCard = (row) => h('div', {
             key: row.sessionId,
@@ -351,16 +379,15 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dsh-tb-title' }, row.title)),
           h('div', { className: 'dsh-tb-card-meta' },
             h('span', { className: 'dsh-tb-workspace', title: row.workspaceTitle }, row.workspaceTitle),
-            row.archived ? h('span', { className: 'dsh-tb-time' }, t('archived')) : null,
-            h('span', { className: 'dsh-tb-time' }, relativeTime(row.updatedAt, t))),
-          h('select', {
-            className: 'dsh-tb-card-select',
-            value: row.status,
-            disabled: savingId !== null,
-            'aria-label': `${t('changeStatus')}：${row.title}`,
-            onClick: (event) => { event.stopPropagation() },
-            onChange: (event) => { void updateStatus(row.sessionId, event.target.value) },
-          }, STATUSES.map(option => h('option', { key: option, value: option }, t(`status.${option}`)))))
+            h('span', { className: 'dsh-tb-time' }, row.archived ? t('archived') : relativeTime(row.updatedAt, t)),
+            h('button', {
+              type: 'button',
+              className: 'dsh-tb-card-action',
+              disabled: archivingId !== null,
+              title: row.archived ? t('unarchiveAction') : t('archiveAction'),
+              'aria-label': `${row.archived ? t('unarchiveAction') : t('archiveAction')}：${row.title}`,
+              onClick: (event) => { event.stopPropagation(); void toggleArchive(row) },
+            }, row.archived ? t('unarchiveAction') : t('archiveAction'))))
 
           const renderColumn = (status) => {
             const items = columns[status]
@@ -424,14 +451,14 @@ window.__ModuleLoader__.load({
                       onChange: (event) => { setQuery(event.target.value) },
                     }))),
                 notice ? h('div', { className: 'dsh-tb-notice', role: 'alert' },
-                  h('span', null, loadError ? t('loadError') : t('saveError')),
+                  h('span', null, loadError ? t('loadError') : t(actionError)),
                   loadError ? h('button', {
                     type: 'button', className: 'dsh-tb-link-button',
                     onClick: () => { setReloadToken(value => value + 1) },
                   }, t('retry')) : null,
                   h('button', {
                     type: 'button', className: 'dsh-tb-link-button',
-                    onClick: () => { if (loadError) setLoadError(false); if (actionError) setActionError(false) },
+                    onClick: () => { if (loadError) setLoadError(false); if (actionError !== null) setActionError(null) },
                   }, t('dismiss'))) : null,
                 h('div', { className: 'dsh-tb-board' },
                   STATUSES.map(renderColumn)))))

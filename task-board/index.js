@@ -12,7 +12,7 @@ export const ROUTE_PATH = '/local-plugin/task-board'
 
 const MAX_BODY_BYTES = 64 * 1024
 const MAX_SESSION_ID_LENGTH = 200
-const STATUSES = new Set(['planned', 'todo', 'doing', 'done', 'paused'])
+const STATUSES = new Set(['todo', 'doing', 'done', 'paused'])
 
 let writeTail = Promise.resolve()
 
@@ -49,12 +49,13 @@ async function readState() {
   }
   const tasks = {}
   for (const [sessionId, entry] of Object.entries(parsed.tasks)) {
+    const status = entry !== null && typeof entry === 'object' && entry.status === 'planned' ? 'todo' : entry?.status
     if (entry === null || typeof entry !== 'object' || Array.isArray(entry)
-      || typeof entry.status !== 'string' || !STATUSES.has(entry.status)
+      || typeof status !== 'string' || !STATUSES.has(status)
       || typeof entry.updatedAt !== 'number' || !Number.isFinite(entry.updatedAt)) {
       throw Object.assign(new Error('invalid task board state entry'), { status: 500, code: 'state-read-failed' })
     }
-    tasks[sessionId] = { status: entry.status, updatedAt: entry.updatedAt }
+    tasks[sessionId] = { status, updatedAt: entry.updatedAt }
   }
   return { version: 1, tasks }
 }
@@ -105,10 +106,12 @@ async function mutate(body) {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
     throw Object.assign(new Error('invalid request'), { status: 400, code: 'invalid-request' })
   }
-  const { sessionId, status } = body
+  const { sessionId } = body
+  let { status } = body
   if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_SESSION_ID_LENGTH) {
     throw Object.assign(new Error('invalid session id'), { status: 400, code: 'invalid-session-id' })
   }
+  if (status === 'planned') status = 'todo'
   if (typeof status !== 'string' || !STATUSES.has(status)) {
     throw Object.assign(new Error('invalid status'), { status: 400, code: 'invalid-status' })
   }
