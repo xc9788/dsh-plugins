@@ -18,6 +18,7 @@ window.__ModuleLoader__.load({
       'extra': '附加目录',
       'remove': '移除',
       'addDirectory': '添加目录',
+      'manageMenu': '工作区目录…',
       'close': '关闭',
       'loading': '正在读取目录…',
       'pickerTitle': '选择目录（可多选）',
@@ -56,6 +57,7 @@ window.__ModuleLoader__.load({
       'extra': 'Additional',
       'remove': 'Remove',
       'addDirectory': 'Add directories',
+      'manageMenu': 'Workspace directories…',
       'close': 'Close',
       'loading': 'Loading directories…',
       'pickerTitle': 'Select directories (multiple)',
@@ -601,6 +603,81 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'multi-directory-workspace: locale')
 
+        const WorkspaceDirectoryMenuEntry = (props) => {
+          const { sessionId, useMenuOpenState, useWorkspaces, useDocumentPortal, t } = props
+          const workspaces = useWorkspaces(state => state.items)
+          const workspace = workspaces.find(item => Array.isArray(item.sessionIds) && item.sessionIds.includes(sessionId))
+          const [, setMenuOpen] = useMenuOpenState()
+          const [open, setOpen] = React.useState(false)
+          const [data, setData] = React.useState(null)
+          const [error, setError] = React.useState(null)
+          const [busy, setBusy] = React.useState(false)
+          const [reloadToken, setReloadToken] = React.useState(0)
+          const workspaceId = workspace?.workspaceId
+          const Portal = useDocumentPortal()
+          React.useEffect(() => {
+            setData(null)
+            setError(null)
+            if (!open || typeof workspaceId !== 'string' || workspaceId.length === 0) return undefined
+            let disposed = false
+            let sequence = 0
+            const load = () => {
+              const current = ++sequence
+              fetchDirectories(workspaceId).then((next) => {
+                if (disposed || current !== sequence) return
+                setData(next)
+                setError(null)
+              }).catch((reason) => {
+                if (disposed || current !== sequence) return
+                setError(displayError(reason, t))
+              })
+            }
+            load()
+            return () => { disposed = true }
+          }, [open, workspaceId, t, reloadToken])
+          if (workspace === undefined) return null
+          const update = async (action, value) => {
+            setBusy(true)
+            try {
+              const next = await updateDirectories(workspaceId, action, value)
+              setData(next)
+              setError(null)
+              notifyWorkspaceDirectoriesChanged()
+              return next
+            } finally {
+              setBusy(false)
+            }
+          }
+          return h(React.Fragment, null,
+            h('button', {
+              type: 'button',
+              role: 'menuitem',
+              onClick: () => { setMenuOpen(false); setOpen(true) },
+            }, t('manageMenu')),
+            open ? h(WorkspaceDirectoryManager, {
+              workspaceId,
+              data,
+              busy,
+              error,
+              t,
+              Portal,
+              listDirectory: (path, signal) => {
+                const uiWorkspace = ctx.get('uiWorkspace')
+                if (uiWorkspace === undefined) throw new Error('workspace directory service unavailable')
+                return uiWorkspace.listDirectory(path, signal)
+              },
+              createDirectory: (path, name) => {
+                const uiWorkspace = ctx.get('uiWorkspace')
+                if (uiWorkspace === undefined) throw new Error('workspace directory service unavailable')
+                return uiWorkspace.createDirectory(path, name)
+              },
+              onAdd: async (paths) => { await update('add', paths) },
+              onRemove: async (path) => { await update('remove', path) },
+              onClose: () => { setOpen(false) },
+              onRetry: () => { setReloadToken(value => value + 1) },
+            }) : null)
+        }
+
         const DirectoryFlow = (props) => {
           const Portal = props.useDocumentPortal()
           const [submitting, setSubmitting] = React.useState(false)
@@ -655,6 +732,12 @@ window.__ModuleLoader__.load({
           order: 2,
           locale: NS,
         }, WorkspaceDirectoriesControl))
+        ctx.slots.inject('sidebar.workspaces.session.menu.item', () => ctx.slots.register({
+          name: 'sidebar.workspaces.session.menu.item',
+          id: 'multi-directory-workspace',
+          order: 500,
+          locale: NS,
+        }, WorkspaceDirectoryMenuEntry))
       },
     }
   },
