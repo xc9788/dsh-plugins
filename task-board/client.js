@@ -24,6 +24,8 @@ window.__ModuleLoader__.load({
       'archiveAction': '归档',
       'draftBadge': '输入中',
       'processingBadge': '处理中',
+      'unreadBadge': '未读',
+      'unreadHint': '完成后尚未打开查看',
       'pending.approval': '需要授权',
       'pending.question': '等待回答',
       'pending.planReview': '等待确认计划',
@@ -72,6 +74,8 @@ window.__ModuleLoader__.load({
       'archiveAction': 'Archive',
       'draftBadge': 'Draft',
       'processingBadge': 'Working',
+      'unreadBadge': 'Unread',
+      'unreadHint': 'Completed and not opened yet',
       'pending.approval': 'Approval needed',
       'pending.question': 'Answer needed',
       'pending.planReview': 'Plan review',
@@ -172,6 +176,8 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-state-done-primary); }
       .dsh-tb-badge.is-processing { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 13%, transparent);
         color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-badge.is-unread { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 13%, transparent);
+        color: var(--dsw-alias-state-success-primary); }
       .dsh-tb-preview { position: fixed; z-index: 1200; box-sizing: border-box; padding: 10px 12px;
         border: 0; border-radius: var(--dsw-radius-lg); background: var(--dsw-specific-menu);
         backdrop-filter: var(--dsw-menu-backdrop-filter);
@@ -401,6 +407,7 @@ window.__ModuleLoader__.load({
               const pendingKind = live?.pendingInteraction?.kind
               const waiting = pendingKind !== undefined
               const hasDraft = drafts[sessionId] === true
+              const unread = live?.completionUnread === true && !archived
               const status = STATUSES.includes(stored)
                 ? stored
                 : archived ? 'paused' : (running || waiting) ? 'doing' : (summary.blank || hasDraft) ? 'todo' : 'done'
@@ -413,6 +420,7 @@ window.__ModuleLoader__.load({
                 running,
                 archived,
                 hasDraft,
+                unread,
                 pendingKind,
                 status,
               })
@@ -489,6 +497,7 @@ window.__ModuleLoader__.load({
 
           const toggleArchive = async (row) => {
             if (archivingId !== null) return
+            const keepBoard = activePanelId === PANEL_ID
             setArchivingId(row.sessionId)
             setActionError(null)
             try {
@@ -496,6 +505,14 @@ window.__ModuleLoader__.load({
               if (uiWorkspace === undefined) throw new Error('workspace service unavailable')
               if (row.archived) await uiWorkspace.unarchiveSession(row.sessionId)
               else await uiWorkspace.archiveSession(row.sessionId)
+              if (keepBoard) {
+                const layout = ctx.get('layout')
+                if (layout !== undefined) {
+                  setTimeout(() => {
+                    if (layout.panelInfo.getSnapshot().activePanelId !== PANEL_ID) layout.selectPanel(PANEL_ID)
+                  }, 0)
+                }
+              }
             } catch {
               setActionError('archiveError')
             } finally {
@@ -539,10 +556,11 @@ window.__ModuleLoader__.load({
             onClick: () => { if (!row.archived) openSession(row.sessionId) },
           },
           h('span', { className: 'dsh-tb-title' }, row.title)),
-          (row.pendingKind !== undefined || row.hasDraft || row.running) ? h('div', { className: 'dsh-tb-hints' },
+          (row.pendingKind !== undefined || row.hasDraft || row.running || row.unread) ? h('div', { className: 'dsh-tb-hints' },
             row.pendingKind !== undefined ? h('span', { className: 'dsh-tb-badge is-warning' }, pendingTextOf(row.pendingKind, t)) : null,
             row.running ? h('span', { className: 'dsh-tb-badge is-processing' }, t('processingBadge')) : null,
-            row.hasDraft ? h('span', { className: 'dsh-tb-badge is-draft' }, t('draftBadge')) : null) : null,
+            row.hasDraft ? h('span', { className: 'dsh-tb-badge is-draft' }, t('draftBadge')) : null,
+            row.unread ? h('span', { className: 'dsh-tb-badge is-unread', title: t('unreadHint') }, t('unreadBadge')) : null) : null,
           h('div', { className: 'dsh-tb-card-meta' },
             h('span', { className: 'dsh-tb-workspace', title: row.workspaceTitle }, row.workspaceTitle),
             h('span', { className: 'dsh-tb-time' }, row.archived
