@@ -440,7 +440,7 @@ window.__ModuleLoader__.load({
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist',
           id: PANEL_ID,
-          order: 5,
+          order: -5,
           label: () => t('panel'),
           locale: NS,
         }, TaskBoardIcon))
