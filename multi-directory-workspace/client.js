@@ -724,7 +724,7 @@ window.__ModuleLoader__.load({
           'sidebar.workspaces.directoryFlow',
           'workspace.picker.directoryFlow',
         ]) {
-          ctx.slots.inject(name, () => ctx.slots.register({ name, locale: NS }, DirectoryFlow))
+          ctx.slots.inject(name, () => ctx.slots.register({ name, locale: NS, priority: -1 }, DirectoryFlow))
         }
         ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
           name: 'conversation.composer.dock',
