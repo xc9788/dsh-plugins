@@ -58,7 +58,8 @@ window.__ModuleLoader__.load({
       'continueInput': '继续输入',
       'continueTitle': '继续会话',
       'continuePlaceholder': '输入会话内容',
-      'continueSubmit': '追加并打开',
+      'continueSubmit': '提交会话',
+      'continueQueue': '排队发送',
       'continueSave': '临时保存',
       'continueClear': '清空',
       'continueEmpty': '请输入会话内容',
@@ -67,6 +68,7 @@ window.__ModuleLoader__.load({
       'imagePreviewClose': '关闭图片预览',
       'continueError': '追加输入失败，请重试',
       'continueHint': '支持直接粘贴或拖入图片、文件',
+      'continueRunningHint': '会话处理中，提交会话将插话发送',
       'fileFallback': '文件',
       'removeFile': '移除文件',
       'pending.approval': '需要授权',
@@ -151,7 +153,8 @@ window.__ModuleLoader__.load({
       'continueInput': 'Continue input',
       'continueTitle': 'Continue conversation',
       'continuePlaceholder': 'Session content',
-      'continueSubmit': 'Append and open',
+      'continueSubmit': 'Submit',
+      'continueQueue': 'Queue message',
       'continueSave': 'Save draft',
       'continueClear': 'Clear',
       'continueEmpty': 'Enter session content',
@@ -160,6 +163,7 @@ window.__ModuleLoader__.load({
       'imagePreviewClose': 'Close image preview',
       'continueError': 'Could not append the input. Try again.',
       'continueHint': 'Paste or drop images and files here',
+      'continueRunningHint': 'The session is running; Submit steers the current turn',
       'fileFallback': 'File',
       'removeFile': 'Remove file',
       'pending.approval': 'Approval needed',
@@ -581,6 +585,45 @@ window.__ModuleLoader__.load({
       } catch {
         // Persisting a temporary draft is best-effort when browser storage is unavailable.
       }
+    }
+
+    function waitForDraftUploads(conversation, ids) {
+      if (conversation?.fileUploads === undefined) return Promise.resolve()
+      const unique = [...new Set(ids)]
+      const isReady = (uploads, id) => uploads[id] === undefined || uploads[id].status === 'ready'
+      const errorOf = (uploads) => {
+        for (const id of unique) {
+          const upload = uploads[id]
+          if (upload?.status === 'error') return upload
+        }
+        return null
+      }
+      const initial = conversation.fileUploads.getSnapshot()
+      const initialError = errorOf(initial)
+      if (initialError !== null) return Promise.reject(new Error(initialError.reason ?? initialError.message ?? 'upload failed'))
+      if (unique.every(id => isReady(initial, id))) return Promise.resolve()
+      return new Promise((resolve, reject) => {
+        let settled = false
+        let off = null
+        const check = () => {
+          if (settled) return
+          const uploads = conversation.fileUploads.getSnapshot()
+          const error = errorOf(uploads)
+          if (error !== null) {
+            settled = true
+            if (off !== null) off()
+            reject(new Error(error.reason ?? error.message ?? 'upload failed'))
+            return
+          }
+          if (unique.every(id => isReady(uploads, id))) {
+            settled = true
+            if (off !== null) off()
+            resolve()
+          }
+        }
+        off = conversation.fileUploads.subscribe(check)
+        check()
+      })
     }
 
     function pendingTextOf(pending, t) {
@@ -1349,7 +1392,91 @@ window.__ModuleLoader__.load({
             }
           }
 
-          const submitContinue = () => persistContinue(true)
+          const submitContinue = async (queueOnly) => {
+            if (continueDialog === null || continueBusy) return
+            const text = continueText
+            const files = continueFiles.map(item => item.file)
+            const original = continueDialog.original
+            const removedIds = continueDialog.removedIds
+            const clearAll = continueDialog.clearAll === true
+            const hasContent = text.trim().length > 0 || files.length > 0 || continueDialog.existingAttachments.length > 0
+            if (!hasContent) {
+              setContinueError(t('continueEmpty'))
+              return
+            }
+            setContinueBusy(true)
+            setContinueError(null)
+            try {
+              const sessionsService = ctx.get('sessions')
+              const conversation = ctx.get('conversation')
+              if (sessionsService === undefined || conversation?.input?.for === undefined
+                || conversation?.createDrafts === undefined || conversation?.resolveDraftAttachments === undefined) {
+                throw new Error('session input service unavailable')
+              }
+              const sessionId = continueDialog.row.sessionId
+              await sessionsService.using(
+                sessionId,
+                { source: 'workspaceOperation' },
+                async (reference) => {
+                  const shell = conversation.input.for(reference.binding.ctx)
+                  const initial = shell.state.getSnapshot()
+                  if (initial.phase !== 'plain' && initial.phase !== 'claimed') {
+                    throw new Error('session input is busy')
+                  }
+                  const uploadImages = reference.binding.session.getSnapshot().subagent === null
+                  const drafts = files.length > 0 ? conversation.createDrafts(sessionId, files, uploadImages) : []
+                  try {
+                    await waitForDraftUploads(conversation, [
+                      ...(initial.attachmentIds ?? []),
+                      ...drafts.map(draft => draft.id),
+                    ])
+                  } catch (error) {
+                    conversation.releaseDraftAttachments(drafts)
+                    throw error
+                  }
+                  const active = shell.state.getSnapshot()
+                  const removeIds = new Set(removedIds)
+                  if (clearAll) {
+                    for (const id of active.attachmentIds ?? []) removeIds.add(id)
+                  }
+                  for (const id of removeIds) {
+                    if (shell.removeAttachment(id)) conversation.releaseDraftAttachment(id)
+                  }
+                  if (text !== original) {
+                    const result = conversation.input.requestDraftInitialization(reference.binding, {
+                      prompt: text,
+                      whenDraftExists: 'replace',
+                    })
+                    if (result === 'blocked') {
+                      conversation.releaseDraftAttachments(drafts)
+                      throw new Error('draft input is blocked')
+                    }
+                  }
+                  if (drafts.length > 0) {
+                    if (!shell.addAttachments(drafts.map(draft => draft.id))) {
+                      conversation.releaseDraftAttachments(drafts)
+                      throw new Error('draft attachments are blocked')
+                    }
+                  }
+                  const current = reference.binding.session.getSnapshot()
+                  const steeringAvailable = current.subagent === null || current.subagent.address.mode === 'continuable'
+                  const mode = queueOnly === true ? 'queue' : (current.running === true && steeringAvailable ? 'steer' : 'queue')
+                  shell.submit(mode, 'click')
+                  openSession(sessionId)
+                },
+              )
+              releaseContinuePreviews()
+              setImagePreview(null)
+              setContinueDialog(null)
+              setContinueText('')
+              setContinueFiles([])
+              setContinueError(null)
+            } catch {
+              setContinueError(t('continueError'))
+            } finally {
+              setContinueBusy(false)
+            }
+          }
 
           const clearContinueContent = () => {
             if (continueBusy) return
@@ -1734,6 +1861,9 @@ window.__ModuleLoader__.load({
 
           let continueDialogView = null
           if (continueDialog !== null) {
+            const runningNow = allRows.some(row => row.sessionId === continueDialog.row.sessionId && row.running)
+            const canSubmit = continueText.trim().length > 0 || continueFiles.length > 0
+              || continueDialog.existingAttachments.length > 0
             const pasteFiles = (event) => {
               const clipboard = event.clipboardData
               if (clipboard === null || clipboard === undefined) return
@@ -1827,6 +1957,7 @@ window.__ModuleLoader__.load({
                   'aria-label': `${t('removeFile')} ${file.name || t('fileFallback')}`,
                   onClick: (event) => { event.stopPropagation(); removeContinueFile(index) },
                 }, '×')))) : null,
+              runningNow ? h('div', { className: 'dsh-tb-modal-hint' }, t('continueRunningHint')) : null,
               h('div', { className: 'dsh-tb-modal-hint' }, t('continueHint'))),
             continueError !== null ? h('div', { className: 'dsh-tb-modal-error', role: 'alert' }, continueError) : null,
             h('div', { className: 'dsh-tb-modal-actions' },
@@ -1845,12 +1976,15 @@ window.__ModuleLoader__.load({
                   && continueDialog.removedIds.length === 0 && continueDialog.clearAll !== true),
                 onClick: () => { void persistContinue(false) },
               }, t('continueSave')),
+              runningNow ? h('button', {
+                type: 'button', className: 'dsh-tb-modal-button secondary',
+                disabled: continueBusy || !canSubmit,
+                onClick: () => { void submitContinue(true) },
+              }, t('continueQueue')) : null,
               h('button', {
                 type: 'button', className: 'dsh-tb-modal-button primary',
-                disabled: continueBusy || (continueText.trim().length === 0 && continueFiles.length === 0
-                  && continueDialog.existingAttachments.length === 0 && continueDialog.original.trim().length === 0
-                  && continueDialog.removedIds.length === 0 && continueDialog.clearAll !== true),
-                onClick: () => { void submitContinue() },
+                disabled: continueBusy || !canSubmit,
+                onClick: () => { void submitContinue(false) },
               }, t('continueSubmit'))))))
           }
 
