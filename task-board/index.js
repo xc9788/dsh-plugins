@@ -22,12 +22,12 @@ function statePath() {
   return join(home, 'data', 'task-board', 'state.json')
 }
 
-/** @returns {{ version: number, tasks: Record<string, { status: string, updatedAt: number }> }} Empty state. */
+/** @returns {{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean> }} Empty state. */
 function emptyState() {
-  return { version: 1, tasks: {} }
+  return { version: 1, tasks: {}, pins: {} }
 }
 
-/** @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }> }>} Stored state. */
+/** @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean> }>} Stored state. */
 async function readState() {
   let text
   try {
@@ -57,10 +57,22 @@ async function readState() {
     }
     tasks[sessionId] = { status, updatedAt: entry.updatedAt }
   }
-  return { version: 1, tasks }
+  const pins = {}
+  if (parsed.pins !== undefined && parsed.pins !== null) {
+    if (typeof parsed.pins !== 'object' || Array.isArray(parsed.pins)) {
+      throw Object.assign(new Error('invalid task board pin state'), { status: 500, code: 'state-read-failed' })
+    }
+    for (const [sessionId, pinned] of Object.entries(parsed.pins)) {
+      if (typeof pinned !== 'boolean') {
+        throw Object.assign(new Error('invalid task board pin entry'), { status: 500, code: 'state-read-failed' })
+      }
+      if (pinned) pins[sessionId] = true
+    }
+  }
+  return { version: 1, tasks, pins }
 }
 
-/** @param {{ version: number, tasks: Record<string, { status: string, updatedAt: number }> }} state - State to persist. @returns {Promise<void>} */
+/** @param {{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean> }} state - State to persist. @returns {Promise<void>} */
 async function persistState(state) {
   const file = statePath()
   await mkdir(dirname(file), { recursive: true })
@@ -140,16 +152,28 @@ async function readJsonBody(req) {
   return JSON.parse(Buffer.concat(chunks, size).toString('utf8'))
 }
 
-/** @param {unknown} body - Request body. @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }> }>} Updated state. */
+/** @param {unknown} body - Request body. @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean> }>} Updated state. */
 async function mutate(body) {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
     throw Object.assign(new Error('invalid request'), { status: 400, code: 'invalid-request' })
   }
   const { sessionId } = body
-  let { status } = body
   if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_SESSION_ID_LENGTH) {
     throw Object.assign(new Error('invalid session id'), { status: 400, code: 'invalid-session-id' })
   }
+  if (body.action === 'pin' || typeof body.pinned === 'boolean') {
+    if (typeof body.pinned !== 'boolean') {
+      throw Object.assign(new Error('invalid pinned state'), { status: 400, code: 'invalid-pinned' })
+    }
+    return await serialized(async () => {
+      const state = await readState()
+      if (body.pinned) state.pins[sessionId] = true
+      else delete state.pins[sessionId]
+      await persistState(state)
+      return state
+    })
+  }
+  let { status } = body
   if (status === 'planned') status = 'todo'
   if (typeof status !== 'string' || !STATUSES.has(status)) {
     throw Object.assign(new Error('invalid status'), { status: 400, code: 'invalid-status' })

@@ -26,6 +26,21 @@ window.__ModuleLoader__.load({
       'processingBadge': '处理中',
       'unreadBadge': '未读',
       'unreadHint': '完成后尚未打开查看',
+      'pinAction': '在当前栏置顶',
+      'unpinAction': '取消置顶',
+      'pinned': '已置顶',
+      'renameAction': '重命名会话',
+      'markUnreadAction': '标记未读',
+      'markReadAction': '标记已读',
+      'copySessionId': '复制 Session ID',
+      'renameTitle': '重命名会话',
+      'renamePlaceholder': '输入会话标题',
+      'save': '保存',
+      'cancel': '取消',
+      'renameError': '重命名失败，请重试',
+      'pinError': '置顶操作失败，请重试',
+      'markError': '标记未读失败，请重试',
+      'copyFailed': '复制 Session ID 失败',
       'pending.approval': '需要授权',
       'pending.question': '等待回答',
       'pending.planReview': '等待确认计划',
@@ -76,6 +91,21 @@ window.__ModuleLoader__.load({
       'processingBadge': 'Working',
       'unreadBadge': 'Unread',
       'unreadHint': 'Completed and not opened yet',
+      'pinAction': 'Pin to top of this column',
+      'unpinAction': 'Unpin',
+      'pinned': 'Pinned',
+      'renameAction': 'Rename session',
+      'markUnreadAction': 'Mark as unread',
+      'markReadAction': 'Mark as read',
+      'copySessionId': 'Copy Session ID',
+      'renameTitle': 'Rename session',
+      'renamePlaceholder': 'Session title',
+      'save': 'Save',
+      'cancel': 'Cancel',
+      'renameError': 'Could not rename the session. Try again.',
+      'pinError': 'Could not change the pin state. Try again.',
+      'markError': 'Could not change the read state. Try again.',
+      'copyFailed': 'Could not copy the Session ID',
       'pending.approval': 'Approval needed',
       'pending.question': 'Answer needed',
       'pending.planReview': 'Plan review',
@@ -189,6 +219,38 @@ window.__ModuleLoader__.load({
       .dsh-tb-preview-text { display: -webkit-box; overflow: hidden; white-space: pre-wrap;
         overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 14; }
       .dsh-tb-preview-empty { color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-pin { display: inline-flex; align-items: center; justify-content: center; flex: none;
+        width: 12px; height: 12px; margin-top: 4px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-context-menu { position: fixed; z-index: 1250; display: flex; flex-direction: column; box-sizing: border-box;
+        min-width: 180px; max-width: min(280px, calc(100vw - 16px)); padding: 4px; border-radius: var(--dsw-radius-lg);
+        background: var(--dsw-specific-menu); backdrop-filter: var(--dsw-menu-backdrop-filter);
+        --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+        box-shadow: var(--dsw-elevation-prominent); font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary); }
+      .dsh-tb-menu-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; box-sizing: border-box;
+        padding: 6px 8px; border: none; border-radius: var(--dsw-radius-md); background: transparent;
+        color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; }
+      .dsh-tb-menu-item:hover:not(:disabled), .dsh-tb-menu-item:focus-visible:not(:disabled) {
+        background: var(--dsw-alias-interactive-bg-hover); outline: none; }
+      .dsh-tb-menu-item:disabled { opacity: 0.4; cursor: default; }
+      .dsh-tb-menu-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px;
+        color: var(--dsw-alias-menu-icon); }
+      .dsh-tb-menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-modal-mask { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center;
+        padding: 24px; background: var(--dsw-alias-bg-mask-1); }
+      .dsh-tb-modal { width: min(360px, 100%); box-sizing: border-box; padding: 20px; border-radius: var(--dsw-radius-lg);
+        background: var(--dsw-alias-bg-layer-2); box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary); }
+      .dsh-tb-modal h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
+      .dsh-tb-modal input { width: 100%; height: 34px; box-sizing: border-box; padding: 0 10px;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; outline: none; }
+      .dsh-tb-modal input:focus { border-color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-modal-error { margin-top: 8px; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }
+      .dsh-tb-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+      .dsh-tb-modal-button { height: 32px; padding: 0 12px; border: none; border-radius: var(--dsw-radius-md);
+        font: inherit; font-size: 13px; line-height: 20px; cursor: pointer; }
+      .dsh-tb-modal-button.secondary { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
+      .dsh-tb-modal-button.primary { background: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-label-primary-foreground); }
+      .dsh-tb-modal-button:disabled { opacity: 0.5; cursor: default; }
       .dsh-tb-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 16px;
         color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-workspace { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -226,6 +288,39 @@ window.__ModuleLoader__.load({
         }
       }
       return out
+    }
+
+    function normalizePins(data) {
+      const pins = data !== null && typeof data === 'object' && data.pins !== null
+        && typeof data.pins === 'object' && !Array.isArray(data.pins) ? data.pins : {}
+      const out = {}
+      for (const [sessionId, pinned] of Object.entries(pins)) {
+        if (pinned === true) out[sessionId] = true
+      }
+      return out
+    }
+
+    function MenuItemIcon({ kind, size = 14 }) {
+      const common = {
+        width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+      }
+      if (kind === 'pin') {
+        return h('svg', common,
+          h('path', { d: 'M9 4h6l-1 6 3 3H7l3-3z' }),
+          h('path', { d: 'M12 13v7' }))
+      }
+      if (kind === 'rename') {
+        return h('svg', common,
+          h('path', { d: 'M4 20h4L19 9l-4-4L4 16z' }),
+          h('path', { d: 'M13.5 6.5l4 4' }))
+      }
+      if (kind === 'unread') {
+        return h('svg', common, h('circle', { cx: 12, cy: 12, r: 4, fill: 'currentColor', stroke: 'none' }))
+      }
+      return h('svg', common,
+        h('rect', { x: 9, y: 9, width: 10, height: 10, rx: 1.5 }),
+        h('path', { d: 'M5 15V5h10v4' }))
     }
 
     function readDraftFlags(sessionIds) {
@@ -303,6 +398,7 @@ window.__ModuleLoader__.load({
           const activePanelId = usePanelInfo(info => info.activePanelId)
           const Portal = useDocumentPortal()
           const [tasks, setTasks] = React.useState({})
+          const [pins, setPins] = React.useState({})
           const [statusPhase, setStatusPhase] = React.useState('loading')
           const [loadError, setLoadError] = React.useState(false)
           const [actionError, setActionError] = React.useState(null)
@@ -317,7 +413,13 @@ window.__ModuleLoader__.load({
           const [now, setNow] = React.useState(() => Date.now())
           const [hovered, setHovered] = React.useState(null)
           const [previews, setPreviews] = React.useState({})
+          const [taskMenu, setTaskMenu] = React.useState(null)
+          const [rename, setRename] = React.useState(null)
+          const [renameValue, setRenameValue] = React.useState('')
+          const [renameBusy, setRenameBusy] = React.useState(false)
+          const [renameError, setRenameError] = React.useState(null)
           const previewRequests = React.useRef(new Set())
+          const menuRef = React.useRef(null)
           const savingRef = React.useRef(null)
 
           React.useEffect(() => {
@@ -332,10 +434,12 @@ window.__ModuleLoader__.load({
             }).then((data) => {
               if (disposed) return
               setTasks(normalizeTasks(data))
+              setPins(normalizePins(data))
               setStatusPhase('ready')
             }).catch(() => {
               if (disposed) return
               setTasks({})
+              setPins({})
               setStatusPhase('error')
               setLoadError(true)
             })
@@ -408,6 +512,7 @@ window.__ModuleLoader__.load({
               const waiting = pendingKind !== undefined
               const hasDraft = drafts[sessionId] === true
               const unread = live?.completionUnread === true && !archived
+              const pinned = pins[sessionId] === true
               const status = STATUSES.includes(stored)
                 ? stored
                 : archived ? 'paused' : (running || waiting) ? 'doing' : (summary.blank || hasDraft) ? 'todo' : 'done'
@@ -421,12 +526,13 @@ window.__ModuleLoader__.load({
                 archived,
                 hasDraft,
                 unread,
+                pinned,
                 pendingKind,
                 status,
               })
             }
             return result
-          }, [sessions, workspaceBySession, archivedSet, sessionStatuses, drafts, tasks, t])
+          }, [sessions, workspaceBySession, archivedSet, sessionStatuses, drafts, tasks, pins, t])
 
           const rows = React.useMemo(() => {
             const normalized = query.trim().toLowerCase()
@@ -441,6 +547,10 @@ window.__ModuleLoader__.load({
           const columns = React.useMemo(() => {
             const grouped = Object.fromEntries(STATUSES.map(status => [status, []]))
             for (const row of rows) grouped[row.status].push(row)
+            for (const status of STATUSES) {
+              grouped[status].sort((left, right) => (Number(right.pinned) - Number(left.pinned))
+                || (right.updatedAt - left.updatedAt))
+            }
             return grouped
           }, [rows])
 
@@ -459,6 +569,7 @@ window.__ModuleLoader__.load({
               if (!response.ok) throw new Error(`task board update failed: ${response.status}`)
               const data = await response.json()
               setTasks(normalizeTasks(data))
+              setPins(normalizePins(data))
               if (statusPhase === 'error') {
                 setStatusPhase('ready')
                 setLoadError(false)
@@ -493,6 +604,108 @@ window.__ModuleLoader__.load({
             const rect = event.currentTarget.getBoundingClientRect()
             setHovered({ sessionId: row.sessionId, rect })
             if (previews[row.sessionId] === undefined || previews[row.sessionId]?.status === 'error') loadPreview(row.sessionId)
+          }
+
+          React.useEffect(() => {
+            if (taskMenu === null) return undefined
+            const onPointerDown = (event) => {
+              if (event.target instanceof Node && menuRef.current?.contains(event.target)) return
+              setTaskMenu(null)
+            }
+            const onKeyDown = (event) => {
+              if (event.key !== 'Escape') return
+              event.preventDefault()
+              setTaskMenu(null)
+            }
+            const close = () => { setTaskMenu(null) }
+            document.addEventListener('pointerdown', onPointerDown, true)
+            document.addEventListener('keydown', onKeyDown)
+            window.addEventListener('resize', close)
+            window.addEventListener('scroll', close, true)
+            const frame = requestAnimationFrame(() => {
+              const first = menuRef.current?.querySelector('[role="menuitem"]:not(:disabled)')
+              if (first instanceof HTMLElement) first.focus({ preventScroll: true })
+            })
+            return () => {
+              cancelAnimationFrame(frame)
+              document.removeEventListener('pointerdown', onPointerDown, true)
+              document.removeEventListener('keydown', onKeyDown)
+              window.removeEventListener('resize', close)
+              window.removeEventListener('scroll', close, true)
+            }
+          }, [taskMenu])
+
+          const togglePin = async (row) => {
+            setTaskMenu(null)
+            setActionError(null)
+            try {
+              const response = await fetch(ROUTE_PATH, {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'content-type': 'application/json', accept: 'application/json' },
+                body: JSON.stringify({ action: 'pin', sessionId: row.sessionId, pinned: !row.pinned }),
+              })
+              if (!response.ok) throw new Error(`task board pin failed: ${response.status}`)
+              const data = await response.json()
+              setTasks(normalizeTasks(data))
+              setPins(normalizePins(data))
+            } catch {
+              setActionError('pinError')
+            }
+          }
+
+          const toggleUnread = async (row) => {
+            setTaskMenu(null)
+            setActionError(null)
+            try {
+              const uiSession = ctx.get('uiSession')
+              if (uiSession?.sessionStatus?.mark === undefined) throw new Error('session status service unavailable')
+              await uiSession.sessionStatus.mark(row.sessionId, !row.unread)
+            } catch {
+              setActionError('markError')
+            }
+          }
+
+          const copySessionId = async (row) => {
+            setTaskMenu(null)
+            setActionError(null)
+            try {
+              if (typeof navigator.clipboard?.writeText !== 'function') throw new Error('clipboard unavailable')
+              await navigator.clipboard.writeText(row.sessionId)
+            } catch {
+              setActionError('copyFailed')
+            }
+          }
+
+          const openRename = (row) => {
+            setTaskMenu(null)
+            setRename({ sessionId: row.sessionId })
+            setRenameValue(row.title)
+            setRenameError(null)
+          }
+
+          const submitRename = async () => {
+            if (rename === null || renameBusy) return
+            const title = renameValue.trim()
+            if (title.length === 0) return
+            setRenameBusy(true)
+            setRenameError(null)
+            try {
+              const sessionsService = ctx.get('sessions')
+              if (sessionsService === undefined) throw new Error('session service unavailable')
+              const result = await sessionsService.using(
+                rename.sessionId,
+                { source: 'workspaceOperation' },
+                reference => reference.binding.session.rename(title),
+              )
+              if (!result.ok) throw new Error(result.error?.message ?? 'rename failed')
+              setRename(null)
+              setRenameValue('')
+              setRenameError(null)
+            } catch {
+              setRenameError(t('renameError'))
+            } finally {
+              setRenameBusy(false)
+            }
           }
 
           const toggleArchive = async (row) => {
@@ -547,6 +760,12 @@ window.__ModuleLoader__.load({
             onDragEnd: () => { setDraggingId(null); setDragOver(null) },
             onMouseEnter: (event) => { showPreview(row, event) },
             onMouseLeave: () => { setHovered(previous => previous?.sessionId === row.sessionId ? null : previous) },
+            onContextMenu: (event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              setHovered(null)
+              setTaskMenu({ row, x: event.clientX, y: event.clientY })
+            },
           },
           h('button', {
             type: 'button',
@@ -555,6 +774,7 @@ window.__ModuleLoader__.load({
             title: row.workspacePath ? `${row.title} · ${row.workspacePath}` : row.title,
             onClick: () => { if (!row.archived) openSession(row.sessionId) },
           },
+          row.pinned ? h('span', { className: 'dsh-tb-pin', title: t('pinned') }, h(MenuItemIcon, { kind: 'pin', size: 12 })) : null,
           h('span', { className: 'dsh-tb-title' }, row.title)),
           (row.pendingKind !== undefined || row.hasDraft || row.running || row.unread) ? h('div', { className: 'dsh-tb-hints' },
             row.pendingKind !== undefined ? h('span', { className: 'dsh-tb-badge is-warning' }, pendingTextOf(row.pendingKind, t)) : null,
@@ -639,6 +859,93 @@ window.__ModuleLoader__.load({
                     : h('div', { className: 'dsh-tb-preview-text' }, preview.text)))
           }
 
+          let contextMenu = null
+          if (taskMenu !== null) {
+            const viewportWidth = typeof window === 'undefined' ? 1024 : window.innerWidth
+            const viewportHeight = typeof window === 'undefined' ? 768 : window.innerHeight
+            const menuLeft = Math.max(8, Math.min(taskMenu.x, viewportWidth - 208))
+            const menuTop = Math.max(8, Math.min(taskMenu.y, viewportHeight - 156))
+            const row = taskMenu.row
+            const actions = [
+              { key: 'pin', label: row.pinned ? t('unpinAction') : t('pinAction'), icon: 'pin', disabled: row.archived,
+                run: () => { void togglePin(row) } },
+              { key: 'rename', label: t('renameAction'), icon: 'rename', run: () => { openRename(row) } },
+              { key: 'unread', label: row.unread ? t('markReadAction') : t('markUnreadAction'), icon: 'unread',
+                disabled: row.archived, run: () => { void toggleUnread(row) } },
+              { key: 'copy', label: t('copySessionId'), icon: 'copy', run: () => { void copySessionId(row) } },
+            ]
+            contextMenu = h(Portal, null, h('div', {
+              ref: menuRef,
+              role: 'menu',
+              className: 'dsh-tb-context-menu',
+              'aria-label': row.title,
+              'data-task-board-menu': '',
+              style: { left: `${Math.round(menuLeft)}px`, top: `${Math.round(menuTop)}px` },
+              onContextMenu: (event) => { event.preventDefault() },
+            }, actions.map(action => h('button', {
+              key: action.key,
+              type: 'button',
+              role: 'menuitem',
+              className: 'dsh-tb-menu-item',
+              disabled: action.disabled === true,
+              onClick: action.run,
+            }, h('span', { className: 'dsh-tb-menu-icon', 'aria-hidden': true },
+              h(MenuItemIcon, { kind: action.icon })),
+            h('span', { className: 'dsh-tb-menu-label' }, action.label)))))
+          }
+
+          let renameDialog = null
+          if (rename !== null) {
+            renameDialog = h(Portal, null, h('div', {
+              className: 'dsh-tb-modal-mask',
+              onMouseDown: (event) => {
+                if (event.target === event.currentTarget && !renameBusy) {
+                  setRename(null)
+                  setRenameError(null)
+                }
+              },
+              onKeyDown: (event) => {
+                if (event.key === 'Escape' && !renameBusy) {
+                  event.preventDefault()
+                  setRename(null)
+                  setRenameError(null)
+                }
+              },
+            }, h('div', {
+              className: 'dsh-tb-modal',
+              role: 'dialog',
+              'aria-modal': 'true',
+              'aria-label': t('renameTitle'),
+            },
+            h('h2', null, t('renameTitle')),
+            h('input', {
+              type: 'text',
+              value: renameValue,
+              autoFocus: true,
+              disabled: renameBusy,
+              placeholder: t('renamePlaceholder'),
+              'aria-label': t('renameTitle'),
+              onChange: (event) => { setRenameValue(event.target.value) },
+              onKeyDown: (event) => {
+                if (event.key === 'Enter' && !event.isComposing) {
+                  event.preventDefault()
+                  void submitRename()
+                }
+              },
+            }),
+            renameError !== null ? h('div', { className: 'dsh-tb-modal-error', role: 'alert' }, renameError) : null,
+            h('div', { className: 'dsh-tb-modal-actions' },
+              h('button', {
+                type: 'button', className: 'dsh-tb-modal-button secondary', disabled: renameBusy,
+                onClick: () => { setRename(null); setRenameError(null) },
+              }, t('cancel')),
+              h('button', {
+                type: 'button', className: 'dsh-tb-modal-button primary',
+                disabled: renameBusy || renameValue.trim().length === 0,
+                onClick: () => { void submitRename() },
+              }, t('save'))))))
+          }
+
           return h(React.Fragment, null,
             h('style', null, STYLE),
             h('div', { className: 'dsh-tb-page' },
@@ -677,7 +984,9 @@ window.__ModuleLoader__.load({
                   }, t('dismiss'))) : null,
                 h('div', { className: 'dsh-tb-board' },
                   STATUSES.map(renderColumn)))),
-            previewTooltip)
+            previewTooltip,
+            contextMenu,
+            renameDialog)
         }
 
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
