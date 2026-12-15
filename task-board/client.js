@@ -1087,6 +1087,7 @@ window.__ModuleLoader__.load({
           const [interactionBusy, setInteractionBusy] = React.useState(false)
           const [interactionError, setInteractionError] = React.useState(null)
           const [continueDialog, setContinueDialog] = React.useState(null)
+          const [readOverrides, setReadOverrides] = React.useState({})
           const [continueText, setContinueText] = React.useState('')
           const [continueFiles, setContinueFiles] = React.useState([])
           const [continueBusy, setContinueBusy] = React.useState(false)
@@ -1104,6 +1105,22 @@ window.__ModuleLoader__.load({
           const menuRef = React.useRef(null)
           const savingRef = React.useRef(null)
           const continueSessionId = continueDialog === null ? null : continueDialog.row.sessionId
+
+          React.useEffect(() => {
+            if (sessionStatuses === undefined) return
+            setReadOverrides(previous => {
+              const next = { ...previous }
+              let changed = false
+              for (const sessionId of Object.keys(previous)) {
+                const live = sessionStatuses.get(sessionId)
+                if (live?.completionUnread !== true || live?.running === true) {
+                  delete next[sessionId]
+                  changed = true
+                }
+              }
+              return changed ? next : previous
+            })
+          }, [sessionStatuses])
 
           React.useEffect(() => {
             if (continueSessionId === null) return undefined
@@ -1225,7 +1242,7 @@ window.__ModuleLoader__.load({
               const pendingKind = pending?.kind
               const waiting = pendingKind !== undefined
               const hasDraft = drafts[sessionId] === true || (summary.retainedBy?.draft ?? 0) > 0
-              const unread = live?.completionUnread === true && !archived
+              const unread = live?.completionUnread === true && !archived && readOverrides[sessionId] !== true
               const pinned = pins[sessionId] === true
               const status = STATUSES.includes(stored)
                 ? stored
@@ -1247,7 +1264,7 @@ window.__ModuleLoader__.load({
               })
             }
             return result
-          }, [sessions, workspaceBySession, archivedSet, sessionStatuses, drafts, tasks, pins, t])
+          }, [sessions, workspaceBySession, archivedSet, sessionStatuses, drafts, tasks, pins, readOverrides, t])
 
           const rows = React.useMemo(() => {
             const normalized = query.trim().toLowerCase()
@@ -1617,6 +1634,7 @@ window.__ModuleLoader__.load({
             if (row.archived) return
             openContinue(row, false)
             if (!row.unread) return
+            setReadOverrides(previous => ({ ...previous, [row.sessionId]: true }))
             const uiSession = ctx.get('uiSession')
             if (uiSession?.sessionStatus?.mark === undefined) return
             void Promise.resolve(uiSession.sessionStatus.mark(row.sessionId, false)).catch(() => {
