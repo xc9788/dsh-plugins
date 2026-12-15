@@ -41,6 +41,28 @@ window.__ModuleLoader__.load({
       'pinError': '置顶操作失败，请重试',
       'markError': '标记未读失败，请重试',
       'copyFailed': '复制 Session ID 失败',
+      'quick.approval': '授权',
+      'quick.question': '回答',
+      'quick.planReview': '确认计划',
+      'approvalTitle': '授权请求',
+      'approvalTool': '工具：{tool}',
+      'approvalAllow': '允许一次',
+      'approvalReject': '拒绝',
+      'approvalError': '授权操作失败，请重试',
+      'questionTitle': '会话询问',
+      'planReviewTitle': '确认计划',
+      'questionCustomPlaceholder': '输入自定义回答（可选）',
+      'questionSubmit': '提交回答',
+      'questionRequired': '请为每个问题选择选项或填写自定义回答',
+      'questionError': '提交回答失败，请重试',
+      'continueInput': '继续输入',
+      'continueTitle': '继续输入',
+      'continueExisting': '当前已有输入',
+      'continueAddition': '追加内容',
+      'continuePlaceholder': '输入要追加的内容',
+      'continueSubmit': '追加并打开',
+      'continueEmpty': '请输入要追加的内容',
+      'continueError': '追加输入失败，请重试',
       'pending.approval': '需要授权',
       'pending.question': '等待回答',
       'pending.planReview': '等待确认计划',
@@ -106,6 +128,28 @@ window.__ModuleLoader__.load({
       'pinError': 'Could not change the pin state. Try again.',
       'markError': 'Could not change the read state. Try again.',
       'copyFailed': 'Could not copy the Session ID',
+      'quick.approval': 'Approve',
+      'quick.question': 'Answer',
+      'quick.planReview': 'Review plan',
+      'approvalTitle': 'Approval request',
+      'approvalTool': 'Tool: {tool}',
+      'approvalAllow': 'Allow once',
+      'approvalReject': 'Reject',
+      'approvalError': 'Could not answer the approval request. Try again.',
+      'questionTitle': 'Session question',
+      'planReviewTitle': 'Review plan',
+      'questionCustomPlaceholder': 'Custom answer (optional)',
+      'questionSubmit': 'Submit answer',
+      'questionRequired': 'Choose an option or enter a custom answer for every question',
+      'questionError': 'Could not submit the answer. Try again.',
+      'continueInput': 'Continue input',
+      'continueTitle': 'Continue input',
+      'continueExisting': 'Current draft',
+      'continueAddition': 'Add to draft',
+      'continuePlaceholder': 'Text to append',
+      'continueSubmit': 'Append and open',
+      'continueEmpty': 'Enter text to append',
+      'continueError': 'Could not append the input. Try again.',
       'pending.approval': 'Approval needed',
       'pending.question': 'Answer needed',
       'pending.planReview': 'Plan review',
@@ -246,6 +290,11 @@ window.__ModuleLoader__.load({
       .dsh-tb-menu-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px;
         color: var(--dsw-alias-menu-icon); }
       .dsh-tb-menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-quick-button { flex: none; margin-left: 2px; padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent);
+        border-radius: var(--dsw-radius-sm); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);
+        color: var(--dsw-alias-state-warn-label); font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; }
+      .dsh-tb-quick-button:hover { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent); }
+      .dsh-tb-quick-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
       .dsh-tb-modal-mask { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center;
         padding: 24px; background: var(--dsw-alias-bg-mask-1); }
       .dsh-tb-modal { width: min(360px, 100%); box-sizing: border-box; padding: 20px; border-radius: var(--dsw-radius-lg);
@@ -262,6 +311,35 @@ window.__ModuleLoader__.load({
       .dsh-tb-modal-button.secondary { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
       .dsh-tb-modal-button.primary { background: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-label-primary-foreground); }
       .dsh-tb-modal-button:disabled { opacity: 0.5; cursor: default; }
+      .dsh-tb-modal.dsh-tb-interaction { width: min(540px, 100%); max-height: calc(100dvh - 48px); display: flex;
+        flex-direction: column; overflow: hidden; }
+      .dsh-tb-interaction-body { display: flex; flex-direction: column; gap: 14px; min-height: 0; flex: 1;
+        overflow-y: auto; padding-right: 2px; }
+      .dsh-tb-field-label { margin-bottom: 5px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-detail { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px 10px; border-radius: var(--dsw-radius-md);
+        background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary);
+        font-size: 12px; line-height: 18px; max-height: 200px; overflow: auto; }
+      .dsh-tb-question { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+      .dsh-tb-question-text { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary);
+        white-space: pre-wrap; overflow-wrap: anywhere; }
+      .dsh-tb-options { display: flex; flex-direction: column; gap: 6px; }
+      .dsh-tb-option { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; box-sizing: border-box;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 20px;
+        cursor: pointer; }
+      .dsh-tb-option:hover { background: var(--dsw-alias-interactive-bg-hover); }
+      .dsh-tb-option input { flex: none; margin: 3px 0 0; accent-color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-option-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      .dsh-tb-option-desc { font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-custom-input { width: 100%; height: 34px; box-sizing: border-box; padding: 0 10px;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; outline: none; }
+      .dsh-tb-custom-input:focus { border-color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-textarea { width: 100%; min-height: 104px; box-sizing: border-box; padding: 8px 10px; resize: vertical;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px;
+        line-height: 20px; outline: none; }
+      .dsh-tb-textarea:focus { border-color: var(--dsw-alias-state-business-primary); }
       .dsh-tb-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 16px;
         color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-workspace { display: inline-flex; align-items: center; gap: 4px; flex: 1; min-width: 0; white-space: nowrap; }
@@ -375,6 +453,14 @@ window.__ModuleLoader__.load({
       if (kind === 'paused') {
         return h('svg', common, h('circle', { cx: 12, cy: 12, r: 8 }), h('path', { d: 'M10 9v6' }), h('path', { d: 'M14 9v6' }))
       }
+      if (kind === 'input') {
+        return h('svg', common,
+          h('path', { d: 'M4 7h16' }),
+          h('path', { d: 'M4 12h9' }),
+          h('path', { d: 'M4 17h6' }),
+          h('path', { d: 'M17 14v7' }),
+          h('path', { d: 'M13.5 17.5h7' }))
+      }
       return h('svg', common,
         h('rect', { x: 9, y: 9, width: 10, height: 10, rx: 1.5 }),
         h('path', { d: 'M5 15V5h10v4' }))
@@ -405,11 +491,43 @@ window.__ModuleLoader__.load({
       return flags
     }
 
-    function pendingTextOf(kind, t) {
-      if (kind === 'approval') return t('pending.approval')
-      if (kind === 'question') return t('pending.question')
-      if (kind === 'plan-review') return t('pending.planReview')
+    function readDraftText(sessionId) {
+      if (typeof localStorage === 'undefined') return ''
+      try {
+        const raw = localStorage.getItem(`dsh.conversation.${sessionId}`)
+        if (raw === null) return ''
+        const stored = JSON.parse(raw)
+        const draft = stored !== null && typeof stored === 'object' ? stored.draft : undefined
+        if (typeof draft === 'string') return draft
+        if (draft !== null && typeof draft === 'object' && typeof draft.text === 'string') return draft.text
+      } catch {
+        // An unreadable draft is treated as empty.
+      }
+      return ''
+    }
+
+    function pendingTextOf(pending, t) {
+      if (pending === null || typeof pending !== 'object') return t('pending.generic')
+      if (pending.kind === 'approval') return t('pending.approval')
+      if (pending.kind === 'plan-review') return t('pending.planReview')
+      if (pending.kind === 'question') {
+        if (Array.isArray(pending.questions) && pending.questions.some(question => question?.intent?.kind === 'approval')) {
+          return t('pending.approval')
+        }
+        return t('pending.question')
+      }
       return t('pending.generic')
+    }
+
+    function quickLabelOf(pending, t) {
+      if (pending === null || typeof pending !== 'object') return null
+      if (pending.kind === 'approval') return t('quick.approval')
+      if (pending.kind === 'plan-review') return t('quick.planReview')
+      if (pending.kind === 'question' && Array.isArray(pending.questions)) {
+        if (pending.questions.some(question => question?.intent?.kind === 'approval')) return t('quick.approval')
+        return t('quick.question')
+      }
+      return null
     }
 
     function relativeTime(value, now, t, completed = false) {
@@ -475,6 +593,14 @@ window.__ModuleLoader__.load({
           const [renameValue, setRenameValue] = React.useState('')
           const [renameBusy, setRenameBusy] = React.useState(false)
           const [renameError, setRenameError] = React.useState(null)
+          const [interaction, setInteraction] = React.useState(null)
+          const [interactionAnswers, setInteractionAnswers] = React.useState({})
+          const [interactionBusy, setInteractionBusy] = React.useState(false)
+          const [interactionError, setInteractionError] = React.useState(null)
+          const [continueDialog, setContinueDialog] = React.useState(null)
+          const [continueText, setContinueText] = React.useState('')
+          const [continueBusy, setContinueBusy] = React.useState(false)
+          const [continueError, setContinueError] = React.useState(null)
           const previewRequests = React.useRef(new Set())
           const menuRef = React.useRef(null)
           const savingRef = React.useRef(null)
@@ -565,7 +691,8 @@ window.__ModuleLoader__.load({
               const archived = archivedSet.has(sessionId)
               const live = sessionStatuses?.get(sessionId)
               const running = summary.running === true || live?.running === true
-              const pendingKind = live?.pendingInteraction?.kind
+              const pending = live?.pendingInteraction
+              const pendingKind = pending?.kind
               const waiting = pendingKind !== undefined
               const hasDraft = drafts[sessionId] === true
               const unread = live?.completionUnread === true && !archived
@@ -584,6 +711,7 @@ window.__ModuleLoader__.load({
                 hasDraft,
                 unread,
                 pinned,
+                pending,
                 pendingKind,
                 status,
               })
@@ -765,6 +893,147 @@ window.__ModuleLoader__.load({
             }
           }
 
+          const openInteraction = (row) => {
+            const pending = row.pending
+            if (pending === null || typeof pending !== 'object') return
+            setHovered(null)
+            setTaskMenu(null)
+            setInteraction({ pending, title: row.title })
+            setInteractionError(null)
+            setInteractionBusy(false)
+            if (Array.isArray(pending.questions)) {
+              const next = {}
+              for (const question of pending.questions) next[question.id] = { selected: [], custom: '' }
+              setInteractionAnswers(next)
+            } else {
+              setInteractionAnswers({})
+            }
+          }
+
+          const closeInteraction = () => {
+            if (interactionBusy) return
+            setInteraction(null)
+            setInteractionError(null)
+            setInteractionAnswers({})
+          }
+
+          const answerApproval = async (decision) => {
+            if (interaction === null || interactionBusy) return
+            const pending = interaction.pending
+            if (pending.kind !== 'approval' || typeof pending.answer !== 'function') return
+            setInteractionBusy(true)
+            setInteractionError(null)
+            try {
+              await pending.answer(decision)
+              setInteraction(null)
+              setInteractionAnswers({})
+            } catch {
+              setInteractionError(t('approvalError'))
+            } finally {
+              setInteractionBusy(false)
+            }
+          }
+
+          const updateInteractionAnswer = (questionId, patch) => {
+            setInteractionAnswers(previous => ({
+              ...previous,
+              [questionId]: { ...(previous[questionId] ?? { selected: [], custom: '' }), ...patch },
+            }))
+          }
+
+          const toggleInteractionOption = (question, label) => {
+            setInteractionAnswers(previous => {
+              const current = previous[question.id] ?? { selected: [], custom: '' }
+              const selected = question.multiSelect === true
+                ? (current.selected.includes(label)
+                  ? current.selected.filter(item => item !== label)
+                  : [...current.selected, label])
+                : [label]
+              return { ...previous, [question.id]: { ...current, selected } }
+            })
+          }
+
+          const submitQuestionAnswer = async () => {
+            if (interaction === null || interactionBusy) return
+            const pending = interaction.pending
+            const questions = Array.isArray(pending.questions) ? pending.questions : []
+            if (questions.length === 0 || typeof pending.answer !== 'function') return
+            const answers = []
+            for (const question of questions) {
+              const current = interactionAnswers[question.id] ?? { selected: [], custom: '' }
+              const custom = current.custom.trim()
+              const selected = custom !== '' && question.multiSelect !== true ? [] : current.selected
+              if (selected.length === 0 && custom === '') {
+                setInteractionError(t('questionRequired'))
+                return
+              }
+              answers.push({ id: question.id, selected, ...(custom === '' ? {} : { custom }) })
+            }
+            setInteractionBusy(true)
+            setInteractionError(null)
+            try {
+              await pending.answer({ answers })
+              setInteraction(null)
+              setInteractionAnswers({})
+            } catch {
+              setInteractionError(t('questionError'))
+            } finally {
+              setInteractionBusy(false)
+            }
+          }
+
+          const openContinue = (row) => {
+            setHovered(null)
+            setTaskMenu(null)
+            setContinueDialog({ row, existing: readDraftText(row.sessionId) })
+            setContinueText('')
+            setContinueError(null)
+            setContinueBusy(false)
+          }
+
+          const closeContinue = () => {
+            if (continueBusy) return
+            setContinueDialog(null)
+            setContinueText('')
+            setContinueError(null)
+          }
+
+          const submitContinue = async () => {
+            if (continueDialog === null || continueBusy) return
+            const addition = continueText.trim()
+            if (addition.length === 0) {
+              setContinueError(t('continueEmpty'))
+              return
+            }
+            setContinueBusy(true)
+            setContinueError(null)
+            try {
+              const sessionsService = ctx.get('sessions')
+              const conversation = ctx.get('conversation')
+              if (sessionsService === undefined || conversation?.input?.requestDraftInitialization === undefined) {
+                throw new Error('session input service unavailable')
+              }
+              const outcome = await sessionsService.using(
+                continueDialog.row.sessionId,
+                { source: 'workspaceOperation' },
+                reference => conversation.input.requestDraftInitialization(reference.binding, {
+                  prompt: addition,
+                  whenDraftExists: 'append',
+                }),
+              )
+              if (outcome === 'blocked') throw new Error('draft input is blocked')
+              const sessionId = continueDialog.row.sessionId
+              setContinueDialog(null)
+              setContinueText('')
+              setContinueError(null)
+              openSession(sessionId)
+            } catch {
+              setContinueError(t('continueError'))
+            } finally {
+              setContinueBusy(false)
+            }
+          }
+
           const toggleArchive = async (row) => {
             if (archivingId !== null) return
             const keepBoard = activePanelId === PANEL_ID
@@ -834,7 +1103,13 @@ window.__ModuleLoader__.load({
           row.pinned ? h('span', { className: 'dsh-tb-pin', title: t('pinned') }, h(MenuItemIcon, { kind: 'pin', size: 12 })) : null,
           h('span', { className: 'dsh-tb-title' }, row.title)),
           (row.pendingKind !== undefined || row.hasDraft || row.running || row.unread) ? h('div', { className: 'dsh-tb-hints' },
-            row.pendingKind !== undefined ? h('span', { className: 'dsh-tb-badge is-warning' }, pendingTextOf(row.pendingKind, t)) : null,
+            row.pendingKind !== undefined ? h('span', { className: 'dsh-tb-badge is-warning' }, pendingTextOf(row.pending, t)) : null,
+            row.pending !== undefined && quickLabelOf(row.pending, t) !== null
+              ? h('button', {
+                type: 'button', className: 'dsh-tb-quick-button',
+                onClick: (event) => { event.stopPropagation(); openInteraction(row) },
+              }, quickLabelOf(row.pending, t))
+              : null,
             row.running ? h('span', { className: 'dsh-tb-badge is-processing' }, t('processingBadge')) : null,
             row.hasDraft ? h('span', { className: 'dsh-tb-badge is-draft' }, t('draftBadge')) : null,
             row.unread ? h('span', { className: 'dsh-tb-badge is-unread', title: t('unreadHint') }, t('unreadBadge')) : null) : null,
@@ -928,12 +1203,14 @@ window.__ModuleLoader__.load({
             const viewportWidth = typeof window === 'undefined' ? 1024 : window.innerWidth
             const viewportHeight = typeof window === 'undefined' ? 768 : window.innerHeight
             const menuLeft = Math.max(8, Math.min(taskMenu.x, viewportWidth - 208))
-            const menuTop = Math.max(8, Math.min(taskMenu.y, viewportHeight - 156))
+            const menuTop = Math.max(8, Math.min(taskMenu.y, viewportHeight - 190))
             const row = taskMenu.row
             const actions = [
               { key: 'pin', label: row.pinned ? t('unpinAction') : t('pinAction'), icon: 'pin', disabled: row.archived,
                 run: () => { void togglePin(row) } },
               { key: 'rename', label: t('renameAction'), icon: 'rename', run: () => { openRename(row) } },
+              { key: 'continue', label: t('continueInput'), icon: 'input', disabled: row.archived,
+                run: () => { openContinue(row) } },
               { key: 'unread', label: row.unread ? t('markReadAction') : t('markUnreadAction'), icon: 'unread',
                 disabled: row.archived, run: () => { void toggleUnread(row) } },
               { key: 'copy', label: t('copySessionId'), icon: 'copy', run: () => { void copySessionId(row) } },
@@ -1010,6 +1287,155 @@ window.__ModuleLoader__.load({
               }, t('save'))))))
           }
 
+          const resolveLocalized = (value) => {
+            if (typeof value === 'string') return value
+            if (value !== null && typeof value === 'object') {
+              try {
+                return ctx.locale.resolveText(value)
+              } catch {
+                return typeof value.en === 'string' ? value.en : ''
+              }
+            }
+            return ''
+          }
+
+          let interactionDialog = null
+          if (interaction !== null) {
+            const pending = interaction.pending
+            const isApproval = pending.kind === 'approval'
+            const title = isApproval ? t('approvalTitle')
+              : pending.kind === 'plan-review' ? t('planReviewTitle') : t('questionTitle')
+            const body = isApproval
+              ? h(React.Fragment, null,
+                h('div', null,
+                  h('div', { className: 'dsh-tb-field-label' }, t('approvalTool', { tool: String(pending.toolName ?? '') })),
+                  h('div', { className: 'dsh-tb-detail' },
+                    resolveLocalized(pending.displayReason) || pending.reason || t('pending.generic'))))
+              : (Array.isArray(pending.questions) ? pending.questions : []).map((question, index) => {
+                const answer = interactionAnswers[question.id] ?? { selected: [], custom: '' }
+                const displayQuestion = question.intent?.kind === 'approval' && question.intent.display?.question
+                  ? resolveLocalized(question.intent.display.question)
+                  : (question.question ?? '')
+                const detail = question.intent?.kind === 'approval' && question.intent.display?.detail
+                  ? resolveLocalized(question.intent.display.detail)
+                  : (question.detail ?? '')
+                const options = Array.isArray(question.options) ? question.options : []
+                const optionsView = options.length > 0
+                  ? h('div', { className: 'dsh-tb-options' },
+                    options.map(option => h('label', { key: option.label, className: 'dsh-tb-option' },
+                      h('input', {
+                        type: question.multiSelect === true ? 'checkbox' : 'radio',
+                        name: `dsh-tb-question-${question.id}`,
+                        checked: answer.selected.includes(option.label),
+                        disabled: interactionBusy,
+                        onChange: () => { toggleInteractionOption(question, option.label) },
+                      }),
+                      h('span', { className: 'dsh-tb-option-text' },
+                        h('span', null, option.label),
+                        option.description ? h('span', { className: 'dsh-tb-option-desc' }, option.description) : null))))
+                  : null
+                return h('div', { key: `${question.id}-${String(index)}`, className: 'dsh-tb-question' },
+                  question.header ? h('div', { className: 'dsh-tb-field-label' }, question.header) : null,
+                  h('div', { className: 'dsh-tb-question-text' }, displayQuestion),
+                  detail !== '' ? h('div', { className: 'dsh-tb-detail' }, detail) : null,
+                  optionsView,
+                  h('input', {
+                    type: 'text',
+                    className: 'dsh-tb-custom-input',
+                    value: answer.custom,
+                    disabled: interactionBusy,
+                    placeholder: t('questionCustomPlaceholder'),
+                    'aria-label': t('questionCustomPlaceholder'),
+                    onChange: (event) => { updateInteractionAnswer(question.id, { custom: event.target.value }) },
+                  }))
+              })
+
+            interactionDialog = h(Portal, null, h('div', {
+              className: 'dsh-tb-modal-mask',
+              onMouseDown: (event) => {
+                if (event.target === event.currentTarget && !interactionBusy) closeInteraction()
+              },
+              onKeyDown: (event) => {
+                if (event.key === 'Escape' && !interactionBusy) {
+                  event.preventDefault()
+                  closeInteraction()
+                }
+              },
+            }, h('div', {
+              className: 'dsh-tb-modal dsh-tb-interaction',
+              role: 'dialog',
+              'aria-modal': 'true',
+              'aria-label': title,
+            },
+            h('h2', null, title),
+            h('div', { className: 'dsh-tb-interaction-body' }, body),
+            interactionError !== null ? h('div', { className: 'dsh-tb-modal-error', role: 'alert' }, interactionError) : null,
+            h('div', { className: 'dsh-tb-modal-actions' },
+              h('button', {
+                type: 'button', className: 'dsh-tb-modal-button secondary', disabled: interactionBusy,
+                onClick: closeInteraction,
+              }, t('cancel')),
+              isApproval ? h('button', {
+                type: 'button', className: 'dsh-tb-modal-button secondary', disabled: interactionBusy,
+                onClick: () => { void answerApproval('rejected') },
+              }, t('approvalReject')) : null,
+              isApproval ? h('button', {
+                type: 'button', className: 'dsh-tb-modal-button primary', disabled: interactionBusy,
+                onClick: () => { void answerApproval('allowed-once') },
+              }, t('approvalAllow')) : h('button', {
+                type: 'button', className: 'dsh-tb-modal-button primary', disabled: interactionBusy,
+                onClick: () => { void submitQuestionAnswer() },
+              }, t('questionSubmit'))))))
+          }
+
+          let continueDialogView = null
+          if (continueDialog !== null) {
+            continueDialogView = h(Portal, null, h('div', {
+              className: 'dsh-tb-modal-mask',
+              onMouseDown: (event) => {
+                if (event.target === event.currentTarget && !continueBusy) closeContinue()
+              },
+              onKeyDown: (event) => {
+                if (event.key === 'Escape' && !continueBusy) {
+                  event.preventDefault()
+                  closeContinue()
+                }
+              },
+            }, h('div', {
+              className: 'dsh-tb-modal dsh-tb-interaction',
+              role: 'dialog',
+              'aria-modal': 'true',
+              'aria-label': t('continueTitle'),
+            },
+            h('h2', null, t('continueTitle')),
+            h('div', { className: 'dsh-tb-interaction-body' },
+              continueDialog.existing !== '' ? h('div', { className: 'dsh-tb-question' },
+                h('div', { className: 'dsh-tb-field-label' }, t('continueExisting')),
+                h('div', { className: 'dsh-tb-detail' }, continueDialog.existing)) : null,
+              h('div', { className: 'dsh-tb-question' },
+                h('div', { className: 'dsh-tb-field-label' }, t('continueAddition')),
+                h('textarea', {
+                  className: 'dsh-tb-textarea',
+                  value: continueText,
+                  autoFocus: true,
+                  disabled: continueBusy,
+                  placeholder: t('continuePlaceholder'),
+                  'aria-label': t('continueAddition'),
+                  onChange: (event) => { setContinueText(event.target.value) },
+                }))),
+            continueError !== null ? h('div', { className: 'dsh-tb-modal-error', role: 'alert' }, continueError) : null,
+            h('div', { className: 'dsh-tb-modal-actions' },
+              h('button', {
+                type: 'button', className: 'dsh-tb-modal-button secondary', disabled: continueBusy,
+                onClick: closeContinue,
+              }, t('cancel')),
+              h('button', {
+                type: 'button', className: 'dsh-tb-modal-button primary',
+                disabled: continueBusy || continueText.trim().length === 0,
+                onClick: () => { void submitContinue() },
+              }, t('continueSubmit'))))))
+          }
+
           return h(React.Fragment, null,
             h('style', null, STYLE),
             h('div', { className: 'dsh-tb-page' },
@@ -1056,7 +1482,9 @@ window.__ModuleLoader__.load({
                   STATUSES.map(renderColumn)))),
             previewTooltip,
             contextMenu,
-            renameDialog)
+            renameDialog,
+            interactionDialog,
+            continueDialogView)
         }
 
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
