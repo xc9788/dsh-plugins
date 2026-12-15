@@ -59,6 +59,7 @@ window.__ModuleLoader__.load({
       'copyOutput': '复制',
       'copied': '已复制',
       'thinkingChain': '思考链路',
+      'openConversation': '查看会话',
       'process.tool': '执行工具：{name}',
       'quick.approval': '授权',
       'quick.question': '回答',
@@ -174,6 +175,7 @@ window.__ModuleLoader__.load({
       'copyOutput': 'Copy',
       'copied': 'Copied',
       'thinkingChain': 'Thinking chain',
+      'openConversation': 'Open conversation',
       'process.tool': 'Tool: {name}',
       'quick.approval': 'Approve',
       'quick.question': 'Answer',
@@ -360,7 +362,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-pending-button:hover { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 24%, transparent); }
       .dsh-tb-pending-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
       .dsh-tb-modal-mask { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center;
-        padding: 24px; background: var(--dsw-alias-bg-mask-1); }
+        padding: 8px; background: var(--dsw-alias-bg-mask-1); }
       .dsh-tb-modal { width: min(360px, 100%); box-sizing: border-box; padding: 20px; border-radius: var(--dsw-radius-lg);
         background: var(--dsw-alias-bg-layer-2); box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary); }
       .dsh-tb-modal h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
@@ -375,7 +377,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-modal-button.secondary { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
       .dsh-tb-modal-button.primary { background: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-label-primary-foreground); }
       .dsh-tb-modal-button:disabled { opacity: 0.5; cursor: default; }
-      .dsh-tb-modal.dsh-tb-interaction { width: min(540px, 100%); max-height: calc(100dvh - 48px); display: flex;
+      .dsh-tb-modal.dsh-tb-interaction { width: min(540px, 100%); max-height: calc(100dvh - 16px); display: flex;
         flex-direction: column; overflow: hidden; }
       .dsh-tb-interaction-body { display: flex; flex-direction: column; gap: 14px; min-height: 0; flex: 1;
         overflow-y: auto; padding-right: 2px; }
@@ -426,8 +428,11 @@ window.__ModuleLoader__.load({
         background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-primary);
         font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
         font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
-      .dsh-tb-modal.dsh-tb-continue { width: min(760px, 100%); }
-      .dsh-tb-continue .dsh-tb-textarea { min-height: 220px; }
+      .dsh-tb-modal.dsh-tb-continue { width: min(960px, 100%); height: min(1200px, calc(100dvh - 16px));
+        max-height: calc(100dvh - 16px); }
+      .dsh-tb-continue .dsh-tb-textarea { min-height: 170px; }
+      .dsh-tb-continue .dsh-tb-output-main { flex: 1 1 auto; min-height: 160px; }
+      .dsh-tb-continue .dsh-tb-output-main .dsh-tb-output-box { flex: 1 1 auto; min-height: 100px; max-height: none; }
       .dsh-tb-output-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
       .dsh-tb-output-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
       .dsh-tb-output-title { font-size: 12px; line-height: 18px; font-weight: 500; color: var(--dsw-alias-label-secondary); }
@@ -445,7 +450,7 @@ window.__ModuleLoader__.load({
         font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
       .dsh-tb-continue .dsh-tb-output-box { max-height: 240px; overflow-y: auto; }
       .dsh-tb-output-status { color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px; }
-      .dsh-tb-process-list { display: flex; flex-direction: column; gap: 5px; max-height: 124px; overflow-y: auto;
+      .dsh-tb-process-list { display: flex; flex-direction: column; gap: 5px; max-height: 108px; overflow-y: auto;
         box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l2);
         border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-base); }
       .dsh-tb-process-item { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px;
@@ -1077,8 +1082,10 @@ window.__ModuleLoader__.load({
           const [continueError, setContinueError] = React.useState(null)
           const [imagePreview, setImagePreview] = React.useState(null)
           const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '', process: [] })
+          const [continueRefreshToken, setContinueRefreshToken] = React.useState(0)
           const [outputCopied, setOutputCopied] = React.useState(false)
           const continuePreviews = React.useRef(new Set())
+          const textareaRef = React.useRef(null)
           const outputBoxRef = React.useRef(null)
           const processBoxRef = React.useRef(null)
           const copyTimer = React.useRef(null)
@@ -1091,7 +1098,7 @@ window.__ModuleLoader__.load({
             if (continueSessionId === null) return undefined
             let cancelled = false
             let timer = null
-            setContinueOutput({ status: 'loading', text: '', process: [] })
+            setContinueOutput(previous => previous.status === 'ready' ? previous : { status: 'loading', text: '', process: [] })
             const load = () => {
               fetchFullOutput(continueSessionId).then((data) => {
                 if (cancelled) return
@@ -1109,7 +1116,7 @@ window.__ModuleLoader__.load({
               cancelled = true
               if (timer !== null) clearTimeout(timer)
             }
-          }, [continueSessionId])
+          }, [continueSessionId, continueRefreshToken])
 
           React.useEffect(() => {
             if (continueOutput.status !== 'ready' || continueOutput.running !== true) return
@@ -1792,20 +1799,54 @@ window.__ModuleLoader__.load({
                   const current = reference.binding.session.getSnapshot()
                   const steeringAvailable = current.subagent === null || current.subagent.address.mode === 'continuable'
                   const mode = queueOnly === true ? 'queue' : (current.running === true && steeringAvailable ? 'steer' : 'queue')
-                  return await submitShellAndWait(shell, mode)
+                  const result = await submitShellAndWait(shell, mode)
+                  const final = shell.state.getSnapshot()
+                  const attachments = conversation.resolveDraftAttachments(final.attachmentIds ?? []).map(attachment => ({
+                    id: attachment.id,
+                    name: attachment.file.name || '',
+                    previewUrl: attachment.kind === 'image' ? attachment.previewUrl : null,
+                  }))
+                  return {
+                    ok: result.ok === true,
+                    draft: final.draft,
+                    attachments,
+                  }
                 },
               )
               releaseContinuePreviews()
               setImagePreview(null)
-              setContinueDialog(null)
-              setContinueText('')
-              setContinueFiles([])
-              setContinueError(null)
               if (submitted.ok === true) {
+                setContinueDialog(previous => previous === null ? previous : {
+                  ...previous,
+                  original: '',
+                  existingAttachments: [],
+                  removedIds: [],
+                  clearAll: false,
+                })
+                setContinueText('')
+                setContinueFiles([])
+                setContinueError(null)
+                setOutputCopied(false)
+                if (copyTimer.current !== null) {
+                  clearTimeout(copyTimer.current)
+                  copyTimer.current = null
+                }
                 writeDraftTextToStorage(sessionId, '')
                 setActionError(null)
+                setContinueRefreshToken(value => value + 1)
+                if (textareaRef.current !== null) textareaRef.current.focus()
               } else {
-                if (text !== original) writeDraftTextToStorage(sessionId, text)
+                setContinueDialog(previous => previous === null ? previous : {
+                  ...previous,
+                  original: submitted.draft,
+                  existingAttachments: submitted.attachments,
+                  removedIds: [],
+                  clearAll: false,
+                })
+                setContinueText(submitted.draft)
+                setContinueFiles([])
+                setContinueError(t('continueSubmitError'))
+                if (submitted.draft !== original) writeDraftTextToStorage(sessionId, submitted.draft)
                 setActionError(t('continueSubmitError'))
               }
               if (sessions?.phase === 'ready') setDrafts(readDraftFlags(sessions.ids))
@@ -2310,7 +2351,7 @@ window.__ModuleLoader__.load({
             },
             h('h2', null, t('continueTitle')),
             h('div', { className: 'dsh-tb-interaction-body' },
-              h('div', { className: 'dsh-tb-output-section' },
+              h('div', { className: 'dsh-tb-output-section dsh-tb-output-main' },
                 h('div', { className: 'dsh-tb-output-header' },
                   h('div', { className: 'dsh-tb-output-title' }, t('lastOutput')),
                   h('div', { className: 'dsh-tb-output-meta' },
@@ -2335,7 +2376,12 @@ window.__ModuleLoader__.load({
                       : h('div', { ref: outputBoxRef, className: 'dsh-tb-output-box' }, renderOutputMarkdown(continueOutput.text)),
                 continueOutput.status === 'ready' && continueOutput.process.length > 0
                   ? h('div', { className: 'dsh-tb-output-section' },
-                    h('div', { className: 'dsh-tb-field-label' }, t('thinkingChain')),
+                    h('div', { className: 'dsh-tb-output-header' },
+                      h('div', { className: 'dsh-tb-field-label' }, t('thinkingChain')),
+                      h('button', {
+                        type: 'button', className: 'dsh-tb-link-button',
+                        onClick: () => { if (continueDialog !== null) openSession(continueDialog.row.sessionId) },
+                      }, t('openConversation'))),
                     h('div', { ref: processBoxRef, className: 'dsh-tb-process-list' },
                       continueOutput.process.map((item, index) => h('div', {
                         key: `${String(index)}-${item.kind}`,
@@ -2343,6 +2389,7 @@ window.__ModuleLoader__.load({
                       }, item.kind === 'tool' ? t('process.tool', { name: item.text }) : item.text))))
                   : null),
               h('textarea', {
+                ref: textareaRef,
                 className: 'dsh-tb-textarea',
                 value: continueText,
                 autoFocus: continueDialog.focusInput !== false,

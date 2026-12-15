@@ -144,6 +144,25 @@ function assistantOutputText(event) {
     .trim()
 }
 
+/** @param {{ kind: string, text: string }[]} process - Ordered process entries. @param {number} limit - Maximum lines kept. @returns {{ kind: string, text: string }[]} Newest process entries within the line limit. */
+function capProcessLines(process, limit = 1000) {
+  const kept = []
+  let remaining = limit
+  for (let index = process.length - 1; index >= 0 && remaining > 0; index -= 1) {
+    const entry = process[index]
+    const lines = entry.text.split('\n')
+    if (lines.length > remaining) {
+      const tail = lines.slice(-remaining).join('\n')
+      if (tail.trim() !== '') kept.unshift({ kind: entry.kind, text: tail })
+      remaining = 0
+      break
+    }
+    kept.unshift(entry)
+    remaining -= lines.length
+  }
+  return kept
+}
+
 /** @param {readonly unknown[]} events - Assistant/tool events of the current or last turn. @returns {{ kind: string, text: string }[]} Ordered reasoning and tool-call steps. */
 function readTurnProcess(events) {
   const process = []
@@ -160,7 +179,7 @@ function readTurnProcess(events) {
       }
     }
   }
-  return process.slice(-30)
+  return capProcessLines(process.slice(-1000), 1000)
 }
 
 /**
