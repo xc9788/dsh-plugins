@@ -1428,9 +1428,9 @@ window.__ModuleLoader__.load({
             setTaskMenu(null)
             setActionError(null)
             try {
-              const uiSession = ctx.get('uiSession')
-              if (uiSession?.sessionStatus?.mark === undefined) throw new Error('session status service unavailable')
-              await uiSession.sessionStatus.mark(row.sessionId, !row.unread)
+              const sessionStatus = ctx.get('uiSession.sessionStatus') ?? ctx.get('uiSession')?.sessionStatus
+              if (sessionStatus?.mark === undefined) throw new Error('session status service unavailable')
+              await sessionStatus.mark(row.sessionId, !row.unread)
             } catch {
               setActionError('markError')
             }
@@ -1647,9 +1647,9 @@ window.__ModuleLoader__.load({
             openContinue(row, false)
             if (!row.unread) return
             setReadOverrides(previous => ({ ...previous, [row.sessionId]: true }))
-            const uiSession = ctx.get('uiSession')
-            if (uiSession?.sessionStatus?.mark === undefined) return
-            void Promise.resolve(uiSession.sessionStatus.mark(row.sessionId, false)).catch(() => {
+            const sessionStatus = ctx.get('uiSession.sessionStatus') ?? ctx.get('uiSession')?.sessionStatus
+            if (sessionStatus?.mark === undefined) return
+            void Promise.resolve(sessionStatus.mark(row.sessionId, false)).catch(() => {
               setActionError('markError')
             })
           }
