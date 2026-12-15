@@ -97,9 +97,10 @@ function serialized(task) {
  * Read the last non-empty assistant text output for one Session.
  * @param {import('@deepseek-ai/cordis').Context} ctx - Host context.
  * @param {unknown} sessionId - Session whose last output is requested.
- * @returns {Promise<{ text: string, time: number | null }>} Truncated preview text and event time.
+ * @param {boolean} full - Return the complete output instead of the tooltip preview truncation.
+ * @returns {Promise<{ text: string, time: number | null }>} Preview or full output text and event time.
  */
-async function readLastOutput(ctx, sessionId) {
+async function readLastOutput(ctx, sessionId, full = false) {
   if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_SESSION_ID_LENGTH) {
     throw Object.assign(new Error('invalid session id'), { status: 400, code: 'invalid-session-id' })
   }
@@ -126,8 +127,8 @@ async function readLastOutput(ctx, sessionId) {
       .trim()
     if (text.length === 0) continue
     const limit = 8000
-    const truncated = text.length > limit ? `${text.slice(0, limit)}…` : text
-    return { text: truncated, time: typeof event.time === 'number' ? event.time : null }
+    const preview = full ? text : (text.length > limit ? `${text.slice(0, limit)}…` : text)
+    return { text: preview, time: typeof event.time === 'number' ? event.time : null }
   }
   return { text: '', time: null }
 }
@@ -205,7 +206,8 @@ export function apply(ctx) {
           const params = new URL(String(req.url ?? '/'), 'http://localhost').searchParams
           const preview = params.get('preview')
           if (preview !== null) {
-            sendJson(res, 200, await readLastOutput(ctx, preview))
+            const full = params.get('full') === '1'
+            sendJson(res, 200, await readLastOutput(ctx, preview, full))
             return
           }
           sendJson(res, 200, await readState())

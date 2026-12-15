@@ -27,6 +27,8 @@ window.__ModuleLoader__.load({
       'processingBadge': '处理中',
       'unreadBadge': '未读',
       'unreadHint': '完成后尚未打开查看',
+      'unreadActionHint': '点击查看完整输出',
+      'fullOutput': '完整输出',
       'pinAction': '在当前栏置顶',
       'unpinAction': '取消置顶',
       'pinned': '已置顶',
@@ -124,6 +126,8 @@ window.__ModuleLoader__.load({
       'processingBadge': 'Working',
       'unreadBadge': 'Unread',
       'unreadHint': 'Completed and not opened yet',
+      'unreadActionHint': 'Open full output',
+      'fullOutput': 'Full output',
       'pinAction': 'Pin to top of this column',
       'unpinAction': 'Unpin',
       'pinned': 'Pinned',
@@ -286,6 +290,9 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-state-business-primary); }
       .dsh-tb-badge.is-unread { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 13%, transparent);
         color: var(--dsw-alias-state-success-primary); }
+      .dsh-tb-unread-button { border: 0; font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; }
+      .dsh-tb-unread-button:hover { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 22%, transparent); }
+      .dsh-tb-unread-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
       .dsh-tb-preview { position: fixed; z-index: 1200; box-sizing: border-box; padding: 10px 12px;
         border: 0; border-radius: var(--dsw-radius-lg); background: var(--dsw-specific-menu);
         backdrop-filter: var(--dsw-menu-backdrop-filter);
@@ -389,6 +396,15 @@ window.__ModuleLoader__.load({
         font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
       .dsh-tb-modal.dsh-tb-continue { width: min(680px, 100%); }
       .dsh-tb-continue .dsh-tb-textarea { min-height: 200px; }
+      .dsh-tb-output-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+      .dsh-tb-output-box { box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l2);
+        border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-module-platform);
+        color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 18px; white-space: pre-wrap;
+        overflow-wrap: anywhere; }
+      .dsh-tb-continue .dsh-tb-output-box { max-height: 150px; overflow-y: auto; }
+      .dsh-tb-output-status { color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px; }
+      .dsh-tb-modal.dsh-tb-output { width: min(760px, 100%); }
+      .dsh-tb-output-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
       .dsh-tb-file-thumb-button { flex: none; width: 40px; height: 40px; margin: 0; padding: 0; overflow: hidden;
         border: 0; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-module-platform); cursor: zoom-in; }
       .dsh-tb-file-thumb-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
@@ -883,6 +899,10 @@ window.__ModuleLoader__.load({
           const [continueBusy, setContinueBusy] = React.useState(false)
           const [continueError, setContinueError] = React.useState(null)
           const [imagePreview, setImagePreview] = React.useState(null)
+          const [outputDialog, setOutputDialog] = React.useState(null)
+          const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '' })
+          const outputRequest = React.useRef(0)
+          const continueOutputRequest = React.useRef(0)
           const continuePreviews = React.useRef(new Set())
           const previewRequests = React.useRef(new Set())
           const menuRef = React.useRef(null)
@@ -1066,6 +1086,36 @@ window.__ModuleLoader__.load({
               previewRequests.current.delete(sessionId)
               setPreviews(previous => ({ ...previous, [sessionId]: { status: 'error' } }))
             })
+          }
+
+          const fetchFullOutput = (sessionId) => fetch(
+            `${ROUTE_PATH}?preview=${encodeURIComponent(sessionId)}&full=1`,
+            { method: 'GET', credentials: 'same-origin', headers: { accept: 'application/json' }, cache: 'no-store' },
+          ).then((response) => {
+            if (!response.ok) throw new Error(`task board output failed: ${response.status}`)
+            return response.json()
+          }).then(data => ({
+            text: data !== null && typeof data === 'object' && typeof data.text === 'string' ? data.text : '',
+          }))
+
+          const openOutput = (row) => {
+            setHovered(null)
+            setTaskMenu(null)
+            const requestId = outputRequest.current + 1
+            outputRequest.current = requestId
+            setOutputDialog({ row, status: 'loading', text: '' })
+            fetchFullOutput(row.sessionId).then((data) => {
+              if (outputRequest.current !== requestId) return
+              setOutputDialog(previous => previous === null ? previous : { ...previous, status: 'ready', text: data.text })
+            }).catch(() => {
+              if (outputRequest.current !== requestId) return
+              setOutputDialog(previous => previous === null ? previous : { ...previous, status: 'error' })
+            })
+          }
+
+          const closeOutput = () => {
+            outputRequest.current += 1
+            setOutputDialog(null)
           }
 
           const showPreview = (row, event) => {
@@ -1283,6 +1333,16 @@ window.__ModuleLoader__.load({
             setContinueFiles([])
             setContinueError(null)
             setContinueBusy(false)
+            const outputId = continueOutputRequest.current + 1
+            continueOutputRequest.current = outputId
+            setContinueOutput({ status: 'loading', text: '' })
+            fetchFullOutput(row.sessionId).then((data) => {
+              if (continueOutputRequest.current !== outputId) return
+              setContinueOutput({ status: 'ready', text: data.text })
+            }).catch(() => {
+              if (continueOutputRequest.current !== outputId) return
+              setContinueOutput({ status: 'error', text: '' })
+            })
             const sessionsService = ctx.get('sessions')
             const conversation = ctx.get('conversation')
             if (sessionsService === undefined || conversation?.input?.for === undefined) return
@@ -1317,6 +1377,8 @@ window.__ModuleLoader__.load({
             setContinueText('')
             setContinueFiles([])
             setContinueError(null)
+            continueOutputRequest.current += 1
+            setContinueOutput({ status: 'idle', text: '' })
           }
 
           const addContinueFiles = (files) => {
@@ -1630,7 +1692,13 @@ window.__ModuleLoader__.load({
                   onClick: (event) => { event.stopPropagation(); openContinue(row) },
                 }, t('draftBadge')))
               : null,
-            row.unread ? h('span', { className: 'dsh-tb-badge is-unread', title: t('unreadHint') }, t('unreadBadge')) : null) : null,
+            row.unread
+              ? h('button', {
+                type: 'button', className: 'dsh-tb-badge is-unread dsh-tb-unread-button',
+                title: t('unreadActionHint'),
+                onClick: (event) => { event.stopPropagation(); openOutput(row) },
+              }, t('unreadBadge'))
+              : null) : null,
           h('div', { className: 'dsh-tb-card-meta' },
             h('span', { className: 'dsh-tb-workspace', title: row.workspaceTitle },
               h(MenuItemIcon, { kind: 'folder', size: 11 }),
@@ -1954,6 +2022,15 @@ window.__ModuleLoader__.load({
             },
             h('h2', null, t('continueTitle')),
             h('div', { className: 'dsh-tb-interaction-body' },
+              h('div', { className: 'dsh-tb-output-section' },
+                h('div', { className: 'dsh-tb-field-label' }, t('lastOutput')),
+                continueOutput.status === 'loading' || continueOutput.status === 'idle'
+                  ? h('div', { className: 'dsh-tb-output-status' }, t('loadingOutput'))
+                  : continueOutput.status === 'error'
+                    ? h('div', { className: 'dsh-tb-output-status' }, t('previewError'))
+                    : continueOutput.text.trim() === ''
+                      ? h('div', { className: 'dsh-tb-output-status' }, t('noOutput'))
+                      : h('div', { className: 'dsh-tb-output-box' }, continueOutput.text)),
               h('textarea', {
                 className: 'dsh-tb-textarea',
                 value: continueText,
@@ -2043,6 +2120,40 @@ window.__ModuleLoader__.load({
               }, t('continueSubmit'))))))
           }
 
+          let outputDialogView = null
+          if (outputDialog !== null) {
+            outputDialogView = h(Portal, null, h('div', {
+              className: 'dsh-tb-modal-mask',
+              onMouseDown: (event) => {
+                if (event.target === event.currentTarget) closeOutput()
+              },
+              onKeyDown: (event) => {
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  closeOutput()
+                }
+              },
+            }, h('div', {
+              className: 'dsh-tb-modal dsh-tb-interaction dsh-tb-output',
+              role: 'dialog',
+              'aria-modal': 'true',
+              'aria-label': t('fullOutput'),
+            },
+            h('h2', null, t('fullOutput')),
+            h('div', { className: 'dsh-tb-output-body' },
+              outputDialog.status === 'loading'
+                ? h('div', { className: 'dsh-tb-output-status' }, t('loadingOutput'))
+                : outputDialog.status === 'error'
+                  ? h('div', { className: 'dsh-tb-output-status' }, t('previewError'))
+                  : outputDialog.text.trim() === ''
+                    ? h('div', { className: 'dsh-tb-output-status' }, t('noOutput'))
+                    : h('div', { className: 'dsh-tb-output-box' }, outputDialog.text)),
+            h('div', { className: 'dsh-tb-modal-actions' },
+              h('button', {
+                type: 'button', className: 'dsh-tb-modal-button primary', onClick: closeOutput,
+              }, t('dismiss'))))))
+          }
+
           const imageLightbox = imagePreview !== null
             ? h(TaskBoardImageLightbox, {
               src: imagePreview.src,
@@ -2103,6 +2214,7 @@ window.__ModuleLoader__.load({
             renameDialog,
             interactionDialog,
             continueDialogView,
+            outputDialogView,
             imageLightbox)
         }
 
