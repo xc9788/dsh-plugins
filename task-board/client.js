@@ -181,7 +181,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-preview-title { margin-bottom: 4px; color: var(--dsw-alias-label-tertiary);
         font-size: 11px; line-height: 16px; }
       .dsh-tb-preview-text { display: -webkit-box; overflow: hidden; white-space: pre-wrap;
-        overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
+        overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 14; }
       .dsh-tb-preview-empty { color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 16px;
         color: var(--dsw-alias-label-tertiary); }
@@ -597,9 +597,10 @@ window.__ModuleLoader__.load({
           if (hovered !== null) {
             const viewportWidth = typeof window === 'undefined' ? 1024 : window.innerWidth
             const viewportHeight = typeof window === 'undefined' ? 768 : window.innerHeight
-            const width = Math.min(360, Math.max(180, viewportWidth - 24))
+            const width = Math.min(480, Math.max(200, viewportWidth - 24))
             const left = Math.max(8, Math.min(hovered.rect.left, viewportWidth - width - 8))
-            const openUp = viewportHeight - hovered.rect.bottom < 190 && hovered.rect.top > 190
+            const estimatedHeight = 310
+            const openUp = viewportHeight - hovered.rect.bottom < estimatedHeight && hovered.rect.top > viewportHeight - hovered.rect.bottom
             const position = openUp
               ? { bottom: `${Math.round(viewportHeight - hovered.rect.top + 8)}px` }
               : { top: `${Math.round(hovered.rect.bottom + 8)}px` }

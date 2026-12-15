@@ -113,7 +113,7 @@ async function readLastOutput(ctx, sessionId) {
       .join('\n')
       .trim()
     if (text.length === 0) continue
-    const limit = 2000
+    const limit = 8000
     const truncated = text.length > limit ? `${text.slice(0, limit)}…` : text
     return { text: truncated, time: typeof event.time === 'number' ? event.time : null }
   }
