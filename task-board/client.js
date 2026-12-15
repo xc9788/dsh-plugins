@@ -116,6 +116,8 @@ window.__ModuleLoader__.load({
       'time.completedDays': '{count} 天前完成',
       'time.completedDate': '{date} 完成',
       'lastOutput': '最后输出',
+      'lastSent': '最后发送',
+      'lastSentAttachments': '附带 {count} 个附件',
       'loadingOutput': '正在读取最后输出…',
       'noOutput': '暂无输出内容',
       'previewError': '无法读取最后输出',
@@ -232,6 +234,8 @@ window.__ModuleLoader__.load({
       'time.completedDays': 'completed {count}d ago',
       'time.completedDate': 'completed {date}',
       'lastOutput': 'Last output',
+      'lastSent': 'Last sent',
+      'lastSentAttachments': '{count} attachment(s)',
       'loadingOutput': 'Loading last output…',
       'noOutput': 'No output yet',
       'previewError': 'Could not read the last output',
@@ -433,6 +437,13 @@ window.__ModuleLoader__.load({
       .dsh-tb-continue .dsh-tb-textarea { min-height: 170px; }
       .dsh-tb-continue .dsh-tb-output-main { flex: 1 1 auto; min-height: 160px; }
       .dsh-tb-continue .dsh-tb-output-main .dsh-tb-output-box { flex: 1 1 auto; min-height: 100px; max-height: none; }
+      .dsh-tb-modal-session { margin: -8px 0 12px; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-last-sent-box { box-sizing: border-box; max-height: 90px; overflow-y: auto; padding: 8px 12px;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-secondary);
+        font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .dsh-tb-last-sent-attachments { margin-top: 4px; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
       .dsh-tb-output-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
       .dsh-tb-output-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
       .dsh-tb-output-title { font-size: 12px; line-height: 18px; font-weight: 500; color: var(--dsw-alias-label-secondary); }
@@ -1081,7 +1092,7 @@ window.__ModuleLoader__.load({
           const [continueBusy, setContinueBusy] = React.useState(false)
           const [continueError, setContinueError] = React.useState(null)
           const [imagePreview, setImagePreview] = React.useState(null)
-          const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '', process: [] })
+          const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '', process: [], lastUser: null })
           const [continueRefreshToken, setContinueRefreshToken] = React.useState(0)
           const [outputCopied, setOutputCopied] = React.useState(false)
           const continuePreviews = React.useRef(new Set())
@@ -1098,7 +1109,7 @@ window.__ModuleLoader__.load({
             if (continueSessionId === null) return undefined
             let cancelled = false
             let timer = null
-            setContinueOutput(previous => previous.status === 'ready' ? previous : { status: 'loading', text: '', process: [] })
+            setContinueOutput(previous => previous.status === 'ready' ? previous : { status: 'loading', text: '', process: [], lastUser: null })
             const load = () => {
               fetchFullOutput(continueSessionId).then((data) => {
                 if (cancelled) return
@@ -1108,7 +1119,7 @@ window.__ModuleLoader__.load({
                 if (cancelled) return
                 setContinueOutput(previous => previous.status === 'ready'
                   ? previous
-                  : { status: 'error', text: '', process: [] })
+                  : { status: 'error', text: '', process: [], lastUser: null })
               })
             }
             load()
@@ -1322,6 +1333,13 @@ window.__ModuleLoader__.load({
                 .filter(item => item !== null && typeof item === 'object' && typeof item.text === 'string')
                 .map(item => ({ kind: item.kind === 'tool' ? 'tool' : 'reasoning', text: item.text }))
               : [],
+            lastUser: data !== null && typeof data === 'object' && data.lastUser !== null && typeof data.lastUser === 'object'
+              ? {
+                text: typeof data.lastUser.text === 'string' ? data.lastUser.text : '',
+                time: typeof data.lastUser.time === 'number' ? data.lastUser.time : null,
+                attachments: typeof data.lastUser.attachments === 'number' ? data.lastUser.attachments : 0,
+              }
+              : null,
           }))
 
           const showPreview = (row, event) => {
@@ -1539,7 +1557,7 @@ window.__ModuleLoader__.load({
             setContinueFiles([])
             setContinueError(null)
             setContinueBusy(false)
-            setContinueOutput({ status: 'loading', text: '', process: [] })
+            setContinueOutput({ status: 'loading', text: '', process: [], lastUser: null })
             setOutputCopied(false)
             const sessionsService = ctx.get('sessions')
             const conversation = ctx.get('conversation')
@@ -1574,7 +1592,7 @@ window.__ModuleLoader__.load({
             setContinueText('')
             setContinueFiles([])
             setContinueError(null)
-            setContinueOutput({ status: 'idle', text: '', process: [] })
+            setContinueOutput({ status: 'idle', text: '', process: [], lastUser: null })
             setOutputCopied(false)
             if (copyTimer.current !== null) {
               clearTimeout(copyTimer.current)
@@ -2350,7 +2368,20 @@ window.__ModuleLoader__.load({
               'aria-label': t('continueTitle'),
             },
             h('h2', null, t('continueTitle')),
+            h('div', { className: 'dsh-tb-modal-session', title: continueDialog.row.title }, continueDialog.row.title),
             h('div', { className: 'dsh-tb-interaction-body' },
+              continueOutput.lastUser !== null
+                && (continueOutput.lastUser.text !== '' || continueOutput.lastUser.attachments > 0)
+                ? h('div', { className: 'dsh-tb-output-section' },
+                  h('div', { className: 'dsh-tb-output-header' },
+                    h('div', { className: 'dsh-tb-output-title' }, t('lastSent'))),
+                  h('div', { className: 'dsh-tb-last-sent-box' },
+                    continueOutput.lastUser.text,
+                    continueOutput.lastUser.attachments > 0
+                      ? h('div', { className: 'dsh-tb-last-sent-attachments' },
+                        t('lastSentAttachments', { count: continueOutput.lastUser.attachments }))
+                      : null))
+                : null,
               h('div', { className: 'dsh-tb-output-section dsh-tb-output-main' },
                 h('div', { className: 'dsh-tb-output-header' },
                   h('div', { className: 'dsh-tb-output-title' }, t('lastOutput')),

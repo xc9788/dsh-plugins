@@ -163,6 +163,27 @@ function capProcessLines(process, limit = 1000) {
   return kept
 }
 
+/** @param {unknown} event - Raw session event. @returns {{ text: string, time: number | null, attachments: number } | null} Last human-submitted prompt. */
+function readSubmittedPrompt(event) {
+  if (event === null || typeof event !== 'object' || event.type !== 'user/message') return null
+  const data = event.data
+  const message = data?.message ?? data
+  if (message === null || typeof message !== 'object') return null
+  const source = message.source
+  if (source !== null && typeof source === 'object' && typeof source.kind === 'string' && source.kind !== 'user') return null
+  const content = message.content
+  if (!Array.isArray(content)) return null
+  const text = content
+    .filter(block => block !== null && typeof block === 'object' && block.type === 'text' && typeof block.text === 'string')
+    .map(block => block.text)
+    .join('\n')
+    .trim()
+  const attachments = content.filter(block => block !== null && typeof block === 'object'
+    && (block.type === 'image' || block.type === 'file')).length
+  if (text.length === 0 && attachments === 0) return null
+  return { text, time: typeof event.time === 'number' ? event.time : null, attachments }
+}
+
 /** @param {readonly unknown[]} events - Assistant/tool events of the current or last turn. @returns {{ kind: string, text: string }[]} Ordered reasoning and tool-call steps. */
 function readTurnProcess(events) {
   const process = []
@@ -186,7 +207,7 @@ function readTurnProcess(events) {
  * Read complete output, turn timing, and process steps for one Session.
  * @param {import('@deepseek-ai/cordis').Context} ctx - Host context.
  * @param {unknown} sessionId - Session whose complete output is requested.
- * @returns {Promise<{ text: string, time: number | null, running: boolean, startedAt: number | null, durationMs: number | null, endReason: string | null, process: { kind: string, text: string }[] }>} Complete output payload.
+ * @returns {Promise<{ text: string, time: number | null, running: boolean, startedAt: number | null, durationMs: number | null, endReason: string | null, process: { kind: string, text: string }[], lastUser: { text: string, time: number | null, attachments: number } | null }>} Complete output payload.
  */
 async function readSessionOutput(ctx, sessionId) {
   if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_SESSION_ID_LENGTH) {
@@ -236,6 +257,15 @@ async function readSessionOutput(ctx, sessionId) {
     break
   }
   const process = readTurnProcess(events.slice(lastTurnStartIndex < 0 ? 0 : lastTurnStartIndex))
+  let lastUser = null
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index]
+    const submitted = readSubmittedPrompt(event)
+    if (submitted !== null) {
+      lastUser = submitted
+      break
+    }
+  }
   return {
     text: output === null ? '' : output.text,
     time: output === null ? null : output.time,
@@ -244,6 +274,7 @@ async function readSessionOutput(ctx, sessionId) {
     durationMs,
     endReason,
     process,
+    lastUser,
   }
 }
 
