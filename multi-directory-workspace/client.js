@@ -6,6 +6,7 @@ window.__ModuleLoader__.load({
     const NS = 'multiDirectoryWorkspace'
     const ROUTE_PATH = '/local-plugin/multi-directory-workspace'
     const WORKSPACES_CHANGED_EVENT = 'dsh:workspace-directories-changed'
+    const OPEN_DIRECTORIES_EVENT = 'dsh:multi-directory-workspace-open-directories'
 
     const zh = {
       'meta.title': '多目录工作区',
@@ -104,6 +105,14 @@ window.__ModuleLoader__.load({
       .dsh-mdw-control:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary);
         outline-offset: -2px; }
       .dsh-mdw-control-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .dsh-mdw-menu-item { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 34px;
+        box-sizing: border-box; padding: 6px 8px; border: none; border-radius: var(--dsw-radius-md);
+        background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px;
+        line-height: 20px; text-align: left; cursor: pointer; }
+      .dsh-mdw-menu-item:hover, .dsh-mdw-menu-item:focus-visible { background: var(--dsw-alias-interactive-bg-hover); outline: none; }
+      .dsh-mdw-menu-icon { display: inline-flex; align-items: center; justify-content: center; flex: none;
+        width: 14px; height: 14px; color: var(--dsw-alias-menu-icon); }
+      .dsh-mdw-menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     `
 
     const overlayStyle = {
@@ -685,39 +694,46 @@ window.__ModuleLoader__.load({
           ...props, listDirectory, createDirectory, pickDirectory,
         })
 
-        const WorkspaceDirectoryMenuEntry = (props) => {
-          const { sessionId, useMenuOpenState, useWorkspaces, useDocumentPortal, t } = props
-          const workspaces = useWorkspaces(state => state.items)
-          const workspace = workspaces.find(item => Array.isArray(item.sessionIds) && item.sessionIds.includes(sessionId))
-          const [, setMenuOpen] = useMenuOpenState()
-          const [open, setOpen] = React.useState(false)
+        const WorkspaceDirectoryOverlay = (props) => {
+          const { t, useDocumentPortal } = props
+          const Portal = useDocumentPortal()
+          const [workspaceId, setWorkspaceId] = React.useState(null)
           const [data, setData] = React.useState(null)
           const [error, setError] = React.useState(null)
           const [busy, setBusy] = React.useState(false)
           const [reloadToken, setReloadToken] = React.useState(0)
-          const workspaceId = workspace?.workspaceId
-          const Portal = useDocumentPortal()
+
+          React.useEffect(() => {
+            const onOpen = (event) => {
+              const id = event?.detail?.workspaceId
+              if (typeof id !== 'string' || id.length === 0) return
+              setWorkspaceId(id)
+              setData(null)
+              setError(null)
+              setBusy(false)
+              setReloadToken(value => value + 1)
+            }
+            window.addEventListener(OPEN_DIRECTORIES_EVENT, onOpen)
+            return () => window.removeEventListener(OPEN_DIRECTORIES_EVENT, onOpen)
+          }, [])
+
           React.useEffect(() => {
             setData(null)
             setError(null)
-            if (!open || typeof workspaceId !== 'string' || workspaceId.length === 0) return undefined
+            if (workspaceId === null) return undefined
             let disposed = false
-            let sequence = 0
-            const load = () => {
-              const current = ++sequence
-              fetchDirectories(workspaceId).then((next) => {
-                if (disposed || current !== sequence) return
-                setData(next)
-                setError(null)
-              }).catch((reason) => {
-                if (disposed || current !== sequence) return
-                setError(displayError(reason, t))
-              })
-            }
-            load()
+            fetchDirectories(workspaceId).then((next) => {
+              if (disposed) return
+              setData(next)
+              setError(null)
+            }).catch((reason) => {
+              if (disposed) return
+              setError(displayError(reason, t))
+            })
             return () => { disposed = true }
-          }, [open, workspaceId, t, reloadToken])
-          if (workspace === undefined) return null
+          }, [workspaceId, t, reloadToken])
+
+          if (workspaceId === null) return null
           const update = async (action, value) => {
             setBusy(true)
             try {
@@ -731,12 +747,8 @@ window.__ModuleLoader__.load({
             }
           }
           return h(React.Fragment, null,
-            h('button', {
-              type: 'button',
-              role: 'menuitem',
-              onClick: () => { setMenuOpen(false); setOpen(true) },
-            }, t('manageMenu')),
-            open ? h(WorkspaceDirectoryManager, {
+            h('style', null, STYLE),
+            h(WorkspaceDirectoryManager, {
               workspaceId,
               data,
               busy,
@@ -748,9 +760,36 @@ window.__ModuleLoader__.load({
               pickDirectory,
               onAdd: async (paths) => { await update('add', paths) },
               onRemove: async (path) => { await update('remove', path) },
-              onClose: () => { setOpen(false) },
+              onClose: () => { setWorkspaceId(null); setData(null); setError(null) },
               onRetry: () => { setReloadToken(value => value + 1) },
-            }) : null)
+            }))
+        }
+
+        const WorkspaceDirectoryMenuEntry = (props) => {
+          const { sessionId, useMenuOpenState, useWorkspaces, t } = props
+          const workspaces = useWorkspaces(state => state.items)
+          const workspace = workspaces.find(item => Array.isArray(item.sessionIds) && item.sessionIds.includes(sessionId))
+          const [, setMenuOpen] = useMenuOpenState()
+          if (workspace === undefined) return null
+          return h(React.Fragment, null,
+            h('style', null, STYLE),
+            h('button', {
+              type: 'button',
+              role: 'menuitem',
+              className: 'dsh-mdw-menu-item',
+              onClick: () => {
+                setMenuOpen(false)
+                window.dispatchEvent(new CustomEvent(OPEN_DIRECTORIES_EVENT, {
+                  detail: { workspaceId: workspace.workspaceId },
+                }))
+              },
+            },
+            h('span', { className: 'dsh-mdw-menu-icon', 'aria-hidden': true },
+              h('svg', {
+                width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+                strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round',
+              }, h('path', { d: 'M3.5 7.5A1.5 1.5 0 0 1 5 6h4.6l1.8 2H19a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5z' }))),
+            h('span', { className: 'dsh-mdw-menu-label' }, t('manageMenu'))))
         }
 
         const DirectoryFlow = (props) => {
@@ -812,6 +851,12 @@ window.__ModuleLoader__.load({
           order: 500,
           locale: NS,
         }, WorkspaceDirectoryMenuEntry))
+        ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+          name: 'shell.overlay',
+          id: 'multi-directory-workspace-manager',
+          order: 10,
+          locale: NS,
+        }, WorkspaceDirectoryOverlay))
       },
     }
   },
