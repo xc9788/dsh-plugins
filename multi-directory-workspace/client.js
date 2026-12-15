@@ -41,6 +41,9 @@ window.__ModuleLoader__.load({
       'empty': '此目录下没有子目录',
       'truncated': '目录过多，仅显示前一部分',
       'newFolder': '新建文件夹',
+      'nativeHint': '当前使用系统文件夹选择对话框，可多次点击“选择目录”添加多个目录。',
+      'chooseDirectory': '选择目录…',
+      'errorAlreadyAdded': '该目录已在列表中。',
       'folderName': '文件夹名称',
       'create': '创建',
       'error': '操作失败：{message}',
@@ -80,6 +83,9 @@ window.__ModuleLoader__.load({
       'empty': 'No child directories',
       'truncated': 'Directory list is truncated',
       'newFolder': 'New folder',
+      'nativeHint': 'The system folder picker is in use. Choose a directory, then choose again to add more.',
+      'chooseDirectory': 'Choose directory…',
+      'errorAlreadyAdded': 'That directory is already in the list.',
       'folderName': 'Folder name',
       'create': 'Create',
       'error': 'Operation failed: {message}',
@@ -160,6 +166,14 @@ window.__ModuleLoader__.load({
 
     function errorMessage(error) {
       return error instanceof Error ? error.message : String(error)
+    }
+
+    function isBrowseUnavailable(error) {
+      const code = error?.rpcError?.code ?? error?.code
+      const message = errorMessage(error)
+      return code === 'directory-picker/unavailable'
+        || message.includes('directory-picker/unavailable')
+        || message.includes('needs the browse capability')
     }
 
     function displayError(error, t) {
@@ -269,7 +283,7 @@ window.__ModuleLoader__.load({
         h('div', { style: footerStyle }, footer))))
     }
 
-    function MultiDirectoryPicker({ title, hint, initialPath, existing, busy, t, Portal, listDirectory, createDirectory, onConfirm, onCancel }) {
+    function MultiDirectoryPicker({ title, hint, initialPath, existing, busy, t, Portal, listDirectory, createDirectory, pickDirectory, onConfirm, onCancel }) {
       const [path, setPath] = React.useState(initialPath)
       const [reload, setReload] = React.useState(0)
       const [listing, setListing] = React.useState(null)
@@ -280,10 +294,20 @@ window.__ModuleLoader__.load({
       const [submitting, setSubmitting] = React.useState(false)
       const [folderName, setFolderName] = React.useState('')
       const [creating, setCreating] = React.useState(false)
+      const [mode, setMode] = React.useState('browse')
+      const [picking, setPicking] = React.useState(false)
       const listDirectoryRef = React.useRef(listDirectory)
       listDirectoryRef.current = listDirectory
+      const pickDirectoryRef = React.useRef(pickDirectory)
+      pickDirectoryRef.current = pickDirectory
 
       React.useEffect(() => {
+        if (mode === 'native') {
+          setListing(null)
+          setLoading(false)
+          setError(null)
+          return undefined
+        }
         let cancelled = false
         const controller = new AbortController()
         setLoading(true)
@@ -294,14 +318,19 @@ window.__ModuleLoader__.load({
           setLoading(false)
         }).catch((reason) => {
           if (cancelled || reason?.name === 'AbortError') return
+          if (isBrowseUnavailable(reason)) {
+            setMode('native')
+            setLoading(false)
+            return
+          }
           setError(displayError(reason, t))
           setLoading(false)
         })
         return () => { cancelled = true; controller.abort() }
-      }, [path, reload])
+      }, [path, reload, mode])
 
       const existingSet = React.useMemo(() => new Set(existing), [existing])
-      const busyNow = busy || submitting
+      const busyNow = busy || submitting || picking
       const toggle = (value) => {
         setSelected(previous => previous.includes(value)
           ? previous.filter(item => item !== value)
@@ -336,6 +365,26 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const pickNative = async () => {
+        if (busyNow) return
+        setPicking(true)
+        setError(null)
+        try {
+          const picked = await pickDirectoryRef.current()
+          if (typeof picked === 'string' && picked.length > 0) {
+            if (existingSet.has(picked) || selected.includes(picked)) {
+              setError(t('errorAlreadyAdded'))
+            } else {
+              setSelected(previous => [...previous, picked])
+            }
+          }
+        } catch (reason) {
+          setError(displayError(reason, t))
+        } finally {
+          setPicking(false)
+        }
+      }
+
       const entries = listing === null ? [] : listing.entries.filter(entry =>
         showHidden || !entry.hidden || selected.includes(entry.path) || existingSet.has(entry.path))
       const crumbs = listing === null ? [] : listing.crumbs
@@ -361,50 +410,55 @@ window.__ModuleLoader__.load({
       error !== null ? h('div', { role: 'alert', style: errorStyle, display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' },
         h('span', null, error),
         h('button', { type: 'button', style: buttonStyle, disabled: busyNow, onClick: () => { setReload(value => value + 1) } }, t('retry'))) : null,
-      h('div', { style: pathRowStyle },
-        h('button', { type: 'button', style: crumbStyle, disabled: busyNow, onClick: () => { navigate(undefined) } }, t('home')),
-        parent === undefined ? null : h('button', { type: 'button', style: crumbStyle, disabled: busyNow, onClick: () => { navigate(parent) } }, `← ${t('up')}`),
-        ...crumbs.map(crumb => h('button', {
-          key: crumb.path,
-          type: 'button',
-          style: { ...crumbStyle, maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-          title: crumb.path,
-          disabled: busyNow,
-          onClick: () => { navigate(crumb.path) },
-        }, crumb.name))),
-      listing === null ? (loading ? h('div', { style: emptyStyle }, t('loading')) : null) : h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
-        h('button', {
-          type: 'button',
-          style: buttonStyle,
-          disabled: busyNow || !canSelectCurrent,
-          onClick: () => { if (listing !== null) toggle(listing.path) },
-        }, currentSelected ? t('unselectCurrent') : t('selectCurrent')),
-        h('label', { style: { ...mutedStyle, display: 'inline-flex', alignItems: 'center', gap: '4px' } },
-          h('input', { type: 'checkbox', checked: showHidden, onChange: (event) => { setShowHidden(event.target.checked) } }),
-          t('showHidden')),
-        listing.truncated ? h('span', { style: badgeStyle }, t('truncated')) : null),
-      h('div', { style: listStyle }, entries.length === 0
-        ? h('div', { style: emptyStyle }, t('empty'))
-        : entries.map(entry => {
-          const isExisting = existingSet.has(entry.path)
-          const isSelected = selected.includes(entry.path)
-          return h('div', { key: entry.path, style: rowStyle },
-            h('input', {
-              type: 'checkbox',
-              checked: isSelected || isExisting,
-              disabled: busyNow || isExisting,
-              'aria-label': entry.name,
-              onChange: () => { if (!isExisting) toggle(entry.path) },
-            }),
+      mode === 'native' ? h(React.Fragment, null,
+        h('div', { style: mutedStyle }, t('nativeHint')),
+        h('div', null,
+          h('button', { type: 'button', style: buttonStyle, disabled: busyNow, onClick: () => { void pickNative() } }, t('chooseDirectory'))))
+        : h(React.Fragment, null,
+          h('div', { style: pathRowStyle },
+            h('button', { type: 'button', style: crumbStyle, disabled: busyNow, onClick: () => { navigate(undefined) } }, t('home')),
+            parent === undefined ? null : h('button', { type: 'button', style: crumbStyle, disabled: busyNow, onClick: () => { navigate(parent) } }, `← ${t('up')}`),
+            ...crumbs.map(crumb => h('button', {
+              key: crumb.path,
+              type: 'button',
+              style: { ...crumbStyle, maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+              title: crumb.path,
+              disabled: busyNow,
+              onClick: () => { navigate(crumb.path) },
+            }, crumb.name))),
+          listing === null ? (loading ? h('div', { style: emptyStyle }, t('loading')) : null) : h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
             h('button', {
               type: 'button',
-              style: rowNameStyle,
-              title: entry.path,
-              disabled: busyNow,
-              onClick: () => { navigate(entry.path) },
-            }, `${entry.name}`),
-            isExisting ? h('span', { style: badgeStyle }, t('alreadyAdded')) : null)
-        })),
+              style: buttonStyle,
+              disabled: busyNow || !canSelectCurrent,
+              onClick: () => { if (listing !== null) toggle(listing.path) },
+            }, currentSelected ? t('unselectCurrent') : t('selectCurrent')),
+            h('label', { style: { ...mutedStyle, display: 'inline-flex', alignItems: 'center', gap: '4px' } },
+              h('input', { type: 'checkbox', checked: showHidden, onChange: (event) => { setShowHidden(event.target.checked) } }),
+              t('showHidden')),
+            listing.truncated ? h('span', { style: badgeStyle }, t('truncated')) : null),
+          h('div', { style: listStyle }, entries.length === 0
+            ? h('div', { style: emptyStyle }, t('empty'))
+            : entries.map(entry => {
+              const isExisting = existingSet.has(entry.path)
+              const isSelected = selected.includes(entry.path)
+              return h('div', { key: entry.path, style: rowStyle },
+                h('input', {
+                  type: 'checkbox',
+                  checked: isSelected || isExisting,
+                  disabled: busyNow || isExisting,
+                  'aria-label': entry.name,
+                  onChange: () => { if (!isExisting) toggle(entry.path) },
+                }),
+                h('button', {
+                  type: 'button',
+                  style: rowNameStyle,
+                  title: entry.path,
+                  disabled: busyNow,
+                  onClick: () => { navigate(entry.path) },
+                }, `${entry.name}`),
+                isExisting ? h('span', { style: badgeStyle }, t('alreadyAdded')) : null)
+            }))),
       selected.length === 0 ? null : h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '4px' } },
         selected.map(value => h('span', {
           key: value,
@@ -416,7 +470,7 @@ window.__ModuleLoader__.load({
           'aria-label': `${t('remove')} ${value}`,
           onClick: () => { toggle(value) },
         }, '×')))),
-      listing === null ? null : h('div', { style: { display: 'flex', gap: '8px' } },
+      mode === 'browse' && listing !== null ? h('div', { style: { display: 'flex', gap: '8px' } },
         h('input', {
           style: inputStyle,
           value: folderName,
@@ -426,10 +480,10 @@ window.__ModuleLoader__.load({
           onChange: (event) => { setFolderName(event.target.value) },
           onKeyDown: (event) => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); void createFolder() } },
         }),
-        h('button', { type: 'button', style: buttonStyle, disabled: busyNow || creating || folderName.trim() === '', onClick: () => { void createFolder() } }, t('create'))))
+        h('button', { type: 'button', style: buttonStyle, disabled: busyNow || creating || folderName.trim() === '', onClick: () => { void createFolder() } }, t('create'))) : null)
     }
 
-    function WorkspaceDirectoryManager({ workspaceId, data, busy, error, t, Portal, listDirectory, createDirectory, onAdd, onRemove, onClose, onRetry }) {
+    function WorkspaceDirectoryManager({ workspaceId, data, busy, error, t, Portal, listDirectory, createDirectory, pickDirectory, onAdd, onRemove, onClose, onRetry }) {
       const [pickerOpen, setPickerOpen] = React.useState(false)
       const [removeError, setRemoveError] = React.useState(null)
       const [removing, setRemoving] = React.useState(null)
@@ -459,6 +513,7 @@ window.__ModuleLoader__.load({
         Portal,
         listDirectory,
         createDirectory,
+        pickDirectory,
         onConfirm: add,
         onCancel: () => { setPickerOpen(false) },
       }) : null
@@ -495,7 +550,7 @@ window.__ModuleLoader__.load({
       return picker === null ? modal : picker
     }
 
-    function WorkspaceDirectoriesControlImpl({ sessionId, useWorkspaces, useProjection, useDocumentPortal, listDirectory, createDirectory, t }) {
+    function WorkspaceDirectoriesControlImpl({ sessionId, useWorkspaces, useProjection, useDocumentPortal, listDirectory, createDirectory, pickDirectory, t }) {
       const workspaces = useWorkspaces(state => state.items)
       const cwd = useProjection('workingDirectory')
       const workspace = workspaces.find(item => Array.isArray(item.sessionIds) && item.sessionIds.includes(sessionId))
@@ -583,6 +638,7 @@ window.__ModuleLoader__.load({
           Portal,
           listDirectory,
           createDirectory,
+          pickDirectory,
           onAdd: async (paths) => { await update('add', paths) },
           onRemove: async (path) => { await update('remove', path) },
           onClose: () => { setManagerOpen(false) },
@@ -604,8 +660,13 @@ window.__ModuleLoader__.load({
           if (uiWorkspace === undefined) throw new Error('workspace directory service unavailable')
           return uiWorkspace.createDirectory(path, name)
         }
+        const pickDirectory = () => {
+          const uiWorkspace = ctx.get('uiWorkspace')
+          if (uiWorkspace === undefined) throw new Error('workspace directory service unavailable')
+          return uiWorkspace.pickDirectory()
+        }
         const WorkspaceDirectoriesControl = (props) => h(WorkspaceDirectoriesControlImpl, {
-          ...props, listDirectory, createDirectory,
+          ...props, listDirectory, createDirectory, pickDirectory,
         })
 
         const WorkspaceDirectoryMenuEntry = (props) => {
@@ -668,6 +729,7 @@ window.__ModuleLoader__.load({
               Portal,
               listDirectory,
               createDirectory,
+              pickDirectory,
               onAdd: async (paths) => { await update('add', paths) },
               onRemove: async (path) => { await update('remove', path) },
               onClose: () => { setOpen(false) },
@@ -703,6 +765,7 @@ window.__ModuleLoader__.load({
             Portal,
             listDirectory,
             createDirectory,
+            pickDirectory,
             onConfirm: confirm,
             onCancel: () => { if (!busy) props.onCancel() },
           })
