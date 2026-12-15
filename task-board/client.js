@@ -59,7 +59,12 @@ window.__ModuleLoader__.load({
       'continueTitle': '继续会话',
       'continuePlaceholder': '输入会话内容',
       'continueSubmit': '追加并打开',
+      'continueSave': '临时保存',
+      'continueClear': '清空',
       'continueEmpty': '请输入会话内容',
+      'previewImage': '点击放大预览',
+      'imagePreviewDialog': '图片预览',
+      'imagePreviewClose': '关闭图片预览',
       'continueError': '追加输入失败，请重试',
       'continueHint': '支持直接粘贴或拖入图片、文件',
       'fileFallback': '文件',
@@ -147,7 +152,12 @@ window.__ModuleLoader__.load({
       'continueTitle': 'Continue conversation',
       'continuePlaceholder': 'Session content',
       'continueSubmit': 'Append and open',
+      'continueSave': 'Save draft',
+      'continueClear': 'Clear',
       'continueEmpty': 'Enter session content',
+      'previewImage': 'Click to preview larger',
+      'imagePreviewDialog': 'Image preview',
+      'imagePreviewClose': 'Close image preview',
       'continueError': 'Could not append the input. Try again.',
       'continueHint': 'Paste or drop images and files here',
       'fileFallback': 'File',
@@ -368,6 +378,23 @@ window.__ModuleLoader__.load({
         font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
       .dsh-tb-modal.dsh-tb-continue { width: min(680px, 100%); }
       .dsh-tb-continue .dsh-tb-textarea { min-height: 200px; }
+      .dsh-tb-file-thumb-button { flex: none; width: 40px; height: 40px; margin: 0; padding: 0; overflow: hidden;
+        border: 0; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-module-platform); cursor: zoom-in; }
+      .dsh-tb-file-thumb-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
+      .dsh-tb-file-thumb-button .dsh-tb-file-thumb { display: block; width: 100%; height: 100%; }
+      .dsh-tb-lightbox { position: fixed; inset: 0; z-index: 1500; }
+      .dsh-tb-lightbox-stage { position: absolute; inset: var(--dsh-frame-chrome-top, 0px) 0 0; display: flex;
+        align-items: center; justify-content: center; padding: 40px; }
+      .dsh-tb-lightbox-mask { position: absolute; inset: 0; background: var(--dsw-alias-bg-mask-1);
+        backdrop-filter: var(--dsw-mask-blur); }
+      .dsh-tb-lightbox-image { position: relative; max-width: min(100%, 1600px); max-height: 100%; object-fit: contain;
+        border: 0; border-radius: var(--dsw-radius-lg); background: var(--dsw-specific-input-major);
+        box-shadow: var(--dsw-elevation-prominent); }
+      .dsh-tb-lightbox-close { position: absolute; top: 20px; right: 20px; z-index: 1; display: grid; place-items: center;
+        width: 36px; height: 36px; border: 0.5px solid var(--dsw-alias-border-l2-darkmode-thin); border-radius: 999px;
+        background: var(--dsw-specific-input-major); color: var(--dsw-alias-label-primary); cursor: pointer; }
+      .dsh-tb-lightbox-close:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+        outline-offset: 3px; }
       .dsh-tb-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 16px;
         color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-workspace { display: inline-flex; align-items: center; gap: 4px; flex: 1; min-width: 0; white-space: nowrap; }
@@ -539,6 +566,23 @@ window.__ModuleLoader__.load({
       return ''
     }
 
+    function writeDraftTextToStorage(sessionId, text) {
+      if (typeof localStorage === 'undefined') return
+      try {
+        const key = `dsh.conversation.${sessionId}`
+        const raw = localStorage.getItem(key)
+        let stored = {}
+        if (raw !== null) {
+          const parsed = JSON.parse(raw)
+          if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) stored = parsed
+        }
+        stored.draft = text
+        localStorage.setItem(key, JSON.stringify(stored))
+      } catch {
+        // Persisting a temporary draft is best-effort when browser storage is unavailable.
+      }
+    }
+
     function pendingTextOf(pending, t) {
       if (pending === null || typeof pending !== 'object') return t('pending.generic')
       if (pending.kind === 'approval') return t('pending.approval')
@@ -658,6 +702,46 @@ window.__ModuleLoader__.load({
       return completed ? t('time.completedDate', { date }) : date
     }
 
+    function TaskBoardImageLightbox({ src, alt, Portal, dialogLabel, closeLabel, onClose }) {
+      const closeRef = React.useRef(null)
+      React.useEffect(() => {
+        const restore = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        if (closeRef.current !== null) closeRef.current.focus()
+        const onKeyDown = (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            event.stopPropagation()
+            onClose()
+            return
+          }
+          if (event.key === 'Tab') {
+            event.preventDefault()
+            if (closeRef.current !== null) closeRef.current.focus()
+          }
+        }
+        window.addEventListener('keydown', onKeyDown, true)
+        return () => {
+          window.removeEventListener('keydown', onKeyDown, true)
+          if (restore !== null) restore.focus()
+        }
+      }, [onClose])
+      return h(Portal, null, h('div', {
+        className: 'dsh-tb-lightbox',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': dialogLabel,
+      },
+      h('div', { className: 'dsh-tb-lightbox-stage' },
+        h('div', { className: 'dsh-tb-lightbox-mask', 'aria-hidden': 'true', onMouseDown: onClose }),
+        h('img', { className: 'dsh-tb-lightbox-image', src, alt }),
+        h('button', {
+          ref: closeRef, type: 'button', className: 'dsh-tb-lightbox-close', 'aria-label': closeLabel,
+          onClick: onClose,
+        }, h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' },
+          h('path', { d: 'M6 6l12 12', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }),
+          h('path', { d: 'M18 6L6 18', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }))))))
+    }
+
     function TaskBoardIcon({ size = 18, active = false }) {
       return h('svg', {
         width: size, height: size, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true',
@@ -715,6 +799,7 @@ window.__ModuleLoader__.load({
           const [continueFiles, setContinueFiles] = React.useState([])
           const [continueBusy, setContinueBusy] = React.useState(false)
           const [continueError, setContinueError] = React.useState(null)
+          const [imagePreview, setImagePreview] = React.useState(null)
           const continuePreviews = React.useRef(new Set())
           const previewRequests = React.useRef(new Set())
           const menuRef = React.useRef(null)
@@ -1107,9 +1192,10 @@ window.__ModuleLoader__.load({
           const openContinue = (row) => {
             setHovered(null)
             setTaskMenu(null)
+            setImagePreview(null)
             releaseContinuePreviews()
             const original = readDraftText(row.sessionId)
-            setContinueDialog({ row, original, existingAttachments: [], removedIds: [] })
+            setContinueDialog({ row, original, existingAttachments: [], removedIds: [], clearAll: false })
             setContinueText(original)
             setContinueFiles([])
             setContinueError(null)
@@ -1142,6 +1228,7 @@ window.__ModuleLoader__.load({
 
           const closeContinue = () => {
             if (continueBusy) return
+            setImagePreview(null)
             releaseContinuePreviews()
             setContinueDialog(null)
             setContinueText('')
@@ -1190,11 +1277,18 @@ window.__ModuleLoader__.load({
 
           React.useEffect(() => () => { releaseContinuePreviews() }, [])
 
-          const submitContinue = async () => {
+          const closeImagePreview = React.useCallback(() => { setImagePreview(null) }, [])
+
+          const persistContinue = async (openAfter) => {
             if (continueDialog === null || continueBusy) return
             const text = continueText
             const files = continueFiles.map(item => item.file)
-            if (text.trim().length === 0 && files.length === 0 && continueDialog.existingAttachments.length === 0) {
+            const original = continueDialog.original
+            const removedIds = continueDialog.removedIds
+            const hasContent = text.trim().length > 0 || files.length > 0 || continueDialog.existingAttachments.length > 0
+            const clearAll = continueDialog.clearAll === true
+            const hasChange = text !== original || files.length > 0 || removedIds.length > 0 || clearAll
+            if (!hasContent && !hasChange) {
               setContinueError(t('continueEmpty'))
               return
             }
@@ -1206,15 +1300,17 @@ window.__ModuleLoader__.load({
               if (sessionsService === undefined || conversation?.input?.requestDraftInitialization === undefined) {
                 throw new Error('session input service unavailable')
               }
-              const original = continueDialog.original
-              const removedIds = continueDialog.removedIds
               const sessionId = continueDialog.row.sessionId
               const outcome = await sessionsService.using(
                 sessionId,
                 { source: 'workspaceOperation' },
                 (reference) => {
                   const shell = conversation.input.for(reference.binding.ctx)
-                  for (const id of removedIds) {
+                  const removeIds = new Set(removedIds)
+                  if (clearAll) {
+                    for (const id of shell.state.getSnapshot().attachmentIds ?? []) removeIds.add(id)
+                  }
+                  for (const id of removeIds) {
                     if (shell.removeAttachment(id)) conversation.releaseDraftAttachment(id)
                   }
                   let result = 'preserved'
@@ -1237,17 +1333,40 @@ window.__ModuleLoader__.load({
                 },
               )
               if (outcome === 'blocked') throw new Error('draft input is blocked')
+              if (text !== original || readDraftText(sessionId) !== text) writeDraftTextToStorage(sessionId, text)
+              if (sessions?.phase === 'ready') setDrafts(readDraftFlags(sessions.ids))
               releaseContinuePreviews()
               setContinueDialog(null)
               setContinueText('')
               setContinueFiles([])
               setContinueError(null)
-              openSession(sessionId)
+              setImagePreview(null)
+              if (openAfter) openSession(sessionId)
             } catch {
               setContinueError(t('continueError'))
             } finally {
               setContinueBusy(false)
             }
+          }
+
+          const submitContinue = () => persistContinue(true)
+
+          const clearContinueContent = () => {
+            if (continueBusy) return
+            setContinueText('')
+            releaseContinuePreviews()
+            setContinueFiles([])
+            setImagePreview(null)
+            setContinueError(null)
+            setContinueDialog(previous => previous === null ? previous : {
+              ...previous,
+              existingAttachments: [],
+              removedIds: [
+                ...previous.removedIds,
+                ...previous.existingAttachments.map(attachment => attachment.id),
+              ],
+              clearAll: true,
+            })
           }
 
           const toggleArchive = async (row) => {
@@ -1672,7 +1791,14 @@ window.__ModuleLoader__.load({
                   title: attachment.name || t('fileFallback'),
                 },
                 attachment.previewUrl !== null
-                  ? h('img', { className: 'dsh-tb-file-thumb', src: attachment.previewUrl, alt: attachment.name || t('fileFallback') })
+                  ? h('button', {
+                    type: 'button', className: 'dsh-tb-file-thumb-button',
+                    title: t('previewImage'), 'aria-label': t('previewImage'),
+                    onClick: (event) => {
+                      event.stopPropagation()
+                      setImagePreview({ src: attachment.previewUrl, alt: attachment.name || t('fileFallback') })
+                    },
+                  }, h('img', { className: 'dsh-tb-file-thumb', src: attachment.previewUrl, alt: attachment.name || t('fileFallback') }))
                   : h('span', { className: 'dsh-tb-file-icon' }, h(MenuItemIcon, { kind: 'file', size: 15 })),
                 h('span', { className: 'dsh-tb-file-name' }, attachment.name || t('fileFallback')),
                 h('button', {
@@ -1686,7 +1812,14 @@ window.__ModuleLoader__.load({
                   title: file.name || t('fileFallback'),
                 },
                 file.previewUrl !== null
-                  ? h('img', { className: 'dsh-tb-file-thumb', src: file.previewUrl, alt: file.name || t('fileFallback') })
+                  ? h('button', {
+                    type: 'button', className: 'dsh-tb-file-thumb-button',
+                    title: t('previewImage'), 'aria-label': t('previewImage'),
+                    onClick: (event) => {
+                      event.stopPropagation()
+                      setImagePreview({ src: file.previewUrl, alt: file.name || t('fileFallback') })
+                    },
+                  }, h('img', { className: 'dsh-tb-file-thumb', src: file.previewUrl, alt: file.name || t('fileFallback') }))
                   : h('span', { className: 'dsh-tb-file-icon' }, h(MenuItemIcon, { kind: 'file', size: 15 })),
                 h('span', { className: 'dsh-tb-file-name' }, file.name || t('fileFallback')),
                 h('button', {
@@ -1699,15 +1832,38 @@ window.__ModuleLoader__.load({
             h('div', { className: 'dsh-tb-modal-actions' },
               h('button', {
                 type: 'button', className: 'dsh-tb-modal-button secondary', disabled: continueBusy,
+                onClick: clearContinueContent,
+              }, t('continueClear')),
+              h('button', {
+                type: 'button', className: 'dsh-tb-modal-button secondary', disabled: continueBusy,
                 onClick: closeContinue,
               }, t('cancel')),
               h('button', {
+                type: 'button', className: 'dsh-tb-modal-button secondary',
+                disabled: continueBusy || (continueText.trim().length === 0 && continueFiles.length === 0
+                  && continueDialog.existingAttachments.length === 0 && continueDialog.original.trim().length === 0
+                  && continueDialog.removedIds.length === 0 && continueDialog.clearAll !== true),
+                onClick: () => { void persistContinue(false) },
+              }, t('continueSave')),
+              h('button', {
                 type: 'button', className: 'dsh-tb-modal-button primary',
                 disabled: continueBusy || (continueText.trim().length === 0 && continueFiles.length === 0
-                  && continueDialog.existingAttachments.length === 0),
+                  && continueDialog.existingAttachments.length === 0 && continueDialog.original.trim().length === 0
+                  && continueDialog.removedIds.length === 0 && continueDialog.clearAll !== true),
                 onClick: () => { void submitContinue() },
               }, t('continueSubmit'))))))
           }
+
+          const imageLightbox = imagePreview !== null
+            ? h(TaskBoardImageLightbox, {
+              src: imagePreview.src,
+              alt: imagePreview.alt,
+              Portal,
+              dialogLabel: t('imagePreviewDialog'),
+              closeLabel: t('imagePreviewClose'),
+              onClose: closeImagePreview,
+            })
+            : null
 
           return h(React.Fragment, null,
             h('style', null, STYLE),
@@ -1757,7 +1913,8 @@ window.__ModuleLoader__.load({
             contextMenu,
             renameDialog,
             interactionDialog,
-            continueDialogView)
+            continueDialogView,
+            imageLightbox)
         }
 
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
