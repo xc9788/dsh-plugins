@@ -92,6 +92,20 @@ window.__ModuleLoader__.load({
       'noWorkspace': 'Current workspace was not found',
     }
 
+    const STYLE = `
+      .dsh-mdw-control { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box;
+        min-width: 0; max-width: 100%; padding: 1px 8px; border: none; border-radius: var(--dsw-radius-sm);
+        background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit;
+        font-variant-numeric: tabular-nums; line-height: inherit; white-space: nowrap; cursor: pointer; }
+      .dsh-mdw-control[aria-expanded='true'] { background: var(--dsw-alias-interactive-bg-hover);
+        color: var(--dsw-alias-label-secondary); }
+      @media (hover: hover) { .dsh-mdw-control:hover { background: var(--dsw-alias-interactive-bg-hover);
+        color: var(--dsw-alias-label-secondary); } }
+      .dsh-mdw-control:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary);
+        outline-offset: -2px; }
+      .dsh-mdw-control-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    `
+
     const overlayStyle = {
       position: 'fixed',
       inset: 0,
@@ -614,21 +628,23 @@ window.__ModuleLoader__.load({
       }
 
       return h(React.Fragment, null,
-        h('span', { style: { display: 'inline-flex', alignItems: 'center', minWidth: 0, maxWidth: '100%' }, 'data-workspace-directories': '' },
-          h('button', {
-            type: 'button',
-            style: {
-              display: 'inline-flex', alignItems: 'center', gap: '6px', boxSizing: 'border-box',
-              maxWidth: '100%', minWidth: 0, padding: '1px 8px', border: 'none', borderRadius: 'var(--dsw-radius-sm)',
-              background: 'transparent', color: 'var(--dsw-alias-label-tertiary)', cursor: 'pointer',
-              font: 'inherit', fontSize: 'calc(var(--dsh-content-font-size-secondary, 13px) - 1px)',
-              lineHeight: 'calc(20px + var(--dsh-content-font-delta-secondary, 0px))', whiteSpace: 'nowrap',
-            },
-            'aria-label': t('directoriesControl', { count }),
-            'aria-haspopup': 'dialog',
-            'aria-expanded': managerOpen,
-            onClick: () => { setManagerOpen(true) },
-          }, h('span', { style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' } }, t('directoriesControl', { count })))),
+        h('style', null, STYLE),
+        h('span', {
+          style: {
+            display: 'inline-flex', alignItems: 'center', minWidth: 0, maxWidth: '100%',
+            fontSize: 'calc(var(--dsh-content-font-size-secondary, 13px) - 1px)',
+            lineHeight: 'calc(20px + var(--dsh-content-font-delta-secondary, 0px))',
+          },
+          'data-workspace-directories': '',
+        },
+        h('button', {
+          type: 'button',
+          className: 'dsh-mdw-control',
+          'aria-label': t('directoriesControl', { count }),
+          'aria-haspopup': 'dialog',
+          'aria-expanded': managerOpen,
+          onClick: () => { setManagerOpen(true) },
+        }, h('span', { className: 'dsh-mdw-control-label' }, t('directoriesControl', { count })))),
         managerOpen ? h(WorkspaceDirectoryManager, {
           workspaceId,
           data,
