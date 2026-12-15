@@ -44,6 +44,21 @@ window.__ModuleLoader__.load({
       'pinError': '置顶操作失败，请重试',
       'markError': '标记未读失败，请重试',
       'copyFailed': '复制 Session ID 失败',
+      'duration.hours': '{count} 小时',
+      'duration.minutes': '{count} 分',
+      'duration.seconds': '{count} 秒',
+      'output.runningNoDuration': '深度求索中 ···',
+      'output.running': '深度求索中，用时 {duration} ···',
+      'output.completed': '已完成',
+      'output.completedFor': '已完成，用时 {duration}',
+      'output.stopped': '已停止',
+      'output.stoppedFor': '已停止，用时 {duration}',
+      'output.failed': '处理失败',
+      'output.failedFor': '处理失败，用时 {duration}',
+      'copyOutput': '复制',
+      'copied': '已复制',
+      'thinkingChain': '思考链路',
+      'process.tool': '执行工具：{name}',
       'quick.approval': '授权',
       'quick.question': '回答',
       'quick.planReview': '确认计划',
@@ -143,6 +158,21 @@ window.__ModuleLoader__.load({
       'pinError': 'Could not change the pin state. Try again.',
       'markError': 'Could not change the read state. Try again.',
       'copyFailed': 'Could not copy the Session ID',
+      'duration.hours': '{count}h',
+      'duration.minutes': '{count}m',
+      'duration.seconds': '{count}s',
+      'output.runningNoDuration': 'Thinking…',
+      'output.running': 'Thinking for {duration}…',
+      'output.completed': 'Completed',
+      'output.completedFor': 'Completed in {duration}',
+      'output.stopped': 'Stopped',
+      'output.stoppedFor': 'Stopped after {duration}',
+      'output.failed': 'Failed',
+      'output.failedFor': 'Failed after {duration}',
+      'copyOutput': 'Copy',
+      'copied': 'Copied',
+      'thinkingChain': 'Thinking chain',
+      'process.tool': 'Tool: {name}',
       'quick.approval': 'Approve',
       'quick.question': 'Answer',
       'quick.planReview': 'Review plan',
@@ -394,17 +424,52 @@ window.__ModuleLoader__.load({
         background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-primary);
         font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
         font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
-      .dsh-tb-modal.dsh-tb-continue { width: min(680px, 100%); }
-      .dsh-tb-continue .dsh-tb-textarea { min-height: 200px; }
-      .dsh-tb-output-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-      .dsh-tb-output-box { box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l2);
-        border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-module-platform);
-        color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 18px; white-space: pre-wrap;
-        overflow-wrap: anywhere; }
-      .dsh-tb-continue .dsh-tb-output-box { max-height: 150px; overflow-y: auto; }
+      .dsh-tb-modal.dsh-tb-continue { width: min(760px, 100%); }
+      .dsh-tb-continue .dsh-tb-textarea { min-height: 220px; }
+      .dsh-tb-output-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+      .dsh-tb-output-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+      .dsh-tb-output-title { font-size: 12px; line-height: 18px; font-weight: 500; color: var(--dsw-alias-label-secondary); }
+      .dsh-tb-output-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .dsh-tb-output-timing { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-output-timing.is-running { color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-copy-button { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: transparent;
+        color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; }
+      .dsh-tb-copy-button:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
+      .dsh-tb-copy-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
+      .dsh-tb-output-box { display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; padding: 12px 14px;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg);
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+        font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+      .dsh-tb-continue .dsh-tb-output-box { max-height: 240px; overflow-y: auto; }
       .dsh-tb-output-status { color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px; }
-      .dsh-tb-modal.dsh-tb-output { width: min(760px, 100%); }
-      .dsh-tb-output-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
+      .dsh-tb-process-list { display: flex; flex-direction: column; gap: 5px; max-height: 124px; overflow-y: auto;
+        box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l2);
+        border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-base); }
+      .dsh-tb-process-item { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px;
+        white-space: pre-wrap; overflow-wrap: anywhere; }
+      .dsh-tb-process-item.is-tool { color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-md-paragraph { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .dsh-tb-md-heading { margin: 2px 0; font-weight: 600; line-height: 20px; }
+      .dsh-tb-md-heading.is-1 { font-size: 16px; }
+      .dsh-tb-md-heading.is-2 { font-size: 15px; }
+      .dsh-tb-md-heading.is-3 { font-size: 14px; }
+      .dsh-tb-md-heading.is-4 { font-size: 13px; }
+      .dsh-tb-md-list { display: flex; flex-direction: column; gap: 3px; margin: 0; padding-left: 20px; }
+      .dsh-tb-md-list li { white-space: pre-wrap; overflow-wrap: anywhere; }
+      .dsh-tb-md-table-wrap { max-width: 100%; overflow-x: auto; }
+      .dsh-tb-md-table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 18px; }
+      .dsh-tb-md-table th, .dsh-tb-md-table td { padding: 5px 8px; border: 1px solid var(--dsw-alias-border-l2);
+        text-align: left; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .dsh-tb-md-table th { background: var(--dsw-alias-bg-module-platform); font-weight: 500; }
+      .dsh-tb-md-inline-code { padding: 1px 4px; border-radius: var(--dsw-radius-sm);
+        background: var(--dsw-alias-bg-module-platform);
+        font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12px; }
+      .dsh-tb-md-code { margin: 0; padding: 10px 12px; max-height: 260px; overflow: auto; box-sizing: border-box;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-primary);
+        font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+        font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
       .dsh-tb-file-thumb-button { flex: none; width: 40px; height: 40px; margin: 0; padding: 0; overflow: hidden;
         border: 0; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-module-platform); cursor: zoom-in; }
       .dsh-tb-file-thumb-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
@@ -786,6 +851,18 @@ window.__ModuleLoader__.load({
       return segments.length > 0 ? segments : [{ type: 'text', value: value.trim() }]
     }
 
+    function formatDuration(ms, t) {
+      const total = Math.max(0, Math.floor(ms / 1000))
+      const hours = Math.floor(total / 3600)
+      const minutes = Math.floor(total / 60) % 60
+      const seconds = total % 60
+      const parts = []
+      if (hours > 0) parts.push(t('duration.hours', { count: hours }))
+      if (total >= 60) parts.push(t('duration.minutes', { count: minutes }))
+      parts.push(t('duration.seconds', { count: seconds }))
+      return parts.join(' ')
+    }
+
     function relativeTime(value, now, t, completed = false) {
       const elapsed = Math.max(0, now - value)
       const seconds = Math.floor(elapsed / 1000)
@@ -799,6 +876,104 @@ window.__ModuleLoader__.load({
       if (days < 30) return t(completed ? 'time.completedDays' : 'time.days', { count: days })
       const date = new Date(value).toLocaleDateString()
       return completed ? t('time.completedDate', { date }) : date
+    }
+
+    function renderInlineMarkdown(text) {
+      const parts = []
+      const pattern = /(\*\*[^*]+\*\*|`[^`]+`)/g
+      let last = 0
+      let match
+      while ((match = pattern.exec(text)) !== null) {
+        if (match.index > last) parts.push(text.slice(last, match.index))
+        const token = match[0]
+        if (token.startsWith('**') && token.endsWith('**')) {
+          parts.push(h('strong', { key: `b-${String(parts.length)}` }, token.slice(2, -2)))
+        } else {
+          parts.push(h('code', { key: `c-${String(parts.length)}`, className: 'dsh-tb-md-inline-code' }, token.slice(1, -1)))
+        }
+        last = pattern.lastIndex
+      }
+      if (last < text.length) parts.push(text.slice(last))
+      return parts
+    }
+
+    function renderOutputMarkdown(text) {
+      const lines = String(text).replace(/\r\n/gu, '\n').split('\n')
+      const blocks = []
+      let index = 0
+      let key = 0
+      const isTableSeparator = value => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/u.test(value)
+      const splitRow = row => row.trim().replace(/^\|/u, '').replace(/\|$/u, '').split('|').map(cell => cell.trim())
+      while (index < lines.length) {
+        const line = lines[index]
+        if (line.trim() === '') {
+          index += 1
+          continue
+        }
+        if (line.trim().startsWith('```')) {
+          index += 1
+          const code = []
+          while (index < lines.length && !lines[index].trim().startsWith('```')) {
+            code.push(lines[index])
+            index += 1
+          }
+          if (index < lines.length) index += 1
+          blocks.push(h('pre', { key: String(key), className: 'dsh-tb-md-code' }, code.join('\n')))
+          key += 1
+          continue
+        }
+        if (line.includes('|') && lines[index + 1] !== undefined && isTableSeparator(lines[index + 1])) {
+          const header = splitRow(line)
+          index += 2
+          const rows = []
+          while (index < lines.length && lines[index].trim() !== '' && lines[index].includes('|')) {
+            rows.push(splitRow(lines[index]))
+            index += 1
+          }
+          blocks.push(h('div', { key: String(key), className: 'dsh-tb-md-table-wrap' },
+            h('table', { className: 'dsh-tb-md-table' },
+              h('thead', null, h('tr', null, header.map((cell, cellIndex) => h('th', { key: String(cellIndex) }, renderInlineMarkdown(cell))))),
+              h('tbody', null, rows.map((row, rowIndex) => h('tr', { key: String(rowIndex) },
+                row.map((cell, cellIndex) => h('td', { key: String(cellIndex) }, renderInlineMarkdown(cell)))))))))
+          key += 1
+          continue
+        }
+        const heading = /^(#{1,4})\s+(.*)$/u.exec(line)
+        if (heading !== null) {
+          blocks.push(h('div', { key: String(key), className: `dsh-tb-md-heading is-${heading[1].length}` },
+            renderInlineMarkdown(heading[2])))
+          index += 1
+          key += 1
+          continue
+        }
+        if (/^\s*[-*]\s+/u.test(line)) {
+          const items = []
+          while (index < lines.length && /^\s*[-*]\s+/u.test(lines[index])) {
+            items.push(lines[index].replace(/^\s*[-*]\s+/u, ''))
+            index += 1
+          }
+          blocks.push(h('ul', { key: String(key), className: 'dsh-tb-md-list' },
+            items.map((item, itemIndex) => h('li', { key: String(itemIndex) }, renderInlineMarkdown(item)))))
+          key += 1
+          continue
+        }
+        const paragraph = []
+        while (index < lines.length && lines[index].trim() !== ''
+          && !lines[index].trim().startsWith('```')
+          && !/^(#{1,4})\s+/u.test(lines[index])
+          && !/^\s*[-*]\s+/u.test(lines[index])
+          && !(lines[index].includes('|') && lines[index + 1] !== undefined && isTableSeparator(lines[index + 1]))) {
+          paragraph.push(lines[index])
+          index += 1
+        }
+        if (paragraph.length === 0) {
+          paragraph.push(lines[index])
+          index += 1
+        }
+        blocks.push(h('p', { key: String(key), className: 'dsh-tb-md-paragraph' }, renderInlineMarkdown(paragraph.join('\n'))))
+        key += 1
+      }
+      return blocks
     }
 
     function TaskBoardImageLightbox({ src, alt, Portal, dialogLabel, closeLabel, onClose }) {
@@ -899,14 +1074,46 @@ window.__ModuleLoader__.load({
           const [continueBusy, setContinueBusy] = React.useState(false)
           const [continueError, setContinueError] = React.useState(null)
           const [imagePreview, setImagePreview] = React.useState(null)
-          const [outputDialog, setOutputDialog] = React.useState(null)
-          const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '' })
-          const outputRequest = React.useRef(0)
-          const continueOutputRequest = React.useRef(0)
+          const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '', process: [] })
+          const [outputCopied, setOutputCopied] = React.useState(false)
           const continuePreviews = React.useRef(new Set())
+          const outputBoxRef = React.useRef(null)
+          const processBoxRef = React.useRef(null)
+          const copyTimer = React.useRef(null)
           const previewRequests = React.useRef(new Set())
           const menuRef = React.useRef(null)
           const savingRef = React.useRef(null)
+          const continueSessionId = continueDialog === null ? null : continueDialog.row.sessionId
+
+          React.useEffect(() => {
+            if (continueSessionId === null) return undefined
+            let cancelled = false
+            let timer = null
+            setContinueOutput({ status: 'loading', text: '', process: [] })
+            const load = () => {
+              fetchFullOutput(continueSessionId).then((data) => {
+                if (cancelled) return
+                setContinueOutput({ status: 'ready', ...data })
+                if (data.running === true) timer = setTimeout(load, 1000)
+              }).catch(() => {
+                if (cancelled) return
+                setContinueOutput(previous => previous.status === 'ready'
+                  ? previous
+                  : { status: 'error', text: '', process: [] })
+              })
+            }
+            load()
+            return () => {
+              cancelled = true
+              if (timer !== null) clearTimeout(timer)
+            }
+          }, [continueSessionId])
+
+          React.useEffect(() => {
+            if (continueOutput.status !== 'ready' || continueOutput.running !== true) return
+            if (outputBoxRef.current !== null) outputBoxRef.current.scrollTop = outputBoxRef.current.scrollHeight
+            if (processBoxRef.current !== null) processBoxRef.current.scrollTop = processBoxRef.current.scrollHeight
+          }, [continueOutput.text, continueOutput.process, continueOutput.running])
 
           React.useEffect(() => {
             let disposed = false
@@ -1096,27 +1303,17 @@ window.__ModuleLoader__.load({
             return response.json()
           }).then(data => ({
             text: data !== null && typeof data === 'object' && typeof data.text === 'string' ? data.text : '',
+            time: data !== null && typeof data === 'object' && typeof data.time === 'number' ? data.time : null,
+            running: data !== null && typeof data === 'object' && data.running === true,
+            startedAt: data !== null && typeof data === 'object' && typeof data.startedAt === 'number' ? data.startedAt : null,
+            durationMs: data !== null && typeof data === 'object' && typeof data.durationMs === 'number' ? data.durationMs : null,
+            endReason: data !== null && typeof data === 'object' && typeof data.endReason === 'string' ? data.endReason : null,
+            process: data !== null && typeof data === 'object' && Array.isArray(data.process)
+              ? data.process
+                .filter(item => item !== null && typeof item === 'object' && typeof item.text === 'string')
+                .map(item => ({ kind: item.kind === 'tool' ? 'tool' : 'reasoning', text: item.text }))
+              : [],
           }))
-
-          const openOutput = (row) => {
-            setHovered(null)
-            setTaskMenu(null)
-            const requestId = outputRequest.current + 1
-            outputRequest.current = requestId
-            setOutputDialog({ row, status: 'loading', text: '' })
-            fetchFullOutput(row.sessionId).then((data) => {
-              if (outputRequest.current !== requestId) return
-              setOutputDialog(previous => previous === null ? previous : { ...previous, status: 'ready', text: data.text })
-            }).catch(() => {
-              if (outputRequest.current !== requestId) return
-              setOutputDialog(previous => previous === null ? previous : { ...previous, status: 'error' })
-            })
-          }
-
-          const closeOutput = () => {
-            outputRequest.current += 1
-            setOutputDialog(null)
-          }
 
           const showPreview = (row, event) => {
             const rect = event.currentTarget.getBoundingClientRect()
@@ -1322,27 +1519,19 @@ window.__ModuleLoader__.load({
             continuePreviews.current.clear()
           }
 
-          const openContinue = (row) => {
+          const openContinue = (row, focusInput = true) => {
             setHovered(null)
             setTaskMenu(null)
             setImagePreview(null)
             releaseContinuePreviews()
             const original = readDraftText(row.sessionId)
-            setContinueDialog({ row, original, existingAttachments: [], removedIds: [], clearAll: false })
+            setContinueDialog({ row, original, existingAttachments: [], removedIds: [], clearAll: false, focusInput })
             setContinueText(original)
             setContinueFiles([])
             setContinueError(null)
             setContinueBusy(false)
-            const outputId = continueOutputRequest.current + 1
-            continueOutputRequest.current = outputId
-            setContinueOutput({ status: 'loading', text: '' })
-            fetchFullOutput(row.sessionId).then((data) => {
-              if (continueOutputRequest.current !== outputId) return
-              setContinueOutput({ status: 'ready', text: data.text })
-            }).catch(() => {
-              if (continueOutputRequest.current !== outputId) return
-              setContinueOutput({ status: 'error', text: '' })
-            })
+            setContinueOutput({ status: 'loading', text: '', process: [] })
+            setOutputCopied(false)
             const sessionsService = ctx.get('sessions')
             const conversation = ctx.get('conversation')
             if (sessionsService === undefined || conversation?.input?.for === undefined) return
@@ -1377,8 +1566,39 @@ window.__ModuleLoader__.load({
             setContinueText('')
             setContinueFiles([])
             setContinueError(null)
-            continueOutputRequest.current += 1
-            setContinueOutput({ status: 'idle', text: '' })
+            setContinueOutput({ status: 'idle', text: '', process: [] })
+            setOutputCopied(false)
+            if (copyTimer.current !== null) {
+              clearTimeout(copyTimer.current)
+              copyTimer.current = null
+            }
+          }
+
+          const openUnread = (row) => {
+            if (row.archived) return
+            openContinue(row, false)
+            if (!row.unread) return
+            const uiSession = ctx.get('uiSession')
+            if (uiSession?.sessionStatus?.mark === undefined) return
+            void Promise.resolve(uiSession.sessionStatus.mark(row.sessionId, false)).catch(() => {
+              setActionError('markError')
+            })
+          }
+
+          const copyOutput = async () => {
+            if (continueOutput.status !== 'ready' || continueOutput.text === '') return
+            try {
+              if (typeof navigator.clipboard?.writeText !== 'function') throw new Error('clipboard unavailable')
+              await navigator.clipboard.writeText(continueOutput.text)
+              setOutputCopied(true)
+              if (copyTimer.current !== null) clearTimeout(copyTimer.current)
+              copyTimer.current = setTimeout(() => {
+                copyTimer.current = null
+                setOutputCopied(false)
+              }, 1500)
+            } catch {
+              setActionError('copyFailed')
+            }
           }
 
           const addContinueFiles = (files) => {
@@ -1696,7 +1916,7 @@ window.__ModuleLoader__.load({
               ? h('button', {
                 type: 'button', className: 'dsh-tb-badge is-unread dsh-tb-unread-button',
                 title: t('unreadActionHint'),
-                onClick: (event) => { event.stopPropagation(); openOutput(row) },
+                onClick: (event) => { event.stopPropagation(); openUnread(row) },
               }, t('unreadBadge'))
               : null) : null,
           h('div', { className: 'dsh-tb-card-meta' },
@@ -1987,6 +2207,32 @@ window.__ModuleLoader__.load({
             const runningNow = allRows.some(row => row.sessionId === continueDialog.row.sessionId && row.running)
             const canSubmit = continueText.trim().length > 0 || continueFiles.length > 0
               || continueDialog.existingAttachments.length > 0
+            const elapsedMs = continueOutput.status === 'ready'
+              ? (continueOutput.running
+                ? (typeof continueOutput.startedAt === 'number' ? Math.max(1000, now - continueOutput.startedAt) : null)
+                : (typeof continueOutput.durationMs === 'number' ? Math.max(1000, continueOutput.durationMs) : null))
+              : null
+            const durationText = elapsedMs === null ? null : formatDuration(elapsedMs, t)
+            let outputTiming = null
+            if (continueOutput.status === 'ready') {
+              if (continueOutput.running) {
+                outputTiming = durationText === null
+                  ? t('output.runningNoDuration')
+                  : t('output.running', { duration: durationText })
+              } else if (continueOutput.endReason === 'aborted' || continueOutput.endReason === 'interrupted') {
+                outputTiming = durationText === null
+                  ? t('output.stopped')
+                  : t('output.stoppedFor', { duration: durationText })
+              } else if (continueOutput.endReason === 'error') {
+                outputTiming = durationText === null
+                  ? t('output.failed')
+                  : t('output.failedFor', { duration: durationText })
+              } else {
+                outputTiming = durationText === null
+                  ? t('output.completed')
+                  : t('output.completedFor', { duration: durationText })
+              }
+            }
             const pasteFiles = (event) => {
               const clipboard = event.clipboardData
               if (clipboard === null || clipboard === undefined) return
@@ -2023,18 +2269,41 @@ window.__ModuleLoader__.load({
             h('h2', null, t('continueTitle')),
             h('div', { className: 'dsh-tb-interaction-body' },
               h('div', { className: 'dsh-tb-output-section' },
-                h('div', { className: 'dsh-tb-field-label' }, t('lastOutput')),
+                h('div', { className: 'dsh-tb-output-header' },
+                  h('div', { className: 'dsh-tb-output-title' }, t('lastOutput')),
+                  h('div', { className: 'dsh-tb-output-meta' },
+                    outputTiming !== null
+                      ? h('span', { className: `dsh-tb-output-timing${continueOutput.running ? ' is-running' : ''}` }, outputTiming)
+                      : null,
+                    continueOutput.status === 'ready' && continueOutput.text.trim() !== ''
+                      ? h('button', {
+                        type: 'button', className: 'dsh-tb-copy-button',
+                        title: t('copyOutput'), 'aria-label': t('copyOutput'),
+                        onClick: () => { void copyOutput() },
+                      }, h(MenuItemIcon, { kind: 'copy', size: 13 }),
+                      h('span', null, outputCopied ? t('copied') : t('copyOutput')))
+                      : null)),
                 continueOutput.status === 'loading' || continueOutput.status === 'idle'
                   ? h('div', { className: 'dsh-tb-output-status' }, t('loadingOutput'))
                   : continueOutput.status === 'error'
                     ? h('div', { className: 'dsh-tb-output-status' }, t('previewError'))
                     : continueOutput.text.trim() === ''
-                      ? h('div', { className: 'dsh-tb-output-status' }, t('noOutput'))
-                      : h('div', { className: 'dsh-tb-output-box' }, continueOutput.text)),
+                      ? h('div', { className: 'dsh-tb-output-status' },
+                        continueOutput.running && outputTiming !== null ? outputTiming : t('noOutput'))
+                      : h('div', { ref: outputBoxRef, className: 'dsh-tb-output-box' }, renderOutputMarkdown(continueOutput.text)),
+                continueOutput.status === 'ready' && continueOutput.process.length > 0
+                  ? h('div', { className: 'dsh-tb-output-section' },
+                    h('div', { className: 'dsh-tb-field-label' }, t('thinkingChain')),
+                    h('div', { ref: processBoxRef, className: 'dsh-tb-process-list' },
+                      continueOutput.process.map((item, index) => h('div', {
+                        key: `${String(index)}-${item.kind}`,
+                        className: `dsh-tb-process-item${item.kind === 'tool' ? ' is-tool' : ''}`,
+                      }, item.kind === 'tool' ? t('process.tool', { name: item.text }) : item.text))))
+                  : null),
               h('textarea', {
                 className: 'dsh-tb-textarea',
                 value: continueText,
-                autoFocus: true,
+                autoFocus: continueDialog.focusInput !== false,
                 disabled: continueBusy,
                 placeholder: t('continuePlaceholder'),
                 'aria-label': t('continuePlaceholder'),
@@ -2120,40 +2389,6 @@ window.__ModuleLoader__.load({
               }, t('continueSubmit'))))))
           }
 
-          let outputDialogView = null
-          if (outputDialog !== null) {
-            outputDialogView = h(Portal, null, h('div', {
-              className: 'dsh-tb-modal-mask',
-              onMouseDown: (event) => {
-                if (event.target === event.currentTarget) closeOutput()
-              },
-              onKeyDown: (event) => {
-                if (event.key === 'Escape') {
-                  event.preventDefault()
-                  closeOutput()
-                }
-              },
-            }, h('div', {
-              className: 'dsh-tb-modal dsh-tb-interaction dsh-tb-output',
-              role: 'dialog',
-              'aria-modal': 'true',
-              'aria-label': t('fullOutput'),
-            },
-            h('h2', null, t('fullOutput')),
-            h('div', { className: 'dsh-tb-output-body' },
-              outputDialog.status === 'loading'
-                ? h('div', { className: 'dsh-tb-output-status' }, t('loadingOutput'))
-                : outputDialog.status === 'error'
-                  ? h('div', { className: 'dsh-tb-output-status' }, t('previewError'))
-                  : outputDialog.text.trim() === ''
-                    ? h('div', { className: 'dsh-tb-output-status' }, t('noOutput'))
-                    : h('div', { className: 'dsh-tb-output-box' }, outputDialog.text)),
-            h('div', { className: 'dsh-tb-modal-actions' },
-              h('button', {
-                type: 'button', className: 'dsh-tb-modal-button primary', onClick: closeOutput,
-              }, t('dismiss'))))))
-          }
-
           const imageLightbox = imagePreview !== null
             ? h(TaskBoardImageLightbox, {
               src: imagePreview.src,
@@ -2214,7 +2449,6 @@ window.__ModuleLoader__.load({
             renameDialog,
             interactionDialog,
             continueDialogView,
-            outputDialogView,
             imageLightbox)
         }
 

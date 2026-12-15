@@ -133,6 +133,101 @@ async function readLastOutput(ctx, sessionId, full = false) {
   return { text: '', time: null }
 }
 
+/** @param {unknown} event - Raw session event. @returns {string} Non-empty assistant text output. */
+function assistantOutputText(event) {
+  const content = event?.data?.message?.content ?? event?.data?.content
+  if (!Array.isArray(content)) return ''
+  return content
+    .filter(block => block !== null && typeof block === 'object' && block.type === 'text' && typeof block.text === 'string')
+    .map(block => block.text)
+    .join('\n')
+    .trim()
+}
+
+/** @param {readonly unknown[]} events - Assistant/tool events of the current or last turn. @returns {{ kind: string, text: string }[]} Ordered reasoning and tool-call steps. */
+function readTurnProcess(events) {
+  const process = []
+  for (const event of events) {
+    if (event === null || typeof event !== 'object' || event.type !== 'assistant/message') continue
+    const content = event.data?.message?.content ?? event.data?.content
+    if (!Array.isArray(content)) continue
+    for (const block of content) {
+      if (block === null || typeof block !== 'object') continue
+      if (block.type === 'reasoning' && typeof block.text === 'string' && block.text.trim() !== '') {
+        process.push({ kind: 'reasoning', text: block.text.trim() })
+      } else if (block.type === 'tool-call' && typeof block.name === 'string' && block.name.trim() !== '') {
+        process.push({ kind: 'tool', text: block.name.trim() })
+      }
+    }
+  }
+  return process.slice(-30)
+}
+
+/**
+ * Read complete output, turn timing, and process steps for one Session.
+ * @param {import('@deepseek-ai/cordis').Context} ctx - Host context.
+ * @param {unknown} sessionId - Session whose complete output is requested.
+ * @returns {Promise<{ text: string, time: number | null, running: boolean, startedAt: number | null, durationMs: number | null, endReason: string | null, process: { kind: string, text: string }[] }>} Complete output payload.
+ */
+async function readSessionOutput(ctx, sessionId) {
+  if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_SESSION_ID_LENGTH) {
+    throw Object.assign(new Error('invalid session id'), { status: 400, code: 'invalid-session-id' })
+  }
+  const query = ctx.get('sessionQuery')
+  if (query === undefined) {
+    throw Object.assign(new Error('session query service unavailable'), { status: 503, code: 'session-query-unavailable' })
+  }
+  let snapshot
+  try {
+    snapshot = await query.readSession(sessionId)
+  } catch (error) {
+    throw Object.assign(new Error('session output unavailable', { cause: error }), { status: 404, code: 'session-unavailable' })
+  }
+  const events = Array.isArray(snapshot?.events) ? snapshot.events : []
+  let lastTurnStart = null
+  let lastTurnStartIndex = -1
+  let lastTurnEnd = null
+  let endReason = null
+  for (let index = 0; index < events.length; index += 1) {
+    const event = events[index]
+    if (event === null || typeof event !== 'object') continue
+    if (event.type === 'turn/start') {
+      lastTurnStart = event
+      lastTurnStartIndex = index
+      lastTurnEnd = null
+      endReason = null
+    } else if (event.type === 'turn/end' && lastTurnStart !== null) {
+      lastTurnEnd = event
+      endReason = typeof event.data?.reason?.kind === 'string' ? event.data.reason.kind : null
+    }
+  }
+  const running = lastTurnStart !== null && lastTurnEnd === null
+  const startedAt = typeof lastTurnStart?.time === 'number' ? lastTurnStart.time : null
+  const durationMs = !running && lastTurnStart !== null && lastTurnEnd !== null
+    && typeof lastTurnStart.time === 'number' && typeof lastTurnEnd.time === 'number'
+    ? Math.max(0, lastTurnEnd.time - lastTurnStart.time)
+    : null
+  let output = null
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index]
+    if (event === null || typeof event !== 'object' || event.type !== 'assistant/message') continue
+    const text = assistantOutputText(event)
+    if (text.length === 0) continue
+    output = { text, time: typeof event.time === 'number' ? event.time : null }
+    break
+  }
+  const process = readTurnProcess(events.slice(lastTurnStartIndex < 0 ? 0 : lastTurnStartIndex))
+  return {
+    text: output === null ? '' : output.text,
+    time: output === null ? null : output.time,
+    running,
+    startedAt,
+    durationMs,
+    endReason,
+    process,
+  }
+}
+
 /** @param {import('node:http').ServerResponse} res - Response. @param {number} status - Status. @param {unknown} payload - JSON body. */
 function sendJson(res, status, payload) {
   res.statusCode = status
@@ -207,7 +302,7 @@ export function apply(ctx) {
           const preview = params.get('preview')
           if (preview !== null) {
             const full = params.get('full') === '1'
-            sendJson(res, 200, await readLastOutput(ctx, preview, full))
+            sendJson(res, 200, full ? await readSessionOutput(ctx, preview) : await readLastOutput(ctx, preview))
             return
           }
           sendJson(res, 200, await readState())
