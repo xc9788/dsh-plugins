@@ -344,16 +344,30 @@ window.__ModuleLoader__.load({
         background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px;
         line-height: 20px; outline: none; }
       .dsh-tb-textarea:focus { border-color: var(--dsw-alias-state-business-primary); }
-      .dsh-tb-file-list { display: flex; flex-wrap: wrap; gap: 6px; }
-      .dsh-tb-file-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 6px;
-        border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-interactive-bg-hover);
-        color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
+      .dsh-tb-file-list { display: flex; flex-wrap: wrap; gap: 8px; }
+      .dsh-tb-file-item { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 6px;
+        box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
+      .dsh-tb-file-thumb { width: 40px; height: 40px; flex: none; object-fit: cover; border-radius: var(--dsw-radius-sm);
+        background: var(--dsw-alias-bg-module-platform); }
+      .dsh-tb-file-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px;
+        border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); }
       .dsh-tb-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .dsh-tb-file-remove { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px;
+      .dsh-tb-file-remove { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px;
         margin: 0; padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent;
         color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 13px; line-height: 16px; cursor: pointer; }
       .dsh-tb-file-remove:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
       .dsh-tb-modal-hint { font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-rich-content { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+      .dsh-tb-rich-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dsw-alias-label-secondary);
+        font-size: 12px; line-height: 18px; }
+      .dsh-tb-rich-code { margin: 0; padding: 8px 10px; max-height: 260px; overflow: auto; box-sizing: border-box;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-primary);
+        font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+        font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .dsh-tb-modal.dsh-tb-continue { width: min(680px, 100%); }
+      .dsh-tb-continue .dsh-tb-textarea { min-height: 200px; }
       .dsh-tb-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 16px;
         color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-workspace { display: inline-flex; align-items: center; gap: 4px; flex: 1; min-width: 0; white-space: nowrap; }
@@ -549,6 +563,86 @@ window.__ModuleLoader__.load({
       return null
     }
 
+    function jsonValueAt(text, start) {
+      const open = text[start]
+      if (open !== '{' && open !== '[') return null
+      const stack = []
+      let inString = false
+      let escaped = false
+      for (let index = start; index < text.length; index += 1) {
+        const character = text[index]
+        if (inString) {
+          if (escaped) escaped = false
+          else if (character === '\\') escaped = true
+          else if (character === '"') inString = false
+          continue
+        }
+        if (character === '"') {
+          inString = true
+          continue
+        }
+        if (character === '{' || character === '[') {
+          stack.push(character)
+          continue
+        }
+        if (character === '}' || character === ']') {
+          const expected = character === '}' ? '{' : '['
+          if (stack.length === 0 || stack[stack.length - 1] !== expected) return null
+          stack.pop()
+          if (stack.length === 0) {
+            const candidate = text.slice(start, index + 1)
+            try {
+              const parsed = JSON.parse(candidate)
+              return { end: index + 1, pretty: JSON.stringify(parsed, null, 2) }
+            } catch {
+              return null
+            }
+          }
+        }
+      }
+      return null
+    }
+
+    function contentSegments(text) {
+      const value = String(text)
+      const segments = []
+      let index = 0
+      let proseStart = 0
+      const pushProse = (end) => {
+        const piece = value.slice(proseStart, end)
+        if (piece.trim().length > 0) segments.push({ type: 'text', value: piece.trim() })
+      }
+      while (index < value.length) {
+        if (value.startsWith('```', index)) {
+          const lineEnd = value.indexOf('\n', index + 3)
+          const close = value.indexOf('```', lineEnd === -1 ? index + 3 : lineEnd + 1)
+          if (close !== -1) {
+            pushProse(index)
+            const contentStart = lineEnd === -1 ? index + 3 : lineEnd + 1
+            segments.push({ type: 'code', value: value.slice(contentStart, close).replace(/\n$/u, '') })
+            index = close + 3
+            proseStart = index
+            continue
+          }
+        }
+        const character = value[index]
+        if (character === '{' || character === '[') {
+          const candidate = jsonValueAt(value, index)
+          if (candidate !== null) {
+            pushProse(index)
+            segments.push({ type: 'json', value: candidate.pretty })
+            index = candidate.end
+            proseStart = index
+            continue
+          }
+        }
+        index += 1
+      }
+      const tail = value.slice(proseStart)
+      if (tail.trim().length > 0) segments.push({ type: 'text', value: tail.trim() })
+      return segments.length > 0 ? segments : [{ type: 'text', value: value.trim() }]
+    }
+
     function relativeTime(value, now, t, completed = false) {
       const elapsed = Math.max(0, now - value)
       const seconds = Math.floor(elapsed / 1000)
@@ -621,6 +715,7 @@ window.__ModuleLoader__.load({
           const [continueFiles, setContinueFiles] = React.useState([])
           const [continueBusy, setContinueBusy] = React.useState(false)
           const [continueError, setContinueError] = React.useState(null)
+          const continuePreviews = React.useRef(new Set())
           const previewRequests = React.useRef(new Set())
           const menuRef = React.useRef(null)
           const savingRef = React.useRef(null)
@@ -1002,19 +1097,52 @@ window.__ModuleLoader__.load({
             }
           }
 
+          const releaseContinuePreviews = () => {
+            for (const url of continuePreviews.current) {
+              try { URL.revokeObjectURL(url) } catch { /* ignore */ }
+            }
+            continuePreviews.current.clear()
+          }
+
           const openContinue = (row) => {
             setHovered(null)
             setTaskMenu(null)
+            releaseContinuePreviews()
             const original = readDraftText(row.sessionId)
-            setContinueDialog({ row, original })
+            setContinueDialog({ row, original, existingAttachments: [], removedIds: [] })
             setContinueText(original)
             setContinueFiles([])
             setContinueError(null)
             setContinueBusy(false)
+            const sessionsService = ctx.get('sessions')
+            const conversation = ctx.get('conversation')
+            if (sessionsService === undefined || conversation?.input?.for === undefined) return
+            void sessionsService.using(
+              row.sessionId,
+              { source: 'workspaceOperation', connection: false },
+              (reference) => {
+                const shell = conversation.input.for(reference.binding.ctx)
+                const snapshot = shell.state.getSnapshot()
+                const existingAttachments = conversation.resolveDraftAttachments(snapshot.attachmentIds ?? []).map(attachment => ({
+                  id: attachment.id,
+                  name: attachment.file.name || '',
+                  previewUrl: attachment.kind === 'image' ? attachment.previewUrl : null,
+                }))
+                return { draft: snapshot.draft, existingAttachments }
+              },
+            ).then((loaded) => {
+              setContinueDialog(previous => previous === null || previous.row.sessionId !== row.sessionId
+                ? previous
+                : { ...previous, original: loaded.draft, existingAttachments: loaded.existingAttachments })
+              setContinueText(current => current === original ? loaded.draft : current)
+            }).catch(() => {
+              // Local text remains usable when the session draft cannot be inspected.
+            })
           }
 
           const closeContinue = () => {
             if (continueBusy) return
+            releaseContinuePreviews()
             setContinueDialog(null)
             setContinueText('')
             setContinueFiles([])
@@ -1024,16 +1152,49 @@ window.__ModuleLoader__.load({
           const addContinueFiles = (files) => {
             const list = Array.from(files ?? []).filter(file => file instanceof File)
             if (list.length === 0) return false
-            setContinueFiles(previous => [...previous, ...list])
+            const entries = list.map((file) => {
+              let previewUrl = null
+              if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && file.type.startsWith('image/')) {
+                try {
+                  previewUrl = URL.createObjectURL(file)
+                  continuePreviews.current.add(previewUrl)
+                } catch {
+                  previewUrl = null
+                }
+              }
+              return { key: `${file.name}-${Date.now()}-${Math.random()}`, file, name: file.name, previewUrl }
+            })
+            setContinueFiles(previous => [...previous, ...entries])
             setContinueError(null)
             return true
           }
 
+          const removeExistingAttachment = (id) => {
+            setContinueDialog(previous => previous === null ? previous : {
+              ...previous,
+              existingAttachments: previous.existingAttachments.filter(attachment => attachment.id !== id),
+              removedIds: [...previous.removedIds, id],
+            })
+          }
+
+          const removeContinueFile = (index) => {
+            setContinueFiles(previous => {
+              const item = previous[index]
+              if (item?.previewUrl !== null && item?.previewUrl !== undefined) {
+                try { URL.revokeObjectURL(item.previewUrl) } catch { /* ignore */ }
+                continuePreviews.current.delete(item.previewUrl)
+              }
+              return previous.filter((_, itemIndex) => itemIndex !== index)
+            })
+          }
+
+          React.useEffect(() => () => { releaseContinuePreviews() }, [])
+
           const submitContinue = async () => {
             if (continueDialog === null || continueBusy) return
             const text = continueText
-            const files = continueFiles
-            if (text.trim().length === 0 && files.length === 0) {
+            const files = continueFiles.map(item => item.file)
+            if (text.trim().length === 0 && files.length === 0 && continueDialog.existingAttachments.length === 0) {
               setContinueError(t('continueEmpty'))
               return
             }
@@ -1046,11 +1207,16 @@ window.__ModuleLoader__.load({
                 throw new Error('session input service unavailable')
               }
               const original = continueDialog.original
+              const removedIds = continueDialog.removedIds
               const sessionId = continueDialog.row.sessionId
               const outcome = await sessionsService.using(
                 sessionId,
                 { source: 'workspaceOperation' },
                 (reference) => {
+                  const shell = conversation.input.for(reference.binding.ctx)
+                  for (const id of removedIds) {
+                    if (shell.removeAttachment(id)) conversation.releaseDraftAttachment(id)
+                  }
                   let result = 'preserved'
                   if (text !== original) {
                     result = conversation.input.requestDraftInitialization(reference.binding, {
@@ -1060,7 +1226,6 @@ window.__ModuleLoader__.load({
                   }
                   if (result === 'blocked') throw new Error('draft input is blocked')
                   if (files.length > 0) {
-                    const shell = conversation.input.for(reference.binding.ctx)
                     const uploadImages = reference.binding.session.getSnapshot().subagent === null
                     const drafts = conversation.createDrafts(sessionId, files, uploadImages)
                     if (!shell.addAttachments(drafts.map(draft => draft.id))) {
@@ -1072,6 +1237,7 @@ window.__ModuleLoader__.load({
                 },
               )
               if (outcome === 'blocked') throw new Error('draft input is blocked')
+              releaseContinuePreviews()
               setContinueDialog(null)
               setContinueText('')
               setContinueFiles([])
@@ -1350,6 +1516,15 @@ window.__ModuleLoader__.load({
             return ''
           }
 
+          const renderRichContent = (value) => {
+            const text = value === null || value === undefined ? '' : String(value)
+            if (text.trim() === '') return h('div', { className: 'dsh-tb-rich-text' }, t('pending.generic'))
+            return h('div', { className: 'dsh-tb-rich-content' },
+              contentSegments(text).map((segment, index) => segment.type === 'text'
+                ? h('div', { key: String(index), className: 'dsh-tb-rich-text' }, segment.value)
+                : h('pre', { key: String(index), className: 'dsh-tb-rich-code' }, segment.value)))
+          }
+
           let interactionDialog = null
           if (interaction !== null) {
             const pending = interaction.pending
@@ -1360,8 +1535,7 @@ window.__ModuleLoader__.load({
               ? h(React.Fragment, null,
                 h('div', null,
                   h('div', { className: 'dsh-tb-field-label' }, t('approvalTool', { tool: String(pending.toolName ?? '') })),
-                  h('div', { className: 'dsh-tb-detail' },
-                    resolveLocalized(pending.displayReason) || pending.reason || t('pending.generic'))))
+                  renderRichContent(resolveLocalized(pending.displayReason) || pending.reason || '')))
               : (Array.isArray(pending.questions) ? pending.questions : []).map((question, index) => {
                 const answer = interactionAnswers[question.id] ?? { selected: [], custom: '' }
                 const displayQuestion = question.intent?.kind === 'approval' && question.intent.display?.question
@@ -1469,7 +1643,7 @@ window.__ModuleLoader__.load({
                 }
               },
             }, h('div', {
-              className: 'dsh-tb-modal dsh-tb-interaction',
+              className: 'dsh-tb-modal dsh-tb-interaction dsh-tb-continue',
               role: 'dialog',
               'aria-modal': 'true',
               'aria-label': t('continueTitle'),
@@ -1491,21 +1665,34 @@ window.__ModuleLoader__.load({
                   if (!continueBusy && event.dataTransfer?.files?.length > 0) addContinueFiles(event.dataTransfer.files)
                 },
               }),
-              continueFiles.length > 0 ? h('div', { className: 'dsh-tb-file-list' },
-                continueFiles.map((file, index) => h('span', {
-                  key: `${file.name}-${String(index)}`,
-                  className: 'dsh-tb-file-chip',
+              (continueDialog.existingAttachments.length > 0 || continueFiles.length > 0) ? h('div', { className: 'dsh-tb-file-list' },
+                continueDialog.existingAttachments.map(attachment => h('div', {
+                  key: `existing-${attachment.id}`,
+                  className: 'dsh-tb-file-item',
+                  title: attachment.name || t('fileFallback'),
+                },
+                attachment.previewUrl !== null
+                  ? h('img', { className: 'dsh-tb-file-thumb', src: attachment.previewUrl, alt: attachment.name || t('fileFallback') })
+                  : h('span', { className: 'dsh-tb-file-icon' }, h(MenuItemIcon, { kind: 'file', size: 15 })),
+                h('span', { className: 'dsh-tb-file-name' }, attachment.name || t('fileFallback')),
+                h('button', {
+                  type: 'button', className: 'dsh-tb-file-remove', disabled: continueBusy,
+                  'aria-label': `${t('removeFile')} ${attachment.name || t('fileFallback')}`,
+                  onClick: (event) => { event.stopPropagation(); removeExistingAttachment(attachment.id) },
+                }, '×'))),
+                continueFiles.map((file, index) => h('div', {
+                  key: file.key,
+                  className: 'dsh-tb-file-item',
                   title: file.name || t('fileFallback'),
                 },
-                h(MenuItemIcon, { kind: 'file', size: 12 }),
+                file.previewUrl !== null
+                  ? h('img', { className: 'dsh-tb-file-thumb', src: file.previewUrl, alt: file.name || t('fileFallback') })
+                  : h('span', { className: 'dsh-tb-file-icon' }, h(MenuItemIcon, { kind: 'file', size: 15 })),
                 h('span', { className: 'dsh-tb-file-name' }, file.name || t('fileFallback')),
                 h('button', {
                   type: 'button', className: 'dsh-tb-file-remove', disabled: continueBusy,
                   'aria-label': `${t('removeFile')} ${file.name || t('fileFallback')}`,
-                  onClick: (event) => {
-                    event.stopPropagation()
-                    setContinueFiles(previous => previous.filter((_, itemIndex) => itemIndex !== index))
-                  },
+                  onClick: (event) => { event.stopPropagation(); removeContinueFile(index) },
                 }, '×')))) : null,
               h('div', { className: 'dsh-tb-modal-hint' }, t('continueHint'))),
             continueError !== null ? h('div', { className: 'dsh-tb-modal-error', role: 'alert' }, continueError) : null,
@@ -1516,7 +1703,8 @@ window.__ModuleLoader__.load({
               }, t('cancel')),
               h('button', {
                 type: 'button', className: 'dsh-tb-modal-button primary',
-                disabled: continueBusy || (continueText.trim().length === 0 && continueFiles.length === 0),
+                disabled: continueBusy || (continueText.trim().length === 0 && continueFiles.length === 0
+                  && continueDialog.existingAttachments.length === 0),
                 onClick: () => { void submitContinue() },
               }, t('continueSubmit'))))))
           }
