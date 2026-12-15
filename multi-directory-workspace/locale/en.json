@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Multi-directory workspaces",
-    "description": "Lets the Add workspace directory flow select multiple directories. The first selected directory is the DSH workspace primary directory; additional directories are stored with the workspace and can be added or removed from the Workspace directories control below the composer or the Workspace directories… session menu item for existing workspaces. Associations record paths only and never move or delete files; sessions still run in the primary directory. Data is saved under $DSH_HOME/data/multi-directory-workspace/state.json; disabling the plugin hides the controls while keeping saved associations."
+    "description": "Lets the Add workspace directory flow select multiple directories. The first selected directory is the DSH workspace primary directory; additional directories are stored with the workspace and can be added or removed from the Workspace directories control below the composer or the Workspace directories… session menu item for existing workspaces. Associations record paths only and never move or delete files; When a new session uses the new-worktree option, additional Git directories referenced by directory or remote name in the first user message receive independent worktrees; unreferenced directories stay at their original paths. Sessions still run in the primary directory. Data is saved under $DSH_HOME/data/multi-directory-workspace/state.json; disabling the plugin hides the controls while keeping saved associations."
   }
 }

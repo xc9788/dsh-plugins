@@ -21,6 +21,34 @@ function multiDirectoryStatePath() {
   return join(home, 'data', 'multi-directory-workspace', 'state.json')
 }
 
+/** @returns {string} Per-Session extra worktree mapping path. */
+function sessionWorktreesPath() {
+  const home = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh')
+  return join(home, 'data', 'multi-directory-workspace', 'session-worktrees.json')
+}
+
+/**
+ * @param {string} sessionId - Session whose extra worktrees are requested.
+ * @returns {Promise<Record<string, unknown> | undefined>} Stored mapping when readable.
+ */
+async function readSessionWorktrees(sessionId) {
+  if (typeof sessionId !== 'string' || sessionId.length === 0) return undefined
+  try {
+    const content = await readFile(sessionWorktreesPath(), 'utf8')
+    const parsed = JSON.parse(content)
+    const sessions = parsed !== null && typeof parsed === 'object' ? parsed.sessions : undefined
+    const entry = sessions !== null && typeof sessions === 'object' && !Array.isArray(sessions)
+      ? sessions[sessionId] : undefined
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return undefined
+    return entry
+  } catch (error) {
+    if (error !== null && typeof error === 'object' && 'code' in error
+      && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) return undefined
+    console.warn('git-worktree-status: cannot read session worktree state', error)
+    return undefined
+  }
+}
+
 /**
  * @param {string} workspaceId - Workspace whose extra directories are requested.
  * @returns {Promise<string[]>} Stored extra directories, or an empty list when unavailable.
@@ -255,7 +283,29 @@ async function workspaceDirectories(ctx, cwd, sessionId) {
     }
     if (workspace === undefined) return { primary: cwd, directories: [cwd] }
     const extras = await readExtraDirectories(workspace.id)
-    return { primary: workspace.path, directories: [workspace.path, ...extras, cwd] }
+    const session = await readSessionWorktrees(sessionId)
+    if (session !== undefined) {
+      const primary = typeof session.primaryWorktree === 'string' && session.primaryWorktree.length > 0
+        ? session.primaryWorktree : workspace.path
+      const extraWorktrees = session.extraWorktrees !== null
+        && typeof session.extraWorktrees === 'object' && !Array.isArray(session.extraWorktrees)
+        ? session.extraWorktrees : {}
+      const labels = {}
+      labels[resolve(primary)] = basename(workspace.path)
+      const directories = [primary, ...extras.map((original) => {
+        const mapped = extraWorktrees[original]
+        const directory = mapped !== null && typeof mapped === 'object' && typeof mapped.path === 'string'
+          && mapped.path.length > 0 ? mapped.path : original
+        labels[resolve(directory)] = basename(original)
+        return directory
+      }), cwd]
+      return { primary, directories, labels }
+    }
+    return {
+      primary: workspace.path,
+      directories: [workspace.path, ...extras, cwd],
+      labels: { [resolve(workspace.path)]: basename(workspace.path) },
+    }
   } catch {
     return { primary: cwd, directories: [cwd] }
   }
@@ -289,7 +339,14 @@ export function apply(ctx) {
       }
       try {
         const scope = await workspaceDirectories(ctx, cwd, sessionId)
-        sendJson(res, 200, await readGitStatus(cwd, scope.directories, scope.primary))
+        const result = await readGitStatus(cwd, scope.directories, scope.primary)
+        if (scope.labels !== null && typeof scope.labels === 'object') {
+          for (const entry of result.entries) {
+            const label = scope.labels[resolve(String(entry.path))]
+            if (typeof label === 'string' && label.length > 0) entry.directory = label
+          }
+        }
+        sendJson(res, 200, result)
       } catch (error) {
         console.warn('git-worktree-status: failed to read Git status', error)
         sendJson(res, 500, { error: 'read-failed' })
