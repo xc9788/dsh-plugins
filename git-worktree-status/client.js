@@ -5,8 +5,10 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const NS = 'gitWorktreeStatus'
     const ROUTE_PATH = '/local-plugin/git-worktree-status'
+    const WORKSPACES_CHANGED_EVENT = 'dsh:workspace-directories-changed'
 
     const zh = {
+      'directory': '目录：{directory}',
       'branch': '分支：{branch}',
       'worktree': '工作树：{value}',
       'unknownBranch': '未知分支',
@@ -15,9 +17,10 @@ window.__ModuleLoader__.load({
       'worktreeYesUnnamed': '是',
       'worktreeNo': '否',
       'unavailable': 'Git 状态不可用',
-      'tooltip': '{branch} · {worktree}\n工作区：{checkout}\n仓库根：{repositoryRoot}',
+      'tooltip': '{directory} · {branch} · {worktree}\n目录路径：{path}\n仓库根：{repositoryRoot}',
     }
     const en = {
+      'directory': 'Directory: {directory}',
       'branch': 'Branch: {branch}',
       'worktree': 'Worktree: {value}',
       'unknownBranch': 'Unknown branch',
@@ -26,16 +29,21 @@ window.__ModuleLoader__.load({
       'worktreeYesUnnamed': 'Yes',
       'worktreeNo': 'No',
       'unavailable': 'Git status unavailable',
-      'tooltip': '{branch} · {worktree}\nWorkspace: {checkout}\nRepository root: {repositoryRoot}',
+      'tooltip': '{directory} · {branch} · {worktree}\nDirectory path: {path}\nRepository root: {repositoryRoot}',
     }
 
-    const anchorStyle = {
-      display: 'inline-flex',
+    const containerStyle = {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '2px 10px',
       minWidth: 0,
       maxWidth: '100%',
       fontSize: 'calc(var(--dsh-content-font-size-secondary, 13px) - 1px)',
       lineHeight: 'calc(20px + var(--dsh-content-font-delta-secondary, 0px))',
     }
+    const anchorStyle = { display: 'inline-flex', minWidth: 0, maxWidth: '100%' }
     const pillStyle = {
       display: 'inline-flex',
       alignItems: 'center',
@@ -55,7 +63,32 @@ window.__ModuleLoader__.load({
     }
     const sepStyle = { color: 'var(--dsw-alias-separator-primary)', margin: '0 6px' }
 
-    function GitWorktreeStatus({ useProjection, t }) {
+    function entryCopy(entry, t) {
+      const branch = entry.branch ?? (entry.detached
+        ? t('detached', { commit: entry.commit ?? '' })
+        : t('unknownBranch'))
+      const worktree = entry.worktree
+        ? (entry.worktreeName ? t('worktreeYes', { name: entry.worktreeName }) : t('worktreeYesUnnamed'))
+        : t('worktreeNo')
+      const directoryText = t('directory', { directory: entry.directory })
+      const branchText = t('branch', { branch })
+      const worktreeText = t('worktree', { value: worktree })
+      return {
+        directoryText,
+        branchText,
+        worktreeText,
+        label: `${directoryText} · ${branchText} · ${worktreeText}`,
+        tooltip: t('tooltip', {
+          directory: directoryText,
+          branch: branchText,
+          worktree: worktreeText,
+          path: entry.path ?? entry.checkout,
+          repositoryRoot: entry.repositoryRoot,
+        }),
+      }
+    }
+
+    function GitWorktreeStatus({ sessionId, useProjection, t }) {
       const cwd = useProjection('workingDirectory')
       const [state, setState] = React.useState({ kind: 'hidden' })
 
@@ -66,7 +99,9 @@ window.__ModuleLoader__.load({
         let sequence = 0
         const load = () => {
           const current = ++sequence
-          fetch(`${ROUTE_PATH}?cwd=${encodeURIComponent(cwd)}`, {
+          const session = typeof sessionId === 'string' && sessionId.length > 0
+            ? `&sessionId=${encodeURIComponent(sessionId)}` : ''
+          fetch(`${ROUTE_PATH}?cwd=${encodeURIComponent(cwd)}${session}`, {
             method: 'GET',
             credentials: 'same-origin',
             headers: { accept: 'application/json' },
@@ -78,13 +113,15 @@ window.__ModuleLoader__.load({
             })
             .then((next) => {
               if (disposed || current !== sequence) return
-              setState(next !== null && typeof next === 'object' && next.git === true
-                ? { kind: 'git', info: next }
-                : { kind: 'hidden' })
+              const entries = next !== null && typeof next === 'object' && Array.isArray(next.entries)
+                ? next.entries.filter(entry => entry !== null && typeof entry === 'object'
+                  && typeof entry.directory === 'string')
+                : []
+              setState(entries.length > 0 ? { kind: 'git', entries } : { kind: 'hidden' })
             })
             .catch(() => {
               if (disposed || current !== sequence) return
-              setState(previous => previous.kind === 'git' ? previous : { kind: 'unavailable' })
+              setState({ kind: 'unavailable' })
             })
         }
         load()
@@ -92,13 +129,15 @@ window.__ModuleLoader__.load({
           if (document.visibilityState === 'visible') load()
         }
         window.addEventListener('focus', load)
+        window.addEventListener(WORKSPACES_CHANGED_EVENT, load)
         document.addEventListener('visibilitychange', onVisibilityChange)
         return () => {
           disposed = true
           window.removeEventListener('focus', load)
+          window.removeEventListener(WORKSPACES_CHANGED_EVENT, load)
           document.removeEventListener('visibilitychange', onVisibilityChange)
         }
-      }, [cwd])
+      }, [cwd, sessionId])
 
       if (state.kind === 'hidden') return null
       if (state.kind === 'unavailable') {
@@ -107,33 +146,24 @@ window.__ModuleLoader__.load({
           title: text,
           'data-composer-stat': 'git-worktree-status',
           'data-git-worktree-status': '',
-          style: anchorStyle,
-        }, h('span', { style: pillStyle, 'aria-label': text }, h('span', { style: labelStyle }, text)))
+          style: containerStyle,
+        }, h('span', { style: anchorStyle },
+          h('span', { style: pillStyle, 'aria-label': text, tabIndex: 0 }, h('span', { style: labelStyle }, text))))
       }
-      const { info } = state
-      const branch = info.branch ?? (info.detached
-        ? t('detached', { commit: info.commit ?? '' })
-        : t('unknownBranch'))
-      const worktree = info.worktree
-        ? (info.worktreeName ? t('worktreeYes', { name: info.worktreeName }) : t('worktreeYesUnnamed'))
-        : t('worktreeNo')
-      const branchText = t('branch', { branch })
-      const worktreeText = t('worktree', { value: worktree })
-      const tooltip = t('tooltip', {
-        branch: branchText,
-        worktree: worktreeText,
-        checkout: info.checkout,
-        repositoryRoot: info.repositoryRoot,
-      })
       return h('span', {
-        title: tooltip,
         'data-composer-stat': 'git-worktree-status',
         'data-git-worktree-status': '',
-        style: anchorStyle,
-      }, h('span', { style: pillStyle, 'aria-label': `${branchText} · ${worktreeText}` },
-        h('span', { style: labelStyle }, branchText),
-        h('span', { style: sepStyle, 'aria-hidden': true }, '·'),
-        h('span', { style: labelStyle }, worktreeText)))
+        style: containerStyle,
+      }, state.entries.map((entry, index) => {
+        const copy = entryCopy(entry, t)
+        return h('span', { key: entry.checkout ?? `${entry.directory}-${String(index)}`, title: copy.tooltip, style: anchorStyle },
+          h('span', { style: pillStyle, 'aria-label': copy.label, tabIndex: 0 },
+            h('span', { style: labelStyle }, copy.directoryText),
+            h('span', { style: sepStyle, 'aria-hidden': true }, '·'),
+            h('span', { style: labelStyle }, copy.branchText),
+            h('span', { style: sepStyle, 'aria-hidden': true }, '·'),
+            h('span', { style: labelStyle }, copy.worktreeText)))
+      }))
     }
 
     return {
@@ -143,7 +173,7 @@ window.__ModuleLoader__.load({
         ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
           name: 'conversation.composer.dock',
           id: 'git-worktree-status',
-          order: 2,
+          order: 3,
           locale: NS,
         }, GitWorktreeStatus))
       },

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Git worktree status",
-    "description": "Shows the current Git branch and whether the Session works in a linked worktree below the composer. It reads only local Git metadata; the indicator stays hidden outside Git repositories. Toggling the plugin off removes the indicator."
+    "description": "Shows Git branch and linked-worktree status below the composer for the current Session workspace. It inspects each directory associated with a multi-directory workspace and immediate child directories one level deep, showing each Git directory with its branch and worktree mode. It reads only local Git metadata; the indicator stays hidden outside Git repositories. Toggling the plugin off removes the indicator."
   }
 }
