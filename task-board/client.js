@@ -23,6 +23,7 @@ window.__ModuleLoader__.load({
       'archiveError': '归档操作失败；如果会话仍在运行，请先停止或使用侧栏归档',
       'archiveAction': '归档',
       'draftBadge': '输入中',
+      'draftActionHint': '点击继续会话',
       'processingBadge': '处理中',
       'unreadBadge': '未读',
       'unreadHint': '完成后尚未打开查看',
@@ -118,6 +119,7 @@ window.__ModuleLoader__.load({
       'archiveError': 'Could not archive the session; stop it first or use the sidebar archive action if it is still running',
       'archiveAction': 'Archive',
       'draftBadge': 'Draft',
+      'draftActionHint': 'Continue conversation',
       'processingBadge': 'Working',
       'unreadBadge': 'Unread',
       'unreadHint': 'Completed and not opened yet',
@@ -275,6 +277,9 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-state-warn-label); }
       .dsh-tb-badge.is-draft { background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 13%, transparent);
         color: var(--dsw-alias-state-done-primary); }
+      .dsh-tb-draft-button { border: 0; font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; }
+      .dsh-tb-draft-button:hover { background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 22%, transparent); }
+      .dsh-tb-draft-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
       .dsh-tb-badge.is-processing { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 13%, transparent);
         color: var(--dsw-alias-state-business-primary); }
       .dsh-tb-badge.is-unread { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 13%, transparent);
@@ -1574,7 +1579,15 @@ window.__ModuleLoader__.load({
                 : h('span', { className: 'dsh-tb-badge is-warning' }, pendingTextOf(row.pending, t)))
               : null,
             row.running ? h('span', { className: 'dsh-tb-badge is-processing' }, t('processingBadge')) : null,
-            row.hasDraft ? h('span', { className: 'dsh-tb-badge is-draft' }, t('draftBadge')) : null,
+            row.hasDraft
+              ? (row.archived
+                ? h('span', { className: 'dsh-tb-badge is-draft' }, t('draftBadge'))
+                : h('button', {
+                  type: 'button', className: 'dsh-tb-badge is-draft dsh-tb-draft-button',
+                  title: t('draftActionHint'),
+                  onClick: (event) => { event.stopPropagation(); openContinue(row) },
+                }, t('draftBadge')))
+              : null,
             row.unread ? h('span', { className: 'dsh-tb-badge is-unread', title: t('unreadHint') }, t('unreadBadge')) : null) : null,
           h('div', { className: 'dsh-tb-card-meta' },
             h('span', { className: 'dsh-tb-workspace', title: row.workspaceTitle },
