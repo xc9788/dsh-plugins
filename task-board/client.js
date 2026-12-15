@@ -450,6 +450,8 @@ window.__ModuleLoader__.load({
       .dsh-tb-output-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
       .dsh-tb-output-timing { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-output-timing.is-running { color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-runtime-status { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-runtime-status.is-running { color: var(--dsw-alias-state-business-primary); }
       .dsh-tb-copy-button { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px;
         border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm); background: transparent;
         color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; }
@@ -1350,11 +1352,21 @@ window.__ModuleLoader__.load({
                 .filter(item => item !== null && typeof item === 'object' && typeof item.text === 'string')
                 .map(item => ({ kind: item.kind === 'tool' ? 'tool' : 'reasoning', text: item.text }))
               : [],
+            outputSeq: data !== null && typeof data === 'object' && typeof data.outputSeq === 'number' ? data.outputSeq : null,
+            outputTiming: data !== null && typeof data === 'object' && data.outputTiming !== null && typeof data.outputTiming === 'object'
+              ? {
+                running: data.outputTiming.running === true,
+                startedAt: typeof data.outputTiming.startedAt === 'number' ? data.outputTiming.startedAt : null,
+                durationMs: typeof data.outputTiming.durationMs === 'number' ? data.outputTiming.durationMs : null,
+                endReason: typeof data.outputTiming.endReason === 'string' ? data.outputTiming.endReason : null,
+              }
+              : null,
             lastUser: data !== null && typeof data === 'object' && data.lastUser !== null && typeof data.lastUser === 'object'
               ? {
                 text: typeof data.lastUser.text === 'string' ? data.lastUser.text : '',
                 time: typeof data.lastUser.time === 'number' ? data.lastUser.time : null,
                 attachments: typeof data.lastUser.attachments === 'number' ? data.lastUser.attachments : 0,
+                seq: typeof data.lastUser.seq === 'number' ? data.lastUser.seq : null,
               }
               : null,
           }))
@@ -2326,30 +2338,64 @@ window.__ModuleLoader__.load({
             const runningNow = allRows.some(row => row.sessionId === continueDialog.row.sessionId && row.running)
             const canSubmit = continueText.trim().length > 0 || continueFiles.length > 0
               || continueDialog.existingAttachments.length > 0
-            const elapsedMs = continueOutput.status === 'ready'
-              ? (continueOutput.running
+            const readyOutput = continueOutput.status === 'ready'
+            const lastUser = readyOutput ? continueOutput.lastUser : null
+            const hasLastUser = lastUser !== null && lastUser !== undefined
+              && (lastUser.text !== '' || lastUser.attachments > 0)
+            const outputSeq = readyOutput && typeof continueOutput.outputSeq === 'number' ? continueOutput.outputSeq : null
+            const userSeq = hasLastUser && typeof lastUser.seq === 'number' ? lastUser.seq : null
+            const pendingInput = hasLastUser
+              && (outputSeq === null || (userSeq !== null ? userSeq > outputSeq : continueOutput.running === true))
+            const currentRunning = readyOutput && continueOutput.running === true
+            const currentElapsedMs = readyOutput
+              ? (currentRunning
                 ? (typeof continueOutput.startedAt === 'number' ? Math.max(1000, now - continueOutput.startedAt) : null)
                 : (typeof continueOutput.durationMs === 'number' ? Math.max(1000, continueOutput.durationMs) : null))
               : null
-            const durationText = elapsedMs === null ? null : formatDuration(elapsedMs, t)
-            let outputTiming = null
-            if (continueOutput.status === 'ready') {
-              if (continueOutput.running) {
-                outputTiming = durationText === null
+            const currentDurationText = currentElapsedMs === null ? null : formatDuration(currentElapsedMs, t)
+            let currentStatusText = null
+            if (readyOutput && (currentRunning || pendingInput)) {
+              if (currentRunning) {
+                currentStatusText = currentDurationText === null
                   ? t('output.runningNoDuration')
-                  : t('output.running', { duration: durationText })
+                  : t('output.running', { duration: currentDurationText })
               } else if (continueOutput.endReason === 'aborted' || continueOutput.endReason === 'interrupted') {
-                outputTiming = durationText === null
+                currentStatusText = currentDurationText === null
                   ? t('output.stopped')
-                  : t('output.stoppedFor', { duration: durationText })
+                  : t('output.stoppedFor', { duration: currentDurationText })
               } else if (continueOutput.endReason === 'error') {
-                outputTiming = durationText === null
+                currentStatusText = currentDurationText === null
                   ? t('output.failed')
-                  : t('output.failedFor', { duration: durationText })
+                  : t('output.failedFor', { duration: currentDurationText })
               } else {
-                outputTiming = durationText === null
+                currentStatusText = currentDurationText === null
                   ? t('output.completed')
-                  : t('output.completedFor', { duration: durationText })
+                  : t('output.completedFor', { duration: currentDurationText })
+              }
+            }
+            const outputInfo = readyOutput && continueOutput.outputTiming !== null && continueOutput.outputTiming !== undefined
+              ? continueOutput.outputTiming
+              : null
+            const outputElapsedMs = outputInfo === null
+              ? null
+              : (outputInfo.running
+                ? (typeof outputInfo.startedAt === 'number' ? Math.max(1000, now - outputInfo.startedAt) : null)
+                : (typeof outputInfo.durationMs === 'number' ? Math.max(1000, outputInfo.durationMs) : null))
+            const outputDurationText = outputElapsedMs === null ? null : formatDuration(outputElapsedMs, t)
+            let outputTimingText = null
+            if (outputInfo !== null && outputInfo.running !== true) {
+              if (outputInfo.endReason === 'aborted' || outputInfo.endReason === 'interrupted') {
+                outputTimingText = outputDurationText === null
+                  ? t('output.stopped')
+                  : t('output.stoppedFor', { duration: outputDurationText })
+              } else if (outputInfo.endReason === 'error') {
+                outputTimingText = outputDurationText === null
+                  ? t('output.failed')
+                  : t('output.failedFor', { duration: outputDurationText })
+              } else {
+                outputTimingText = outputDurationText === null
+                  ? t('output.completed')
+                  : t('output.completedFor', { duration: outputDurationText })
               }
             }
             const pasteFiles = (event) => {
@@ -2368,6 +2414,64 @@ window.__ModuleLoader__.load({
               event.preventDefault()
               if (!continueBusy) addContinueFiles(files)
             }
+            const lastSentSection = hasLastUser
+              ? h('div', { className: 'dsh-tb-output-section' },
+                h('div', { className: 'dsh-tb-output-header' },
+                  h('div', { className: 'dsh-tb-output-title' }, t('lastSent'))),
+                h('div', { className: 'dsh-tb-last-sent-box' },
+                  lastUser.text,
+                  lastUser.attachments > 0
+                    ? h('div', { className: 'dsh-tb-last-sent-attachments' },
+                      t('lastSentAttachments', { count: lastUser.attachments }))
+                    : null))
+              : null
+            const outputSection = h('div', { className: 'dsh-tb-output-section dsh-tb-output-main' },
+              h('div', { className: 'dsh-tb-output-header' },
+                h('div', { className: 'dsh-tb-output-title' }, t('lastOutput')),
+                h('div', { className: 'dsh-tb-output-meta' },
+                  outputTimingText !== null
+                    ? h('span', { className: 'dsh-tb-output-timing' }, outputTimingText)
+                    : null,
+                  readyOutput && continueOutput.text.trim() !== ''
+                    ? h('button', {
+                      type: 'button', className: 'dsh-tb-copy-button',
+                      title: t('copyOutput'), 'aria-label': t('copyOutput'),
+                      onClick: () => { void copyOutput() },
+                    }, h(MenuItemIcon, { kind: 'copy', size: 13 }),
+                    h('span', null, outputCopied ? t('copied') : t('copyOutput')))
+                    : null)),
+              continueOutput.status === 'loading' || continueOutput.status === 'idle'
+                ? h('div', { className: 'dsh-tb-output-status' }, t('loadingOutput'))
+                : continueOutput.status === 'error'
+                  ? h('div', { className: 'dsh-tb-output-status' }, t('previewError'))
+                  : continueOutput.text.trim() === ''
+                    ? h('div', { className: 'dsh-tb-output-status' }, t('noOutput'))
+                    : h('div', { ref: outputBoxRef, className: 'dsh-tb-output-box' }, renderOutputMarkdown(continueOutput.text)))
+            const progressSection = readyOutput && (currentStatusText !== null || continueOutput.process.length > 0)
+              ? h('div', { className: 'dsh-tb-output-section' },
+                currentStatusText !== null
+                  ? h('div', { className: `dsh-tb-runtime-status${currentRunning ? ' is-running' : ''}` }, currentStatusText)
+                  : null,
+                continueOutput.process.length > 0
+                  ? h('div', { className: 'dsh-tb-output-section' },
+                    h('div', { className: 'dsh-tb-output-header' },
+                      h('div', { className: 'dsh-tb-field-label' }, t('thinkingChain')),
+                      h('button', {
+                        type: 'button', className: 'dsh-tb-link-button',
+                        onClick: () => { if (continueDialog !== null) openSession(continueDialog.row.sessionId) },
+                      }, t('openConversation'))),
+                    h('div', { ref: processBoxRef, className: 'dsh-tb-process-list' },
+                      continueOutput.process.map((item, index) => h('div', {
+                        key: `${String(index)}-${item.kind}`,
+                        className: `dsh-tb-process-item${item.kind === 'tool' ? ' is-tool' : ''}`,
+                      }, item.kind === 'tool' ? t('process.tool', { name: item.text }) : item.text))))
+                  : null)
+              : null
+            const bodySections = hasLastUser && pendingInput
+              ? [outputSection, lastSentSection, progressSection]
+              : hasLastUser
+                ? [lastSentSection, progressSection, outputSection]
+                : [outputSection, progressSection]
             continueDialogView = h(Portal, null, h('div', {
               className: 'dsh-tb-modal-mask',
               onMouseDown: (event) => {
@@ -2388,55 +2492,7 @@ window.__ModuleLoader__.load({
             h('h2', null, t('continueTitle')),
             h('div', { className: 'dsh-tb-modal-session', title: continueDialog.row.title }, continueDialog.row.title),
             h('div', { className: 'dsh-tb-interaction-body' },
-              continueOutput.lastUser !== null
-                && (continueOutput.lastUser.text !== '' || continueOutput.lastUser.attachments > 0)
-                ? h('div', { className: 'dsh-tb-output-section' },
-                  h('div', { className: 'dsh-tb-output-header' },
-                    h('div', { className: 'dsh-tb-output-title' }, t('lastSent'))),
-                  h('div', { className: 'dsh-tb-last-sent-box' },
-                    continueOutput.lastUser.text,
-                    continueOutput.lastUser.attachments > 0
-                      ? h('div', { className: 'dsh-tb-last-sent-attachments' },
-                        t('lastSentAttachments', { count: continueOutput.lastUser.attachments }))
-                      : null))
-                : null,
-              h('div', { className: 'dsh-tb-output-section dsh-tb-output-main' },
-                h('div', { className: 'dsh-tb-output-header' },
-                  h('div', { className: 'dsh-tb-output-title' }, t('lastOutput')),
-                  h('div', { className: 'dsh-tb-output-meta' },
-                    outputTiming !== null
-                      ? h('span', { className: `dsh-tb-output-timing${continueOutput.running ? ' is-running' : ''}` }, outputTiming)
-                      : null,
-                    continueOutput.status === 'ready' && continueOutput.text.trim() !== ''
-                      ? h('button', {
-                        type: 'button', className: 'dsh-tb-copy-button',
-                        title: t('copyOutput'), 'aria-label': t('copyOutput'),
-                        onClick: () => { void copyOutput() },
-                      }, h(MenuItemIcon, { kind: 'copy', size: 13 }),
-                      h('span', null, outputCopied ? t('copied') : t('copyOutput')))
-                      : null)),
-                continueOutput.status === 'loading' || continueOutput.status === 'idle'
-                  ? h('div', { className: 'dsh-tb-output-status' }, t('loadingOutput'))
-                  : continueOutput.status === 'error'
-                    ? h('div', { className: 'dsh-tb-output-status' }, t('previewError'))
-                    : continueOutput.text.trim() === ''
-                      ? h('div', { className: 'dsh-tb-output-status' },
-                        continueOutput.running && outputTiming !== null ? outputTiming : t('noOutput'))
-                      : h('div', { ref: outputBoxRef, className: 'dsh-tb-output-box' }, renderOutputMarkdown(continueOutput.text)),
-                continueOutput.status === 'ready' && continueOutput.process.length > 0
-                  ? h('div', { className: 'dsh-tb-output-section' },
-                    h('div', { className: 'dsh-tb-output-header' },
-                      h('div', { className: 'dsh-tb-field-label' }, t('thinkingChain')),
-                      h('button', {
-                        type: 'button', className: 'dsh-tb-link-button',
-                        onClick: () => { if (continueDialog !== null) openSession(continueDialog.row.sessionId) },
-                      }, t('openConversation'))),
-                    h('div', { ref: processBoxRef, className: 'dsh-tb-process-list' },
-                      continueOutput.process.map((item, index) => h('div', {
-                        key: `${String(index)}-${item.kind}`,
-                        className: `dsh-tb-process-item${item.kind === 'tool' ? ' is-tool' : ''}`,
-                      }, item.kind === 'tool' ? t('process.tool', { name: item.text }) : item.text))))
-                  : null),
+              ...bodySections,
               h('textarea', {
                 ref: textareaRef,
                 className: 'dsh-tb-textarea',

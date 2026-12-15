@@ -207,7 +207,7 @@ function readTurnProcess(events) {
  * Read complete output, turn timing, and process steps for one Session.
  * @param {import('@deepseek-ai/cordis').Context} ctx - Host context.
  * @param {unknown} sessionId - Session whose complete output is requested.
- * @returns {Promise<{ text: string, time: number | null, running: boolean, startedAt: number | null, durationMs: number | null, endReason: string | null, process: { kind: string, text: string }[], lastUser: { text: string, time: number | null, attachments: number } | null }>} Complete output payload.
+ * @returns {Promise<{ text: string, time: number | null, running: boolean, startedAt: number | null, durationMs: number | null, endReason: string | null, outputSeq: number | null, outputTiming: { running: boolean, startedAt: number | null, durationMs: number | null, endReason: string | null } | null, process: { kind: string, text: string }[], lastUser: { text: string, time: number | null, attachments: number, seq: number | null } | null }>} Complete output payload.
  */
 async function readSessionOutput(ctx, sessionId) {
   if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_SESSION_ID_LENGTH) {
@@ -228,6 +228,8 @@ async function readSessionOutput(ctx, sessionId) {
   let lastTurnStartIndex = -1
   let lastTurnEnd = null
   let endReason = null
+  const turnStarts = new Map()
+  const turnEnds = new Map()
   for (let index = 0; index < events.length; index += 1) {
     const event = events[index]
     if (event === null || typeof event !== 'object') continue
@@ -236,9 +238,11 @@ async function readSessionOutput(ctx, sessionId) {
       lastTurnStartIndex = index
       lastTurnEnd = null
       endReason = null
+      if (typeof event.data?.turn === 'number') turnStarts.set(event.data.turn, event)
     } else if (event.type === 'turn/end' && lastTurnStart !== null) {
       lastTurnEnd = event
       endReason = typeof event.data?.reason?.kind === 'string' ? event.data.reason.kind : null
+      if (typeof event.data?.turn === 'number') turnEnds.set(event.data.turn, event)
     }
   }
   const running = lastTurnStart !== null && lastTurnEnd === null
@@ -253,8 +257,27 @@ async function readSessionOutput(ctx, sessionId) {
     if (event === null || typeof event !== 'object' || event.type !== 'assistant/message') continue
     const text = assistantOutputText(event)
     if (text.length === 0) continue
-    output = { text, time: typeof event.time === 'number' ? event.time : null }
+    output = {
+      text,
+      time: typeof event.time === 'number' ? event.time : null,
+      seq: typeof event.seq === 'number' ? event.seq : null,
+      turn: typeof event.data?.turn === 'number' ? event.data.turn : null,
+    }
     break
+  }
+  let outputTiming = null
+  if (output !== null && output.turn !== null && turnStarts.has(output.turn)) {
+    const start = turnStarts.get(output.turn)
+    const end = turnEnds.get(output.turn)
+    const startedAtForOutput = typeof start?.time === 'number' ? start.time : null
+    outputTiming = {
+      running: end === undefined,
+      startedAt: startedAtForOutput,
+      durationMs: end !== undefined && startedAtForOutput !== null && typeof end.time === 'number'
+        ? Math.max(0, end.time - startedAtForOutput)
+        : null,
+      endReason: end !== undefined && typeof end.data?.reason?.kind === 'string' ? end.data.reason.kind : null,
+    }
   }
   const process = readTurnProcess(events.slice(lastTurnStartIndex < 0 ? 0 : lastTurnStartIndex))
   let lastUser = null
@@ -262,7 +285,7 @@ async function readSessionOutput(ctx, sessionId) {
     const event = events[index]
     const submitted = readSubmittedPrompt(event)
     if (submitted !== null) {
-      lastUser = submitted
+      lastUser = { ...submitted, seq: typeof event.seq === 'number' ? event.seq : null }
       break
     }
   }
@@ -273,6 +296,8 @@ async function readSessionOutput(ctx, sessionId) {
     startedAt,
     durationMs,
     endReason,
+    outputSeq: output === null ? null : output.seq,
+    outputTiming,
     process,
     lastUser,
   }
