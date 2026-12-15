@@ -148,14 +148,23 @@ window.__ModuleLoader__.load({
       .dsh-tb-heading { display: flex; flex: none; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
         gap: 16px; padding-top: 28px; margin-bottom: 20px; }
       [data-platform='darwin'] .dsh-tb-heading { padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px)); }
+      .dsh-tb-heading-title { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+      .dsh-tb-title-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px;
+        margin-top: 2px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-module-platform);
+        color: var(--dsw-alias-label-secondary); }
       .dsh-tb-heading-text { min-width: 0; }
       .dsh-tb-heading h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; }
       .dsh-tb-heading p { margin: 4px 0 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-tools { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .dsh-tb-tool-wrap, .dsh-tb-search-wrap { position: relative; display: inline-flex; align-items: center; }
+      .dsh-tb-search-wrap { width: min(250px, 32vw); min-width: 160px; }
       .dsh-tb-filter, .dsh-tb-search { height: 32px; box-sizing: border-box; padding: 0 10px; border: 0.5px solid var(--dsw-alias-border-l2);
         border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
         font: inherit; font-size: 13px; line-height: 20px; outline: none; }
-      .dsh-tb-search { width: min(240px, 32vw); min-width: 150px; }
+      .dsh-tb-filter { min-width: 140px; padding-left: 30px; }
+      .dsh-tb-search { width: 100%; min-width: 0; padding-left: 30px; }
+      .dsh-tb-tool-icon { position: absolute; left: 10px; display: inline-flex; align-items: center; justify-content: center;
+        color: var(--dsw-alias-label-tertiary); pointer-events: none; }
       .dsh-tb-filter:focus-visible, .dsh-tb-search:focus-visible { border-color: var(--dsw-alias-state-business-primary); }
       .dsh-tb-search::placeholder { color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-notice { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 10px;
@@ -169,22 +178,24 @@ window.__ModuleLoader__.load({
       .dsh-tb-board { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 12px;
         overflow-x: auto; padding-bottom: 6px; --dsh-scrollbar-width: 9px; --dsh-scrollbar-thumb-border: 2px; }
       .dsh-tb-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
-        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-layer-2); }
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-module-platform); }
       .dsh-tb-column.is-over { border-color: var(--dsw-alias-state-business-primary); }
       .dsh-tb-column-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px;
         padding: 10px 12px; border-bottom: 0.5px solid var(--dsw-alias-border-l2); font-size: 13px; line-height: 20px; font-weight: 500; }
-      .dsh-tb-column-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
-      .dsh-tb-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-label-caption); }
-      .dsh-tb-dot[data-status='todo'] { background: var(--dsw-alias-state-warn-primary); }
-      .dsh-tb-dot[data-status='doing'] { background: var(--dsw-alias-state-business-primary); }
-      .dsh-tb-dot[data-status='done'] { background: var(--dsw-alias-state-success-primary); }
-      .dsh-tb-dot[data-status='paused'] { background: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-column-title { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+      .dsh-tb-column-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px;
+        border-radius: var(--dsw-radius-sm); background: color-mix(in srgb, currentColor 10%, transparent);
+        color: var(--dsw-alias-label-secondary); }
+      .dsh-tb-column-icon[data-status='todo'] { color: var(--dsw-alias-state-warn-label); }
+      .dsh-tb-column-icon[data-status='doing'] { color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-column-icon[data-status='done'] { color: var(--dsw-alias-state-success-primary); }
+      .dsh-tb-column-icon[data-status='paused'] { color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px;
         box-sizing: border-box; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-interactive-bg-hover);
         color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; font-weight: 400; font-variant-numeric: tabular-nums; }
-      .dsh-tb-list { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; padding: 8px; overflow-y: auto;
+      .dsh-tb-list { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; padding: 10px; overflow-y: auto;
         --dsh-scrollbar-width: 8px; --dsh-scrollbar-thumb-border: 2px; }
-      .dsh-tb-card { display: flex; flex: none; flex-direction: column; gap: 6px; padding: 8px; box-sizing: border-box;
+      .dsh-tb-card { display: flex; flex: none; flex-direction: column; gap: 6px; padding: 10px; box-sizing: border-box;
         border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-base);
         cursor: grab; }
       .dsh-tb-card:hover { border-color: var(--dsw-alias-border-l3); }
@@ -253,17 +264,23 @@ window.__ModuleLoader__.load({
       .dsh-tb-modal-button:disabled { opacity: 0.5; cursor: default; }
       .dsh-tb-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 16px;
         color: var(--dsw-alias-label-tertiary); }
-      .dsh-tb-workspace { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .dsh-tb-time { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
-      .dsh-tb-card-action { flex: none; margin: 0; padding: 2px 4px; border: 0; border-radius: var(--dsw-radius-sm);
-        background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 11px; line-height: 16px;
-        white-space: nowrap; cursor: pointer; }
+      .dsh-tb-workspace { display: inline-flex; align-items: center; gap: 4px; flex: 1; min-width: 0; white-space: nowrap; }
+      .dsh-tb-workspace > svg { flex: none; color: var(--dsw-alias-label-caption); }
+      .dsh-tb-workspace-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .dsh-tb-time { display: inline-flex; align-items: center; gap: 3px; flex: none; white-space: nowrap;
+        font-variant-numeric: tabular-nums; }
+      .dsh-tb-time > svg { flex: none; color: var(--dsw-alias-label-caption); }
+      .dsh-tb-card-action { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px;
+        margin: 0; padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent;
+        color: var(--dsw-alias-label-tertiary); cursor: pointer; }
       .dsh-tb-card-action:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover);
         color: var(--dsw-alias-label-secondary); }
       .dsh-tb-card-action:disabled { cursor: default; opacity: 0.5; }
       .dsh-tb-card-action:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
-      .dsh-tb-empty { padding: 16px 8px; text-align: center; font-size: 12px; line-height: 18px;
-        color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+        padding: 28px 8px; text-align: center; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-empty-icon { display: inline-flex; align-items: center; justify-content: center; color: var(--dsw-alias-label-caption);
+        opacity: 0.7; }
       .dsh-tb-loading { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px;
         color: var(--dsw-alias-label-tertiary); font-size: 13px; line-height: 20px; }
       .dsh-tb-spinner { width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--dsw-alias-border-l3);
@@ -273,7 +290,8 @@ window.__ModuleLoader__.load({
         white-space: nowrap; border: 0; }
       @media (max-width: 1180px) { .dsh-tb-board { grid-template-columns: repeat(4, minmax(260px, 1fr)); } }
       @media (max-width: 767px) { .dsh-tb-content { padding-inline: 20px; }
-        .dsh-tb-search { width: 100%; min-width: 0; } .dsh-tb-tools { width: 100%; } .dsh-tb-filter { flex: 1; min-width: 0; } }
+        .dsh-tb-search-wrap { width: 100%; min-width: 0; } .dsh-tb-tools { width: 100%; }
+        .dsh-tb-tool-wrap { flex: 1; min-width: 0; } .dsh-tb-filter { width: 100%; flex: 1; min-width: 0; } }
     `
 
     function normalizeTasks(data) {
@@ -317,6 +335,45 @@ window.__ModuleLoader__.load({
       }
       if (kind === 'unread') {
         return h('svg', common, h('circle', { cx: 12, cy: 12, r: 4, fill: 'currentColor', stroke: 'none' }))
+      }
+      if (kind === 'folder') {
+        return h('svg', common, h('path', { d: 'M3.5 7.5A1.5 1.5 0 0 1 5 6h4.6l1.8 2H19a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5z' }))
+      }
+      if (kind === 'search') {
+        return h('svg', common, h('circle', { cx: 11, cy: 11, r: 6 }), h('path', { d: 'M16 16l4 4' }))
+      }
+      if (kind === 'clock') {
+        return h('svg', common, h('circle', { cx: 12, cy: 12, r: 8 }), h('path', { d: 'M12 7v5l3 2' }))
+      }
+      if (kind === 'archive') {
+        return h('svg', common,
+          h('path', { d: 'M4 7h16v3H4z' }),
+          h('path', { d: 'M6 10v9h12v-9' }),
+          h('path', { d: 'M10 14h4' }))
+      }
+      if (kind === 'unarchive') {
+        return h('svg', common,
+          h('path', { d: 'M4 7h16v3H4z' }),
+          h('path', { d: 'M6 10v9h12v-9' }),
+          h('path', { d: 'M12 15v-4' }),
+          h('path', { d: 'M10 13l2-2 2 2' }))
+      }
+      if (kind === 'inbox') {
+        return h('svg', common,
+          h('path', { d: 'M4 13l2.5-7h11L20 13v5H4z' }),
+          h('path', { d: 'M4 13h5l1 2h4l1-2h5' }))
+      }
+      if (kind === 'todo') {
+        return h('svg', common, h('path', { d: 'M5 7h14' }), h('path', { d: 'M5 12h14' }), h('path', { d: 'M5 17h9' }))
+      }
+      if (kind === 'doing') {
+        return h('svg', common, h('circle', { cx: 12, cy: 12, r: 8 }), h('path', { d: 'M10 8l6 4-6 4z' }))
+      }
+      if (kind === 'done') {
+        return h('svg', common, h('circle', { cx: 12, cy: 12, r: 8 }), h('path', { d: 'M8.5 12.5l2.2 2.2 4.8-5.4' }))
+      }
+      if (kind === 'paused') {
+        return h('svg', common, h('circle', { cx: 12, cy: 12, r: 8 }), h('path', { d: 'M10 9v6' }), h('path', { d: 'M14 9v6' }))
       }
       return h('svg', common,
         h('rect', { x: 9, y: 9, width: 10, height: 10, rx: 1.5 }),
@@ -782,10 +839,14 @@ window.__ModuleLoader__.load({
             row.hasDraft ? h('span', { className: 'dsh-tb-badge is-draft' }, t('draftBadge')) : null,
             row.unread ? h('span', { className: 'dsh-tb-badge is-unread', title: t('unreadHint') }, t('unreadBadge')) : null) : null,
           h('div', { className: 'dsh-tb-card-meta' },
-            h('span', { className: 'dsh-tb-workspace', title: row.workspaceTitle }, row.workspaceTitle),
-            h('span', { className: 'dsh-tb-time' }, row.archived
-              ? t('archived')
-              : relativeTime(row.updatedAt, now, t, row.status === 'done' && !row.running)),
+            h('span', { className: 'dsh-tb-workspace', title: row.workspaceTitle },
+              h(MenuItemIcon, { kind: 'folder', size: 11 }),
+              h('span', { className: 'dsh-tb-workspace-name' }, row.workspaceTitle)),
+            h('span', { className: 'dsh-tb-time' },
+              h(MenuItemIcon, { kind: 'clock', size: 11 }),
+              h('span', null, row.archived
+                ? t('archived')
+                : relativeTime(row.updatedAt, now, t, row.status === 'done' && !row.running))),
             h('button', {
               type: 'button',
               className: 'dsh-tb-card-action',
@@ -793,7 +854,7 @@ window.__ModuleLoader__.load({
               title: row.archived ? t('unarchiveAction') : t('archiveAction'),
               'aria-label': `${row.archived ? t('unarchiveAction') : t('archiveAction')}：${row.title}`,
               onClick: (event) => { event.stopPropagation(); void toggleArchive(row) },
-            }, row.archived ? t('unarchiveAction') : t('archiveAction'))))
+            }, h(MenuItemIcon, { kind: row.archived ? 'unarchive' : 'archive', size: 13 }))))
 
           const renderColumn = (status) => {
             const items = columns[status]
@@ -821,12 +882,15 @@ window.__ModuleLoader__.load({
             },
             h('div', { className: 'dsh-tb-column-head' },
               h('span', { className: 'dsh-tb-column-title' },
-                h('span', { className: 'dsh-tb-dot', 'data-status': status, 'aria-hidden': true }),
+                h('span', { className: 'dsh-tb-column-icon', 'data-status': status, 'aria-hidden': true },
+                  h(MenuItemIcon, { kind: status, size: 14 })),
                 t(`status.${status}`)),
               h('span', { className: 'dsh-tb-count', 'aria-label': `${items.length}` }, items.length)),
             h('div', { className: 'dsh-tb-list' },
               items.length === 0
-                ? h('div', { className: 'dsh-tb-empty' }, t('emptyColumn'))
+                ? h('div', { className: 'dsh-tb-empty' },
+                  h('span', { className: 'dsh-tb-empty-icon', 'aria-hidden': true }, h(MenuItemIcon, { kind: 'inbox', size: 22 })),
+                  h('span', null, t('emptyColumn')))
                 : items.map(renderCard)))
           }
 
@@ -951,27 +1015,33 @@ window.__ModuleLoader__.load({
             h('div', { className: 'dsh-tb-page' },
               h('div', { className: 'dsh-tb-content' },
                 h('div', { className: 'dsh-tb-heading' },
-                  h('div', { className: 'dsh-tb-heading-text' },
-                    h('h1', null, t('title')),
-                    h('p', null, t('subtitle'))),
+                  h('div', { className: 'dsh-tb-heading-title' },
+                    h('span', { className: 'dsh-tb-title-icon', 'aria-hidden': true }, h(TaskBoardIcon, { size: 18 })),
+                    h('div', { className: 'dsh-tb-heading-text' },
+                      h('h1', null, t('title')),
+                      h('p', null, t('subtitle')))),
                   h('div', { className: 'dsh-tb-tools' },
-                    h('select', {
-                      className: 'dsh-tb-filter',
-                      'aria-label': t('workspaceFilter'),
-                      title: t('workspaceFilter'),
-                      value: workspaceFilter,
-                      onChange: (event) => { setWorkspaceFilter(event.target.value) },
-                    },
-                    h('option', { value: 'all' }, t('allWorkspaces')),
-                    workspaceTitles.map(title => h('option', { key: title, value: title }, title))),
-                    h('input', {
-                      className: 'dsh-tb-search',
-                      type: 'search',
-                      value: query,
-                      placeholder: t('searchPlaceholder'),
-                      'aria-label': t('searchPlaceholder'),
-                      onChange: (event) => { setQuery(event.target.value) },
-                    }))),
+                    h('div', { className: 'dsh-tb-tool-wrap' },
+                      h('span', { className: 'dsh-tb-tool-icon', 'aria-hidden': true }, h(MenuItemIcon, { kind: 'folder', size: 14 })),
+                      h('select', {
+                        className: 'dsh-tb-filter',
+                        'aria-label': t('workspaceFilter'),
+                        title: t('workspaceFilter'),
+                        value: workspaceFilter,
+                        onChange: (event) => { setWorkspaceFilter(event.target.value) },
+                      },
+                      h('option', { value: 'all' }, t('allWorkspaces')),
+                      workspaceTitles.map(title => h('option', { key: title, value: title }, title)))),
+                    h('div', { className: 'dsh-tb-search-wrap' },
+                      h('span', { className: 'dsh-tb-tool-icon', 'aria-hidden': true }, h(MenuItemIcon, { kind: 'search', size: 14 })),
+                      h('input', {
+                        className: 'dsh-tb-search',
+                        type: 'search',
+                        value: query,
+                        placeholder: t('searchPlaceholder'),
+                        'aria-label': t('searchPlaceholder'),
+                        onChange: (event) => { setQuery(event.target.value) },
+                      })))),
                 notice ? h('div', { className: 'dsh-tb-notice', role: 'alert' },
                   h('span', null, loadError ? t('loadError') : t(actionError)),
                   loadError ? h('button', {
