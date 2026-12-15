@@ -617,10 +617,11 @@ window.__ModuleLoader__.load({
         border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent); }
       .dsh-tb-batch-action:disabled { cursor: default; opacity: 0.45; }
       .dsh-tb-batch-action:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
-      .dsh-tb-card.is-batch { position: relative; padding-left: 36px; }
       .dsh-tb-card.is-selected { border-color: var(--dsw-alias-state-business-primary);
         background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 5%, var(--dsw-alias-bg-base)); }
-      .dsh-tb-card-checkbox { position: absolute; top: 12px; left: 11px; z-index: 1; }
+      .dsh-tb-card-head { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-width: 0; }
+      .dsh-tb-card-head .dsh-tb-card-main { flex: 1; width: auto; min-width: 0; }
+      .dsh-tb-card-checkbox { flex: none; margin: 2px 0 0; }
       .dsh-tb-modal .dsh-tb-quick-check input[type='checkbox'],
       .dsh-tb-card-checkbox { appearance: none; -webkit-appearance: none; display: inline-block; flex: none; width: 16px; height: 16px;
         box-sizing: border-box; margin: 0; padding: 0; border: 1px solid var(--dsw-alias-border-l3); border-radius: 4px;
@@ -2374,91 +2375,95 @@ window.__ModuleLoader__.load({
           const selectedRows = allRows.filter(row => selectedIds[row.sessionId] === true)
           const notice = loadError || actionError !== null
 
-          const renderCard = (row) => h('div', {
-            key: row.sessionId,
-            className: `dsh-tb-card${draggingId === row.sessionId ? ' is-dragging' : ''}${batchMode ? ' is-batch' : ''}${batchMode && selectedIds[row.sessionId] === true ? ' is-selected' : ''}`,
-            draggable: savingId === null && !batchMode,
-            onDragStart: (event) => {
-              if (savingId !== null || batchMode) { event.preventDefault(); return }
-              event.dataTransfer.effectAllowed = 'move'
-              event.dataTransfer.setData('application/x-dsh-task-session', row.sessionId)
-              event.dataTransfer.setData('text/plain', row.sessionId)
-              setDraggingId(row.sessionId)
-              setHovered(null)
-            },
-            onDragEnd: () => { setDraggingId(null); setDragOver(null) },
-            onMouseEnter: (event) => { showPreview(row, event) },
-            onMouseLeave: () => { setHovered(previous => previous?.sessionId === row.sessionId ? null : previous) },
-            onContextMenu: (event) => {
-              event.preventDefault()
-              event.stopPropagation()
-              setHovered(null)
-              setTaskMenu({ row, x: event.clientX, y: event.clientY })
-            },
-          },
-          batchMode ? h('input', {
-            type: 'checkbox',
-            className: 'dsh-tb-card-checkbox',
-            checked: selectedIds[row.sessionId] === true,
-            'aria-label': `${t('selectSession')}：${row.title}`,
-            onChange: () => { toggleSelected(row.sessionId) },
-            onClick: (event) => { event.stopPropagation() },
-          }) : null,
-          h('button', {
-            type: 'button',
-            className: 'dsh-tb-card-main',
-            disabled: !batchMode && row.archived,
-            title: row.workspacePath ? `${row.title} · ${row.workspacePath}` : row.title,
-            onClick: () => {
-              if (batchMode) toggleSelected(row.sessionId)
-              else if (!row.archived) openSession(row.sessionId)
-            },
-          },
-          row.pinned ? h('span', { className: 'dsh-tb-pin', title: t('pinned') }, h(MenuItemIcon, { kind: 'pin', size: 12 })) : null,
-          h('span', { className: 'dsh-tb-title' }, row.title)),
-          (row.pendingKind !== undefined || row.hasDraft || row.running || row.unread) ? h('div', { className: 'dsh-tb-hints' },
-            row.pendingKind !== undefined
-              ? (row.pending !== undefined && quickLabelOf(row.pending, t) !== null
-                ? h('button', {
-                  type: 'button', className: 'dsh-tb-pending-button',
-                  onClick: (event) => { event.stopPropagation(); openInteraction(row) },
-                }, pendingTextOf(row.pending, t))
-                : h('span', { className: 'dsh-tb-badge is-warning' }, pendingTextOf(row.pending, t)))
-              : null,
-            row.running ? h('span', { className: 'dsh-tb-badge is-processing' }, t('processingBadge')) : null,
-            row.hasDraft
-              ? (row.archived
-                ? h('span', { className: 'dsh-tb-badge is-draft' }, t('draftBadge'))
-                : h('button', {
-                  type: 'button', className: 'dsh-tb-badge is-draft dsh-tb-draft-button',
-                  title: t('draftActionHint'),
-                  onClick: (event) => { event.stopPropagation(); openContinue(row) },
-                }, t('draftBadge')))
-              : null,
-            row.unread
-              ? h('button', {
-                type: 'button', className: 'dsh-tb-badge is-unread dsh-tb-unread-button',
-                title: t('unreadActionHint'),
-                onClick: (event) => { event.stopPropagation(); openUnread(row) },
-              }, t('unreadBadge'))
-              : null) : null,
-          h('div', { className: 'dsh-tb-card-meta' },
-            h('span', { className: 'dsh-tb-workspace', title: row.workspaceTitle },
-              h(MenuItemIcon, { kind: 'folder', size: 11 }),
-              h('span', { className: 'dsh-tb-workspace-name' }, row.workspaceTitle)),
-            h('span', { className: 'dsh-tb-time' },
-              h(MenuItemIcon, { kind: 'clock', size: 11 }),
-              h('span', null, row.archived
-                ? t('archived')
-                : relativeTime(row.updatedAt, now, t, row.status === 'done' && !row.running))),
-            h('button', {
+          const renderCard = (row) => {
+            const cardMain = h('button', {
               type: 'button',
-              className: 'dsh-tb-card-action',
-              disabled: archivingId !== null,
-              title: row.archived ? t('unarchiveAction') : t('archiveAction'),
-              'aria-label': `${row.archived ? t('unarchiveAction') : t('archiveAction')}：${row.title}`,
-              onClick: (event) => { event.stopPropagation(); void toggleArchive(row) },
-            }, h(MenuItemIcon, { kind: row.archived ? 'unarchive' : 'archive', size: 13 }))))
+              className: 'dsh-tb-card-main',
+              disabled: !batchMode && row.archived,
+              title: row.workspacePath ? `${row.title} · ${row.workspacePath}` : row.title,
+              onClick: () => {
+                if (batchMode) toggleSelected(row.sessionId)
+                else if (!row.archived) openSession(row.sessionId)
+              },
+            },
+            row.pinned ? h('span', { className: 'dsh-tb-pin', title: t('pinned') }, h(MenuItemIcon, { kind: 'pin', size: 12 })) : null,
+            h('span', { className: 'dsh-tb-title' }, row.title))
+            return h('div', {
+              key: row.sessionId,
+              className: `dsh-tb-card${draggingId === row.sessionId ? ' is-dragging' : ''}${batchMode ? ' is-batch' : ''}${batchMode && selectedIds[row.sessionId] === true ? ' is-selected' : ''}`,
+              draggable: savingId === null && !batchMode,
+              onDragStart: (event) => {
+                if (savingId !== null || batchMode) { event.preventDefault(); return }
+                event.dataTransfer.effectAllowed = 'move'
+                event.dataTransfer.setData('application/x-dsh-task-session', row.sessionId)
+                event.dataTransfer.setData('text/plain', row.sessionId)
+                setDraggingId(row.sessionId)
+                setHovered(null)
+              },
+              onDragEnd: () => { setDraggingId(null); setDragOver(null) },
+              onMouseEnter: (event) => { showPreview(row, event) },
+              onMouseLeave: () => { setHovered(previous => previous?.sessionId === row.sessionId ? null : previous) },
+              onContextMenu: (event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                setHovered(null)
+                setTaskMenu({ row, x: event.clientX, y: event.clientY })
+              },
+            },
+            batchMode ? h('div', { className: 'dsh-tb-card-head' },
+              h('input', {
+                type: 'checkbox',
+                className: 'dsh-tb-card-checkbox',
+                checked: selectedIds[row.sessionId] === true,
+                'aria-label': `${t('selectSession')}：${row.title}`,
+                onChange: () => { toggleSelected(row.sessionId) },
+                onClick: (event) => { event.stopPropagation() },
+              }),
+              cardMain) : cardMain,
+            (row.pendingKind !== undefined || row.hasDraft || row.running || row.unread) ? h('div', { className: 'dsh-tb-hints' },
+              row.pendingKind !== undefined
+                ? (row.pending !== undefined && quickLabelOf(row.pending, t) !== null
+                  ? h('button', {
+                    type: 'button', className: 'dsh-tb-pending-button',
+                    onClick: (event) => { event.stopPropagation(); openInteraction(row) },
+                  }, pendingTextOf(row.pending, t))
+                  : h('span', { className: 'dsh-tb-badge is-warning' }, pendingTextOf(row.pending, t)))
+                : null,
+              row.running ? h('span', { className: 'dsh-tb-badge is-processing' }, t('processingBadge')) : null,
+              row.hasDraft
+                ? (row.archived
+                  ? h('span', { className: 'dsh-tb-badge is-draft' }, t('draftBadge'))
+                  : h('button', {
+                    type: 'button', className: 'dsh-tb-badge is-draft dsh-tb-draft-button',
+                    title: t('draftActionHint'),
+                    onClick: (event) => { event.stopPropagation(); openContinue(row) },
+                  }, t('draftBadge')))
+                : null,
+              row.unread
+                ? h('button', {
+                  type: 'button', className: 'dsh-tb-badge is-unread dsh-tb-unread-button',
+                  title: t('unreadActionHint'),
+                  onClick: (event) => { event.stopPropagation(); openUnread(row) },
+                }, t('unreadBadge'))
+                : null) : null,
+            h('div', { className: 'dsh-tb-card-meta' },
+              h('span', { className: 'dsh-tb-workspace', title: row.workspaceTitle },
+                h(MenuItemIcon, { kind: 'folder', size: 11 }),
+                h('span', { className: 'dsh-tb-workspace-name' }, row.workspaceTitle)),
+              h('span', { className: 'dsh-tb-time' },
+                h(MenuItemIcon, { kind: 'clock', size: 11 }),
+                h('span', null, row.archived
+                  ? t('archived')
+                  : relativeTime(row.updatedAt, now, t, row.status === 'done' && !row.running))),
+              h('button', {
+                type: 'button',
+                className: 'dsh-tb-card-action',
+                disabled: archivingId !== null,
+                title: row.archived ? t('unarchiveAction') : t('archiveAction'),
+                'aria-label': `${row.archived ? t('unarchiveAction') : t('archiveAction')}：${row.title}`,
+                onClick: (event) => { event.stopPropagation(); void toggleArchive(row) },
+              }, h(MenuItemIcon, { kind: row.archived ? 'unarchive' : 'archive', size: 13 }))))
+          }
 
           const renderColumn = (status) => {
             const items = columns[status]
