@@ -22,12 +22,12 @@ function statePath() {
   return join(home, 'data', 'task-board', 'state.json')
 }
 
-/** @returns {{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean> }} Empty state. */
+/** @returns {{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean>, hidden: Record<string, boolean> }} Empty state. */
 function emptyState() {
-  return { version: 1, tasks: {}, pins: {} }
+  return { version: 1, tasks: {}, pins: {}, hidden: {} }
 }
 
-/** @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean> }>} Stored state. */
+/** @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean>, hidden: Record<string, boolean> }>} Stored state. */
 async function readState() {
   let text
   try {
@@ -69,10 +69,22 @@ async function readState() {
       if (pinned) pins[sessionId] = true
     }
   }
-  return { version: 1, tasks, pins }
+  const hidden = {}
+  if (parsed.hidden !== undefined && parsed.hidden !== null) {
+    if (typeof parsed.hidden !== 'object' || Array.isArray(parsed.hidden)) {
+      throw Object.assign(new Error('invalid task board hidden state'), { status: 500, code: 'state-read-failed' })
+    }
+    for (const [sessionId, hiddenEntry] of Object.entries(parsed.hidden)) {
+      if (typeof hiddenEntry !== 'boolean') {
+        throw Object.assign(new Error('invalid task board hidden entry'), { status: 500, code: 'state-read-failed' })
+      }
+      if (hiddenEntry) hidden[sessionId] = true
+    }
+  }
+  return { version: 1, tasks, pins, hidden }
 }
 
-/** @param {{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean> }} state - State to persist. @returns {Promise<void>} */
+/** @param {{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean>, hidden: Record<string, boolean> }} state - State to persist. @returns {Promise<void>} */
 async function persistState(state) {
   const file = statePath()
   await mkdir(dirname(file), { recursive: true })
@@ -323,10 +335,35 @@ async function readJsonBody(req) {
   return JSON.parse(Buffer.concat(chunks, size).toString('utf8'))
 }
 
-/** @param {unknown} body - Request body. @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean> }>} Updated state. */
-async function mutate(body) {
+/** @param {import('@deepseek-ai/cordis').Context} ctx - Host context. @param {unknown} body - Request body. @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean>, hidden: Record<string, boolean> }>} Updated state. */
+async function mutate(ctx, body) {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
     throw Object.assign(new Error('invalid request'), { status: 400, code: 'invalid-request' })
+  }
+  if (body.action === 'delete') {
+    const sessionIds = Array.isArray(body.sessionIds) ? body.sessionIds : null
+    if (sessionIds === null || sessionIds.length === 0 || sessionIds.length > 500
+      || sessionIds.some(id => typeof id !== 'string' || id.length === 0 || id.length > MAX_SESSION_ID_LENGTH)) {
+      throw Object.assign(new Error('invalid session ids'), { status: 400, code: 'invalid-session-ids' })
+    }
+    const registry = ctx.get('workspaceRegistry')
+    if (registry === undefined) {
+      throw Object.assign(new Error('workspace registry unavailable'), { status: 503, code: 'workspace-registry-unavailable' })
+    }
+    const archived = new Set(registry.archivedSessionIds)
+    if (sessionIds.some(id => !archived.has(id))) {
+      throw Object.assign(new Error('only archived sessions can be deleted'), { status: 409, code: 'session-not-archived' })
+    }
+    return await serialized(async () => {
+      const state = await readState()
+      for (const id of sessionIds) {
+        state.hidden[id] = true
+        delete state.tasks[id]
+        delete state.pins[id]
+      }
+      await persistState(state)
+      return state
+    })
   }
   const { sessionId } = body
   if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_SESSION_ID_LENGTH) {
@@ -384,7 +421,7 @@ export function apply(ctx) {
           return
         }
         if (req.method === 'POST') {
-          sendJson(res, 200, await mutate(await readJsonBody(req)))
+          sendJson(res, 200, await mutate(ctx, await readJsonBody(req)))
           return
         }
         res.setHeader('allow', 'GET, POST')

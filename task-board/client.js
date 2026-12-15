@@ -75,7 +75,7 @@ window.__ModuleLoader__.load({
       'questionSubmit': '提交回答',
       'questionRequired': '请为每个问题选择选项或填写自定义回答',
       'questionError': '提交回答失败，请重试',
-      'continueInput': '继续输入',
+      'continueInput': '继续会话',
       'continueTitle': '继续会话',
       'continuePlaceholder': '输入会话内容',
       'continueSubmit': '提交会话',
@@ -139,6 +139,15 @@ window.__ModuleLoader__.load({
       'quickCreate.workspaceError': '创建工作区失败，请重试',
       'quickCreate.error': '创建会话失败，请重试',
       'quickCreate.worktreeUnavailable': '当前环境不支持工作树模式',
+      'batchAction': '批量操作',
+      'batchDone': '完成批量',
+      'batchSelected': '已选择 {count} 个会话',
+      'batchArchive': '批量归档',
+      'batchDelete': '批量删除',
+      'batchDeleteArchivedOnly': '只能删除已归档的会话，请先归档',
+      'batchArchiveError': '批量归档失败，请重试',
+      'batchDeleteError': '批量删除失败，请重试',
+      'selectSession': '选择会话',
     }
     const en = {
       'panel': 'Task board',
@@ -207,7 +216,7 @@ window.__ModuleLoader__.load({
       'questionSubmit': 'Submit answer',
       'questionRequired': 'Choose an option or enter a custom answer for every question',
       'questionError': 'Could not submit the answer. Try again.',
-      'continueInput': 'Continue input',
+      'continueInput': 'Continue conversation',
       'continueTitle': 'Continue conversation',
       'continuePlaceholder': 'Session content',
       'continueSubmit': 'Submit',
@@ -271,6 +280,15 @@ window.__ModuleLoader__.load({
       'quickCreate.workspaceError': 'Could not create the workspace. Try again.',
       'quickCreate.error': 'Could not create the session. Try again.',
       'quickCreate.worktreeUnavailable': 'Worktree mode is not available in this environment',
+      'batchAction': 'Batch actions',
+      'batchDone': 'Done',
+      'batchSelected': '{count} selected',
+      'batchArchive': 'Archive selected',
+      'batchDelete': 'Delete selected',
+      'batchDeleteArchivedOnly': 'Only archived sessions can be deleted; archive them first',
+      'batchArchiveError': 'Could not archive the selected sessions. Try again.',
+      'batchDeleteError': 'Could not delete the selected sessions. Try again.',
+      'selectSession': 'Select session',
     }
 
     const STYLE = `
@@ -578,6 +596,48 @@ window.__ModuleLoader__.load({
       @keyframes dsh-tb-spin { to { transform: rotate(360deg); } }
       .dsh-tb-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
         white-space: nowrap; border: 0; }
+      .dsh-tb-batch-toggle { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
+        border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-secondary); font: inherit; font-size: 13px; cursor: pointer; }
+      .dsh-tb-batch-toggle:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+      .dsh-tb-batch-toggle.is-active { border-color: var(--dsw-alias-state-business-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 8%, var(--dsw-alias-bg-base));
+        color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-batch-toggle:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+      .dsh-tb-batch-bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px;
+        padding: 8px 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
+      .dsh-tb-batch-count { color: var(--dsw-alias-label-primary); font-weight: 500; }
+      .dsh-tb-batch-spacer { flex: 1; min-width: 0; }
+      .dsh-tb-batch-action { height: 28px; padding: 0 10px; border: 0.5px solid var(--dsw-alias-border-l2);
+        border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+        font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; }
+      .dsh-tb-batch-action:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+      .dsh-tb-batch-action.is-danger { color: var(--dsw-alias-state-error-primary);
+        border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent); }
+      .dsh-tb-batch-action:disabled { cursor: default; opacity: 0.45; }
+      .dsh-tb-batch-action:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
+      .dsh-tb-card.is-batch { position: relative; padding-left: 36px; }
+      .dsh-tb-card.is-selected { border-color: var(--dsw-alias-state-business-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 5%, var(--dsw-alias-bg-base)); }
+      .dsh-tb-card-checkbox { position: absolute; top: 12px; left: 11px; z-index: 1; }
+      .dsh-tb-modal .dsh-tb-quick-check input[type='checkbox'],
+      .dsh-tb-card-checkbox { appearance: none; -webkit-appearance: none; display: inline-block; flex: none; width: 16px; height: 16px;
+        box-sizing: border-box; margin: 0; padding: 0; border: 1px solid var(--dsw-alias-border-l3); border-radius: 4px;
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; cursor: pointer; position: relative; }
+      .dsh-tb-modal .dsh-tb-quick-check input[type='checkbox']:checked,
+      .dsh-tb-card-checkbox:checked { border-color: var(--dsw-alias-state-business-primary);
+        background: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-modal .dsh-tb-quick-check input[type='checkbox']::after,
+      .dsh-tb-card-checkbox::after { content: ''; position: absolute; left: 4px; top: 1px; width: 5px; height: 9px;
+        border: solid var(--dsw-alias-label-primary-foreground); border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0; }
+      .dsh-tb-modal .dsh-tb-quick-check input[type='checkbox']:checked::after,
+      .dsh-tb-card-checkbox:checked::after { opacity: 1; }
+      .dsh-tb-modal .dsh-tb-quick-check input[type='checkbox']:focus-visible,
+      .dsh-tb-card-checkbox:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+      .dsh-tb-modal .dsh-tb-quick-check { min-height: 16px; }
+      .dsh-tb-modal.dsh-tb-quick { width: min(640px, 100%); }
+      .dsh-tb-modal.dsh-tb-quick .dsh-tb-interaction-body { flex: 0 1 auto; }
       @media (max-width: 1180px) { .dsh-tb-board { grid-template-columns: repeat(4, minmax(260px, 1fr)); } }
       @media (max-width: 767px) { .dsh-tb-content { padding-inline: 20px; }
         .dsh-tb-search-wrap { width: 100%; min-width: 0; } .dsh-tb-tools { width: 100%; }
@@ -594,6 +654,16 @@ window.__ModuleLoader__.load({
         if (STATUSES.includes(status)) {
           out[sessionId] = { status, updatedAt: typeof entry.updatedAt === 'number' ? entry.updatedAt : 0 }
         }
+      }
+      return out
+    }
+
+    function normalizeHidden(data) {
+      const hidden = data !== null && typeof data === 'object' && data.hidden !== null
+        && typeof data.hidden === 'object' && !Array.isArray(data.hidden) ? data.hidden : {}
+      const out = {}
+      for (const [sessionId, entry] of Object.entries(hidden)) {
+        if (entry === true) out[sessionId] = true
       }
       return out
     }
@@ -672,6 +742,12 @@ window.__ModuleLoader__.load({
           h('path', { d: 'M4 17h6' }),
           h('path', { d: 'M17 14v7' }),
           h('path', { d: 'M13.5 17.5h7' }))
+      }
+      if (kind === 'batch') {
+        return h('svg', common,
+          h('path', { d: 'M4 6h16' }),
+          h('path', { d: 'M4 12h16' }),
+          h('path', { d: 'M4 18h10' }))
       }
       if (kind === 'plus') {
         return h('svg', common, h('path', { d: 'M12 5v14' }), h('path', { d: 'M5 12h14' }))
@@ -1113,6 +1189,10 @@ window.__ModuleLoader__.load({
           const Portal = useDocumentPortal()
           const [tasks, setTasks] = React.useState({})
           const [pins, setPins] = React.useState({})
+          const [hidden, setHidden] = React.useState({})
+          const [batchMode, setBatchMode] = React.useState(false)
+          const [selectedIds, setSelectedIds] = React.useState({})
+          const [batchBusy, setBatchBusy] = React.useState(false)
           const [statusPhase, setStatusPhase] = React.useState('loading')
           const [loadError, setLoadError] = React.useState(false)
           const [actionError, setActionError] = React.useState(null)
@@ -1224,11 +1304,13 @@ window.__ModuleLoader__.load({
               if (disposed) return
               setTasks(normalizeTasks(data))
               setPins(normalizePins(data))
+              setHidden(normalizeHidden(data))
               setStatusPhase('ready')
             }).catch(() => {
               if (disposed) return
               setTasks({})
               setPins({})
+              setHidden({})
               setStatusPhase('error')
               setLoadError(true)
             })
@@ -1292,6 +1374,7 @@ window.__ModuleLoader__.load({
               const summary = sessions.byId[sessionId]
               if (summary === undefined) continue
               if (summary.origin === 'subagent' || summary.origin === 'side') continue
+              if (hidden[sessionId] === true) continue
               const workspace = workspaceBySession.get(sessionId)
               const stored = tasks[sessionId]?.status
               const archived = archivedSet.has(sessionId)
@@ -1323,7 +1406,7 @@ window.__ModuleLoader__.load({
               })
             }
             return result
-          }, [sessions, workspaceBySession, archivedSet, sessionStatuses, drafts, tasks, pins, readOverrides, t])
+          }, [sessions, workspaceBySession, archivedSet, sessionStatuses, drafts, tasks, pins, hidden, readOverrides, t])
 
           const rows = React.useMemo(() => {
             const normalized = query.trim().toLowerCase()
@@ -2213,6 +2296,71 @@ window.__ModuleLoader__.load({
             }
           }
 
+          const toggleSelected = (sessionId) => {
+            setSelectedIds((previous) => {
+              const next = { ...previous }
+              if (next[sessionId]) delete next[sessionId]
+              else next[sessionId] = true
+              return next
+            })
+          }
+
+          const batchArchive = async () => {
+            if (batchBusy) return
+            const targets = allRows.filter(row => selectedIds[row.sessionId] === true && !row.archived)
+            if (targets.length === 0) return
+            setBatchBusy(true)
+            setActionError(null)
+            let failed = false
+            try {
+              const uiWorkspace = ctx.get('uiWorkspace')
+              if (uiWorkspace?.archiveSession === undefined) throw new Error('workspace service unavailable')
+              for (const row of targets) {
+                try {
+                  await uiWorkspace.archiveSession(row.sessionId)
+                } catch {
+                  failed = true
+                }
+              }
+              if (failed) setActionError('batchArchiveError')
+            } catch {
+              setActionError('batchArchiveError')
+            } finally {
+              setBatchBusy(false)
+            }
+          }
+
+          const batchDelete = async () => {
+            if (batchBusy) return
+            const targets = allRows.filter(row => selectedIds[row.sessionId] === true)
+            if (targets.length === 0) return
+            if (targets.some(row => !row.archived)) {
+              setActionError('batchDeleteArchivedOnly')
+              return
+            }
+            setBatchBusy(true)
+            setActionError(null)
+            try {
+              const response = await fetch(ROUTE_PATH, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'content-type': 'application/json', accept: 'application/json' },
+                body: JSON.stringify({ action: 'delete', sessionIds: targets.map(row => row.sessionId) }),
+              })
+              if (!response.ok) throw new Error(`task board delete failed: ${response.status}`)
+              const data = await response.json()
+              setTasks(normalizeTasks(data))
+              setPins(normalizePins(data))
+              setHidden(normalizeHidden(data))
+              setSelectedIds({})
+              setBatchMode(false)
+            } catch {
+              setActionError('batchDeleteError')
+            } finally {
+              setBatchBusy(false)
+            }
+          }
+
           if (sessions?.phase !== 'ready' || statusPhase === 'loading') {
             return h(React.Fragment, null,
               h('style', null, STYLE),
@@ -2223,14 +2371,15 @@ window.__ModuleLoader__.load({
           }
 
           const workspaceTitles = [...new Set((workspaces?.items ?? []).map(item => item.title))]
+          const selectedRows = allRows.filter(row => selectedIds[row.sessionId] === true)
           const notice = loadError || actionError !== null
 
           const renderCard = (row) => h('div', {
             key: row.sessionId,
-            className: `dsh-tb-card${draggingId === row.sessionId ? ' is-dragging' : ''}`,
-            draggable: savingId === null,
+            className: `dsh-tb-card${draggingId === row.sessionId ? ' is-dragging' : ''}${batchMode ? ' is-batch' : ''}${batchMode && selectedIds[row.sessionId] === true ? ' is-selected' : ''}`,
+            draggable: savingId === null && !batchMode,
             onDragStart: (event) => {
-              if (savingId !== null) { event.preventDefault(); return }
+              if (savingId !== null || batchMode) { event.preventDefault(); return }
               event.dataTransfer.effectAllowed = 'move'
               event.dataTransfer.setData('application/x-dsh-task-session', row.sessionId)
               event.dataTransfer.setData('text/plain', row.sessionId)
@@ -2247,12 +2396,23 @@ window.__ModuleLoader__.load({
               setTaskMenu({ row, x: event.clientX, y: event.clientY })
             },
           },
+          batchMode ? h('input', {
+            type: 'checkbox',
+            className: 'dsh-tb-card-checkbox',
+            checked: selectedIds[row.sessionId] === true,
+            'aria-label': `${t('selectSession')}：${row.title}`,
+            onChange: () => { toggleSelected(row.sessionId) },
+            onClick: (event) => { event.stopPropagation() },
+          }) : null,
           h('button', {
             type: 'button',
             className: 'dsh-tb-card-main',
-            disabled: row.archived,
+            disabled: !batchMode && row.archived,
             title: row.workspacePath ? `${row.title} · ${row.workspacePath}` : row.title,
-            onClick: () => { if (!row.archived) openSession(row.sessionId) },
+            onClick: () => {
+              if (batchMode) toggleSelected(row.sessionId)
+              else if (!row.archived) openSession(row.sessionId)
+            },
           },
           row.pinned ? h('span', { className: 'dsh-tb-pin', title: t('pinned') }, h(MenuItemIcon, { kind: 'pin', size: 12 })) : null,
           h('span', { className: 'dsh-tb-title' }, row.title)),
@@ -2719,10 +2879,9 @@ window.__ModuleLoader__.load({
               className: 'dsh-tb-modal dsh-tb-interaction dsh-tb-continue',
               role: 'dialog',
               'aria-modal': 'true',
-              'aria-label': t('continueTitle'),
+              'aria-label': continueDialog.row.title,
             },
-            h('h2', null, t('continueTitle')),
-            h('div', { className: 'dsh-tb-modal-session', title: continueDialog.row.title }, continueDialog.row.title),
+            h('h2', null, continueDialog.row.title),
             h('div', { className: 'dsh-tb-interaction-body' },
               ...bodySections,
               h('textarea', {
@@ -2974,6 +3133,23 @@ window.__ModuleLoader__.load({
                       h('p', null, t('subtitle')))),
                   h('div', { className: 'dsh-tb-tools' },
                     h('button', {
+                      type: 'button',
+                      className: `dsh-tb-batch-toggle${batchMode ? ' is-active' : ''}`,
+                      'aria-pressed': batchMode,
+                      title: batchMode ? t('batchDone') : t('batchAction'),
+                      onClick: () => {
+                        setTaskMenu(null)
+                        setHovered(null)
+                        if (batchMode) {
+                          setSelectedIds({})
+                          setBatchMode(false)
+                        } else {
+                          setBatchMode(true)
+                        }
+                      },
+                    }, h(MenuItemIcon, { kind: 'batch', size: 14 }),
+                    h('span', null, batchMode ? t('batchDone') : t('batchAction'))),
+                    h('button', {
                       type: 'button', className: 'dsh-tb-new-button',
                       title: t('quickCreate'), onClick: openQuickCreate,
                     }, h(MenuItemIcon, { kind: 'plus', size: 14 }), h('span', null, t('quickCreate'))),
@@ -3008,6 +3184,20 @@ window.__ModuleLoader__.load({
                     type: 'button', className: 'dsh-tb-link-button',
                     onClick: () => { if (loadError) setLoadError(false); if (actionError !== null) setActionError(null) },
                   }, t('dismiss'))) : null,
+                batchMode ? h('div', { className: 'dsh-tb-batch-bar' },
+                  h('span', { className: 'dsh-tb-batch-count' }, t('batchSelected', { count: selectedRows.length })),
+                  h('span', { className: 'dsh-tb-batch-spacer' }),
+                  h('button', {
+                    type: 'button', className: 'dsh-tb-batch-action',
+                    disabled: batchBusy || selectedRows.length === 0 || selectedRows.every(row => row.archived),
+                    onClick: () => { void batchArchive() },
+                  }, t('batchArchive')),
+                  h('button', {
+                    type: 'button', className: 'dsh-tb-batch-action is-danger',
+                    disabled: batchBusy || selectedRows.length === 0 || selectedRows.some(row => !row.archived),
+                    title: selectedRows.some(row => !row.archived) ? t('batchDeleteArchivedOnly') : t('batchDelete'),
+                    onClick: () => { void batchDelete() },
+                  }, t('batchDelete'))) : null,
                 h('div', { className: 'dsh-tb-board' },
                   STATUSES.map(renderColumn)))),
             previewTooltip,
