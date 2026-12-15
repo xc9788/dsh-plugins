@@ -176,6 +176,12 @@ window.__ModuleLoader__.load({
           order: 3,
           locale: NS,
         }, GitWorktreeStatus))
+        ctx.slots.inject('conversation.hero.options', () => ctx.slots.register({
+          name: 'conversation.hero.options',
+          id: 'git-worktree-status',
+          order: 1,
+          locale: NS,
+        }, GitWorktreeStatus))
       },
     }
   },

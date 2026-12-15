@@ -784,6 +784,12 @@ window.__ModuleLoader__.load({
           order: 2,
           locale: NS,
         }, WorkspaceDirectoriesControl))
+        ctx.slots.inject('conversation.hero.options', () => ctx.slots.register({
+          name: 'conversation.hero.options',
+          id: 'multi-directory-workspace',
+          order: 0,
+          locale: NS,
+        }, WorkspaceDirectoriesControl))
         ctx.slots.inject('sidebar.workspaces.session.menu.item', () => ctx.slots.register({
           name: 'sidebar.workspaces.session.menu.item',
           id: 'multi-directory-workspace',
