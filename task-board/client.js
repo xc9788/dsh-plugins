@@ -68,6 +68,7 @@ window.__ModuleLoader__.load({
       'imagePreviewDialog': '图片预览',
       'imagePreviewClose': '关闭图片预览',
       'continueError': '追加输入失败，请重试',
+      'continueSubmitError': '提交会话失败，请重试',
       'continueHint': '支持直接粘贴或拖入图片、文件',
       'continueRunningHint': '会话处理中，提交会话将插话发送',
       'fileFallback': '文件',
@@ -164,6 +165,7 @@ window.__ModuleLoader__.load({
       'imagePreviewDialog': 'Image preview',
       'imagePreviewClose': 'Close image preview',
       'continueError': 'Could not append the input. Try again.',
+      'continueSubmitError': 'Could not submit the message. Try again.',
       'continueHint': 'Paste or drop images and files here',
       'continueRunningHint': 'The session is running; Submit steers the current turn',
       'fileFallback': 'File',
@@ -628,6 +630,39 @@ window.__ModuleLoader__.load({
         }
         off = conversation.fileUploads.subscribe(check)
         check()
+      })
+    }
+
+    function submitShellAndWait(shell, mode) {
+      return new Promise((resolve) => {
+        let settled = false
+        let started = false
+        let off = null
+        const initialPhase = shell.state.getSnapshot().phase
+        const finish = (ok) => {
+          if (settled) return
+          settled = true
+          if (off !== null) off()
+          resolve({ ok })
+        }
+        const check = () => {
+          if (settled) return
+          const snapshot = shell.state.getSnapshot()
+          if (!started) {
+            if (snapshot.phase !== 'plain' && snapshot.phase !== 'claimed') started = true
+            else return
+          }
+          if (snapshot.phase === 'plain' || snapshot.phase === 'claimed') {
+            finish(snapshot.draft === '' && (snapshot.attachmentIds?.length ?? 0) === 0)
+          }
+        }
+        off = shell.state.subscribe(check)
+        shell.submit(mode, 'click')
+        check()
+        if (!settled && !started) {
+          const after = shell.state.getSnapshot()
+          if (after.phase === initialPhase) finish(false)
+        }
       })
     }
 
@@ -1419,7 +1454,7 @@ window.__ModuleLoader__.load({
                 throw new Error('session input service unavailable')
               }
               const sessionId = continueDialog.row.sessionId
-              await sessionsService.using(
+              const submitted = await sessionsService.using(
                 sessionId,
                 { source: 'workspaceOperation' },
                 async (reference) => {
@@ -1466,8 +1501,7 @@ window.__ModuleLoader__.load({
                   const current = reference.binding.session.getSnapshot()
                   const steeringAvailable = current.subagent === null || current.subagent.address.mode === 'continuable'
                   const mode = queueOnly === true ? 'queue' : (current.running === true && steeringAvailable ? 'steer' : 'queue')
-                  shell.submit(mode, 'click')
-                  openSession(sessionId)
+                  return await submitShellAndWait(shell, mode)
                 },
               )
               releaseContinuePreviews()
@@ -1476,6 +1510,14 @@ window.__ModuleLoader__.load({
               setContinueText('')
               setContinueFiles([])
               setContinueError(null)
+              if (submitted.ok === true) {
+                writeDraftTextToStorage(sessionId, '')
+                setActionError(null)
+              } else {
+                if (text !== original) writeDraftTextToStorage(sessionId, text)
+                setActionError(t('continueSubmitError'))
+              }
+              if (sessions?.phase === 'ready') setDrafts(readDraftFlags(sessions.ids))
             } catch {
               setContinueError(t('continueError'))
             } finally {
