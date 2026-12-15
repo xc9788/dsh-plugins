@@ -141,6 +141,12 @@ window.__ModuleLoader__.load({
       'quickCreate.workspaceError': '创建工作区失败，请重试',
       'quickCreate.error': '创建会话失败，请重试',
       'quickCreate.worktreeUnavailable': '当前环境不支持工作树模式',
+      'trigger.command': '指令',
+      'trigger.skill': '技能',
+      'trigger.reference': '引用',
+      'trigger.plugin': '插件',
+      'trigger.loading': '正在加载…',
+      'trigger.menuLabel': '快捷输入建议',
       'batchAction': '批量操作',
       'batchDone': '完成批量',
       'batchSelected': '已选择 {count} 个会话',
@@ -284,6 +290,12 @@ window.__ModuleLoader__.load({
       'quickCreate.workspaceError': 'Could not create the workspace. Try again.',
       'quickCreate.error': 'Could not create the session. Try again.',
       'quickCreate.worktreeUnavailable': 'Worktree mode is not available in this environment',
+      'trigger.command': 'Commands',
+      'trigger.skill': 'Skills',
+      'trigger.reference': 'References',
+      'trigger.plugin': 'Plugins',
+      'trigger.loading': 'Loading…',
+      'trigger.menuLabel': 'Quick input suggestions',
       'batchAction': 'Batch actions',
       'batchDone': 'Done',
       'batchSelected': '{count} selected',
@@ -645,6 +657,23 @@ window.__ModuleLoader__.load({
       .dsh-tb-modal .dsh-tb-quick-check { min-height: 16px; }
       .dsh-tb-modal.dsh-tb-quick { width: min(640px, 100%); }
       .dsh-tb-modal.dsh-tb-quick .dsh-tb-interaction-body { flex: 0 1 auto; }
+      .dsh-tb-trigger-menu { display: flex; flex-direction: column; gap: 2px; max-height: 256px; overflow-y: auto;
+        padding: 6px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-specific-menu); box-shadow: var(--dsw-elevation-prominent); }
+      .dsh-tb-trigger-group-title, .dsh-tb-trigger-section-title { padding: 4px 8px 2px; font-size: 11px; line-height: 16px;
+        color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-trigger-loading { padding: 6px 8px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-trigger-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; box-sizing: border-box;
+        padding: 6px 8px; border: none; border-radius: var(--dsw-radius-md); background: transparent;
+        color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; }
+      .dsh-tb-trigger-item:hover, .dsh-tb-trigger-item.is-active { background: var(--dsw-alias-interactive-bg-hover); }
+      .dsh-tb-trigger-item:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+      .dsh-tb-trigger-item-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px;
+        color: var(--dsw-alias-menu-icon); }
+      .dsh-tb-trigger-item-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-trigger-item-alias { flex: none; margin-left: -4px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-trigger-item-description { flex: 0 1 55%; min-width: 0; margin-left: auto; overflow: hidden;
+        text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary); }
       @media (max-width: 1180px) { .dsh-tb-board { grid-template-columns: repeat(4, minmax(260px, 1fr)); } }
       @media (max-width: 767px) { .dsh-tb-content { padding-inline: 20px; }
         .dsh-tb-search-wrap { width: 100%; min-width: 0; } .dsh-tb-tools { width: 100%; }
@@ -1251,8 +1280,13 @@ window.__ModuleLoader__.load({
           const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '', process: [], lastUser: null })
           const [continueRefreshToken, setContinueRefreshToken] = React.useState(0)
           const [outputCopied, setOutputCopied] = React.useState(false)
+          const [triggerMenu, setTriggerMenu] = React.useState(null)
           const continuePreviews = React.useRef(new Set())
           const textareaRef = React.useRef(null)
+          const continueTextRef = React.useRef('')
+          const continueTriggerLease = React.useRef(null)
+          const continueTriggerController = React.useRef(null)
+          const continueTrackRev = React.useRef(0)
           const outputBoxRef = React.useRef(null)
           const processBoxRef = React.useRef(null)
           const copyTimer = React.useRef(null)
@@ -1260,6 +1294,8 @@ window.__ModuleLoader__.load({
           const menuRef = React.useRef(null)
           const savingRef = React.useRef(null)
           const continueSessionId = continueDialog === null ? null : continueDialog.row.sessionId
+
+          React.useEffect(() => { continueTextRef.current = continueText }, [continueText])
 
           React.useEffect(() => {
             if (sessionStatuses === undefined) return
@@ -1731,12 +1767,91 @@ window.__ModuleLoader__.load({
             continuePreviews.current.clear()
           }
 
+          const releaseContinueTrigger = (clearState = true) => {
+            const lease = continueTriggerLease.current
+            continueTriggerLease.current = null
+            continueTriggerController.current = null
+            if (clearState) setTriggerMenu(null)
+            if (lease === null || lease === undefined) return
+            if (typeof lease.unsubscribe === 'function') {
+              try { lease.unsubscribe() } catch { /* ignore */ }
+            }
+            if (lease.reference !== null && lease.reference !== undefined) {
+              try { lease.reference.release() } catch { /* ignore */ }
+            }
+          }
+
+          const trackContinueTriggers = (text, caret) => {
+            const controller = continueTriggerController.current
+            if (controller === null || controller === undefined) return
+            continueTrackRev.current += 1
+            controller.track(text, typeof caret === 'number' ? caret : text.length, { tier: 'plain' }, continueTrackRev.current)
+          }
+
+          const dismissContinueTriggers = () => {
+            const controller = continueTriggerController.current
+            if (controller !== null && controller !== undefined) controller.dismiss()
+            setTriggerMenu(null)
+          }
+
+          const writeContinueText = (next) => {
+            continueTextRef.current = next
+            setContinueText(next)
+          }
+
+          const insertForTriggerCandidate = (menu, source, item) => {
+            if (source === 'reference' && typeof item.value === 'string') {
+              try {
+                const parsed = JSON.parse(item.value)
+                if (parsed?.kind === 'file' && typeof parsed.mention === 'string') {
+                  return parsed.fileKind === 'directory' ? parsed.mention : `${parsed.mention} `
+                }
+                if (parsed?.kind === 'session' && typeof parsed.mention === 'string') return `${parsed.mention} `
+              } catch { /* not a reference payload */ }
+            }
+            if (source === 'plugin' && typeof item.value === 'string' && item.value !== '') return `${item.value} `
+            if (source === 'skill' || source === 'command') return `/${item.name} `
+            if (typeof item.value === 'string' && item.value !== '') return `${item.value} `
+            const trigger = menu?.hit?.trigger === '@' ? '@' : '/'
+            return `${trigger}${item.name} `
+          }
+
+          const pickContinueTrigger = (sourceName, index) => {
+            const controller = continueTriggerController.current
+            if (controller === null || controller === undefined || continueBusy) return
+            const menu = controller.menu.getSnapshot()
+            if (!menu.open || menu.hit === null) return
+            const source = sourceName ?? menu.highlight?.source
+            const itemIndex = index ?? menu.highlight?.index
+            if (source === undefined || itemIndex === undefined) return
+            const group = menu.groups.find(entry => entry.source === source)
+            const item = group !== undefined && group.status === 'ready' ? group.items[itemIndex] : undefined
+            if (item === undefined) return
+            const insertion = insertForTriggerCandidate(menu, source, item)
+            const current = continueTextRef.current
+            const start = menu.hit.span.start
+            const end = menu.hit.span.end
+            const next = `${current.slice(0, start)}${insertion}${current.slice(end)}`
+            writeContinueText(next)
+            controller.dismiss()
+            const caret = start + insertion.length
+            requestAnimationFrame(() => {
+              const textarea = textareaRef.current
+              if (textarea === null) return
+              textarea.focus()
+              try { textarea.setSelectionRange(caret, caret) } catch { /* ignore */ }
+              trackContinueTriggers(next, caret)
+            })
+          }
+
           const openContinue = (row, focusInput = true) => {
             setHovered(null)
             setTaskMenu(null)
             setImagePreview(null)
             releaseContinuePreviews()
+            releaseContinueTrigger()
             const original = readDraftText(row.sessionId)
+            continueTextRef.current = original
             setContinueDialog({ row, original, existingAttachments: [], removedIds: [], clearAll: false, focusInput })
             setContinueText(original)
             setContinueFiles([])
@@ -1747,6 +1862,31 @@ window.__ModuleLoader__.load({
             const sessionsService = ctx.get('sessions')
             const conversation = ctx.get('conversation')
             if (sessionsService === undefined || conversation?.input?.for === undefined) return
+            const lease = { sessionId: row.sessionId, reference: null, unsubscribe: null }
+            continueTriggerLease.current = lease
+            try {
+              const reference = sessionsService.retain(row.sessionId, { source: 'workspaceOperation', connection: false })
+              lease.reference = reference
+              reference.ready.then(() => {
+                if (continueTriggerLease.current !== lease) return
+                const actx = sessionsService.scope(row.sessionId)
+                const triggers = ctx.get('inputTriggers')
+                if (actx === undefined || triggers?.sessionOf === undefined) return
+                const controller = triggers.sessionOf(actx)
+                continueTriggerController.current = controller
+                lease.unsubscribe = controller.menu.subscribe(() => {
+                  if (continueTriggerLease.current !== lease) return
+                  setTriggerMenu(controller.menu.getSnapshot())
+                })
+                setTriggerMenu(controller.menu.getSnapshot())
+                const current = continueTextRef.current
+                trackContinueTriggers(current, current.length)
+              }).catch(() => {
+                // Trigger suggestions stay unavailable when the Session cannot be opened here.
+              })
+            } catch {
+              // Trigger suggestions stay unavailable when the Session cannot be retained here.
+            }
             void sessionsService.using(
               row.sessionId,
               { source: 'workspaceOperation', connection: false },
@@ -1764,7 +1904,11 @@ window.__ModuleLoader__.load({
               setContinueDialog(previous => previous === null || previous.row.sessionId !== row.sessionId
                 ? previous
                 : { ...previous, original: loaded.draft, existingAttachments: loaded.existingAttachments })
-              setContinueText(current => current === original ? loaded.draft : current)
+              setContinueText(current => {
+                const next = current === original ? loaded.draft : current
+                continueTextRef.current = next
+                return next
+              })
             }).catch(() => {
               // Local text remains usable when the session draft cannot be inspected.
             })
@@ -1773,7 +1917,9 @@ window.__ModuleLoader__.load({
           const resetContinueDialog = () => {
             setImagePreview(null)
             releaseContinuePreviews()
+            releaseContinueTrigger()
             setContinueDialog(null)
+            continueTextRef.current = ''
             setContinueText('')
             setContinueFiles([])
             setContinueError(null)
@@ -1865,7 +2011,7 @@ window.__ModuleLoader__.load({
             })
           }
 
-          React.useEffect(() => () => { releaseContinuePreviews(); releaseQuickPreviews() }, [])
+          React.useEffect(() => () => { releaseContinuePreviews(); releaseQuickPreviews(); releaseContinueTrigger(false) }, [])
 
           const closeImagePreview = React.useCallback(() => { setImagePreview(null) }, [])
 
@@ -2027,7 +2173,8 @@ window.__ModuleLoader__.load({
                   removedIds: [],
                   clearAll: false,
                 })
-                setContinueText('')
+                writeContinueText('')
+                dismissContinueTriggers()
                 setContinueFiles([])
                 setContinueError(null)
                 setOutputCopied(false)
@@ -2047,7 +2194,8 @@ window.__ModuleLoader__.load({
                   removedIds: [],
                   clearAll: false,
                 })
-                setContinueText(submitted.draft)
+                writeContinueText(submitted.draft)
+                dismissContinueTriggers()
                 setContinueFiles([])
                 setContinueError(t('continueSubmitError'))
                 if (submitted.draft !== original) writeDraftTextToStorage(sessionId, submitted.draft)
@@ -2088,7 +2236,8 @@ window.__ModuleLoader__.load({
                 },
               )
               releaseContinuePreviews()
-              setContinueText('')
+              writeContinueText('')
+              dismissContinueTriggers()
               setContinueFiles([])
               setImagePreview(null)
               setOutputCopied(false)
@@ -2923,6 +3072,69 @@ window.__ModuleLoader__.load({
               : hasLastUser
                 ? [lastSentSection, progressSection, outputSection]
                 : [outputSection, progressSection]
+            let triggerMenuView = null
+            if (triggerMenu !== null && triggerMenu.open === true) {
+              const triggerTitleOf = (source) => {
+                if (source === 'command') return t('trigger.command')
+                if (source === 'skill') return t('trigger.skill')
+                if (source === 'reference') return t('trigger.reference')
+                if (source === 'plugin') return t('trigger.plugin')
+                return source
+              }
+              const menuRows = []
+              for (const group of triggerMenu.groups) {
+                if (group.status === 'ready' && group.items.length === 0) continue
+                const hasSections = group.items.some(item => item.section !== undefined)
+                if (group.showGroupTitle !== false && !hasSections) {
+                  menuRows.push(h('div', { key: `group-${group.source}`, className: 'dsh-tb-trigger-group-title' }, triggerTitleOf(group.source)))
+                }
+                if (group.status === 'pending' && group.items.length === 0) {
+                  menuRows.push(h('div', { key: `loading-${group.source}`, className: 'dsh-tb-trigger-loading' }, t('trigger.loading')))
+                  continue
+                }
+                let previousSection
+                group.items.forEach((item, index) => {
+                  if (item.section !== undefined && item.section !== previousSection) {
+                    previousSection = item.section
+                    menuRows.push(h('div', { key: `section-${group.source}-${String(index)}`, className: 'dsh-tb-trigger-section-title' }, item.section))
+                  }
+                  const active = triggerMenu.highlight !== null
+                    && triggerMenu.highlight.source === group.source && triggerMenu.highlight.index === index
+                  const iconKind = group.source === 'reference'
+                    ? (item.icon === 'folder' ? 'folder' : 'file')
+                    : group.source === 'plugin' ? 'copy' : 'input'
+                  menuRows.push(h('button', {
+                    key: `${group.source}-${String(index)}`,
+                    type: 'button',
+                    role: 'option',
+                    'aria-selected': active,
+                    className: `dsh-tb-trigger-item${active ? ' is-active' : ''}`,
+                    onMouseDown: (event) => {
+                      event.preventDefault()
+                      if (!continueBusy) pickContinueTrigger(group.source, index)
+                    },
+                    onMouseMove: active ? undefined : () => {
+                      const controller = continueTriggerController.current
+                      if (controller !== null && controller !== undefined) controller.hover(group.source, index)
+                    },
+                  },
+                  h('span', { className: 'dsh-tb-trigger-item-icon', 'aria-hidden': true },
+                    h(MenuItemIcon, { kind: iconKind, size: 14 })),
+                  h('span', { className: 'dsh-tb-trigger-item-name' }, item.label ?? item.name),
+                  item.label !== undefined && item.label.toLowerCase() !== item.name.toLowerCase()
+                    ? h('span', { className: 'dsh-tb-trigger-item-alias' }, item.name)
+                    : null,
+                  item.description !== undefined
+                    ? h('span', { className: 'dsh-tb-trigger-item-description' }, item.description)
+                    : null))
+                })
+              }
+              if (menuRows.length > 0) {
+                triggerMenuView = h('div', {
+                  className: 'dsh-tb-trigger-menu', role: 'listbox', 'aria-label': t('trigger.menuLabel'),
+                }, menuRows)
+              }
+            }
             continueDialogView = h(Portal, null, h('div', {
               className: 'dsh-tb-modal-mask',
               onMouseDown: (event) => {
@@ -2951,8 +3163,49 @@ window.__ModuleLoader__.load({
                 disabled: continueBusy,
                 placeholder: t('continuePlaceholder'),
                 'aria-label': t('continuePlaceholder'),
-                onChange: (event) => { setContinueText(event.target.value) },
+                onChange: (event) => {
+                  const value = event.target.value
+                  writeContinueText(value)
+                  trackContinueTriggers(value, event.target.selectionStart)
+                },
+                onSelect: (event) => {
+                  trackContinueTriggers(event.currentTarget.value, event.currentTarget.selectionStart)
+                },
+                onFocus: (event) => {
+                  trackContinueTriggers(event.currentTarget.value, event.currentTarget.selectionStart)
+                },
                 onKeyDown: (event) => {
+                  const controller = continueTriggerController.current
+                  const menu = controller?.menu?.getSnapshot()
+                  if (menu?.open === true && event.nativeEvent?.isComposing !== true) {
+                    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                      event.preventDefault()
+                      controller.arbitrate(event.key === 'ArrowDown' ? 'down' : 'up', false)
+                      return
+                    }
+                    if (event.key === 'Escape') {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      controller.dismiss()
+                      return
+                    }
+                    if (event.key === 'Tab' && !event.shiftKey && menu.highlight !== null) {
+                      event.preventDefault()
+                      pickContinueTrigger()
+                      return
+                    }
+                    if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                      if (menu.highlight !== null) {
+                        event.preventDefault()
+                        pickContinueTrigger()
+                        return
+                      }
+                      if (menu.groups.some(group => group.status === 'pending')) {
+                        event.preventDefault()
+                        return
+                      }
+                    }
+                  }
                   if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
                   if (event.nativeEvent?.isComposing === true) return
                   event.preventDefault()
@@ -2965,6 +3218,7 @@ window.__ModuleLoader__.load({
                   if (!continueBusy && event.dataTransfer?.files?.length > 0) addContinueFiles(event.dataTransfer.files)
                 },
               }),
+              triggerMenuView,
               (continueDialog.existingAttachments.length > 0 || continueFiles.length > 0) ? h('div', { className: 'dsh-tb-file-list' },
                 continueDialog.existingAttachments.map(attachment => h('div', {
                   key: `existing-${attachment.id}`,
