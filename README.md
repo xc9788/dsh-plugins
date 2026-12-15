@@ -1,0 +1,13 @@
+# DSH 插件集
+
+本仓库用于存放 DeepSeek Harness 本地插件，每个子目录是一个独立的插件包，可直接作为本地 bundle 安装。
+
+## 插件列表
+
+| 目录 | 说明 |
+| --- | --- |
+| [`git-worktree-status`](git-worktree-status/README.md) | 在输入框下方显示当前 Git 分支、工作区路径以及是否处于链接工作树模式。 |
+
+## 安装行为
+
+在 DSH 的 **Plugins** 页面选择 **Add plugin** 并指定对应插件目录，或通过 `plugin_manager` 的 `install_bundle` 传入目录的绝对路径。每个插件的安装与卸载互相独立。
