@@ -56,13 +56,14 @@ window.__ModuleLoader__.load({
       'questionRequired': '请为每个问题选择选项或填写自定义回答',
       'questionError': '提交回答失败，请重试',
       'continueInput': '继续输入',
-      'continueTitle': '继续输入',
-      'continueExisting': '当前已有输入',
-      'continueAddition': '追加内容',
-      'continuePlaceholder': '输入要追加的内容',
+      'continueTitle': '继续会话',
+      'continuePlaceholder': '输入会话内容',
       'continueSubmit': '追加并打开',
-      'continueEmpty': '请输入要追加的内容',
+      'continueEmpty': '请输入会话内容',
       'continueError': '追加输入失败，请重试',
+      'continueHint': '支持直接粘贴或拖入图片、文件',
+      'fileFallback': '文件',
+      'removeFile': '移除文件',
       'pending.approval': '需要授权',
       'pending.question': '等待回答',
       'pending.planReview': '等待确认计划',
@@ -143,13 +144,14 @@ window.__ModuleLoader__.load({
       'questionRequired': 'Choose an option or enter a custom answer for every question',
       'questionError': 'Could not submit the answer. Try again.',
       'continueInput': 'Continue input',
-      'continueTitle': 'Continue input',
-      'continueExisting': 'Current draft',
-      'continueAddition': 'Add to draft',
-      'continuePlaceholder': 'Text to append',
+      'continueTitle': 'Continue conversation',
+      'continuePlaceholder': 'Session content',
       'continueSubmit': 'Append and open',
-      'continueEmpty': 'Enter text to append',
+      'continueEmpty': 'Enter session content',
       'continueError': 'Could not append the input. Try again.',
+      'continueHint': 'Paste or drop images and files here',
+      'fileFallback': 'File',
+      'removeFile': 'Remove file',
       'pending.approval': 'Approval needed',
       'pending.question': 'Answer needed',
       'pending.planReview': 'Plan review',
@@ -342,6 +344,16 @@ window.__ModuleLoader__.load({
         background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px;
         line-height: 20px; outline: none; }
       .dsh-tb-textarea:focus { border-color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-file-list { display: flex; flex-wrap: wrap; gap: 6px; }
+      .dsh-tb-file-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 6px;
+        border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-interactive-bg-hover);
+        color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
+      .dsh-tb-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-file-remove { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px;
+        margin: 0; padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent;
+        color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 13px; line-height: 16px; cursor: pointer; }
+      .dsh-tb-file-remove:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
+      .dsh-tb-modal-hint { font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 16px;
         color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-workspace { display: inline-flex; align-items: center; gap: 4px; flex: 1; min-width: 0; white-space: nowrap; }
@@ -462,6 +474,11 @@ window.__ModuleLoader__.load({
           h('path', { d: 'M4 17h6' }),
           h('path', { d: 'M17 14v7' }),
           h('path', { d: 'M13.5 17.5h7' }))
+      }
+      if (kind === 'file') {
+        return h('svg', common,
+          h('path', { d: 'M6 3h8l4 4v14H6z' }),
+          h('path', { d: 'M14 3v4h4' }))
       }
       return h('svg', common,
         h('rect', { x: 9, y: 9, width: 10, height: 10, rx: 1.5 }),
@@ -601,6 +618,7 @@ window.__ModuleLoader__.load({
           const [interactionError, setInteractionError] = React.useState(null)
           const [continueDialog, setContinueDialog] = React.useState(null)
           const [continueText, setContinueText] = React.useState('')
+          const [continueFiles, setContinueFiles] = React.useState([])
           const [continueBusy, setContinueBusy] = React.useState(false)
           const [continueError, setContinueError] = React.useState(null)
           const previewRequests = React.useRef(new Set())
@@ -987,8 +1005,10 @@ window.__ModuleLoader__.load({
           const openContinue = (row) => {
             setHovered(null)
             setTaskMenu(null)
-            setContinueDialog({ row, existing: readDraftText(row.sessionId) })
-            setContinueText('')
+            const original = readDraftText(row.sessionId)
+            setContinueDialog({ row, original })
+            setContinueText(original)
+            setContinueFiles([])
             setContinueError(null)
             setContinueBusy(false)
           }
@@ -997,13 +1017,23 @@ window.__ModuleLoader__.load({
             if (continueBusy) return
             setContinueDialog(null)
             setContinueText('')
+            setContinueFiles([])
             setContinueError(null)
+          }
+
+          const addContinueFiles = (files) => {
+            const list = Array.from(files ?? []).filter(file => file instanceof File)
+            if (list.length === 0) return false
+            setContinueFiles(previous => [...previous, ...list])
+            setContinueError(null)
+            return true
           }
 
           const submitContinue = async () => {
             if (continueDialog === null || continueBusy) return
-            const addition = continueText.trim()
-            if (addition.length === 0) {
+            const text = continueText
+            const files = continueFiles
+            if (text.trim().length === 0 && files.length === 0) {
               setContinueError(t('continueEmpty'))
               return
             }
@@ -1015,18 +1045,36 @@ window.__ModuleLoader__.load({
               if (sessionsService === undefined || conversation?.input?.requestDraftInitialization === undefined) {
                 throw new Error('session input service unavailable')
               }
+              const original = continueDialog.original
+              const sessionId = continueDialog.row.sessionId
               const outcome = await sessionsService.using(
-                continueDialog.row.sessionId,
+                sessionId,
                 { source: 'workspaceOperation' },
-                reference => conversation.input.requestDraftInitialization(reference.binding, {
-                  prompt: addition,
-                  whenDraftExists: 'append',
-                }),
+                (reference) => {
+                  let result = 'preserved'
+                  if (text !== original) {
+                    result = conversation.input.requestDraftInitialization(reference.binding, {
+                      prompt: text,
+                      whenDraftExists: 'replace',
+                    })
+                  }
+                  if (result === 'blocked') throw new Error('draft input is blocked')
+                  if (files.length > 0) {
+                    const shell = conversation.input.for(reference.binding.ctx)
+                    const uploadImages = reference.binding.session.getSnapshot().subagent === null
+                    const drafts = conversation.createDrafts(sessionId, files, uploadImages)
+                    if (!shell.addAttachments(drafts.map(draft => draft.id))) {
+                      conversation.releaseDraftAttachments(drafts)
+                      throw new Error('draft attachments are blocked')
+                    }
+                  }
+                  return result
+                },
               )
               if (outcome === 'blocked') throw new Error('draft input is blocked')
-              const sessionId = continueDialog.row.sessionId
               setContinueDialog(null)
               setContinueText('')
+              setContinueFiles([])
               setContinueError(null)
               openSession(sessionId)
             } catch {
@@ -1393,6 +1441,22 @@ window.__ModuleLoader__.load({
 
           let continueDialogView = null
           if (continueDialog !== null) {
+            const pasteFiles = (event) => {
+              const clipboard = event.clipboardData
+              if (clipboard === null || clipboard === undefined) return
+              let files = Array.from(clipboard.files ?? [])
+              if (files.length === 0) {
+                files = []
+                for (const item of Array.from(clipboard.items ?? [])) {
+                  if (item.kind !== 'file') continue
+                  const file = item.getAsFile()
+                  if (file !== null) files.push(file)
+                }
+              }
+              if (files.length === 0) return
+              event.preventDefault()
+              if (!continueBusy) addContinueFiles(files)
+            }
             continueDialogView = h(Portal, null, h('div', {
               className: 'dsh-tb-modal-mask',
               onMouseDown: (event) => {
@@ -1412,20 +1476,38 @@ window.__ModuleLoader__.load({
             },
             h('h2', null, t('continueTitle')),
             h('div', { className: 'dsh-tb-interaction-body' },
-              continueDialog.existing !== '' ? h('div', { className: 'dsh-tb-question' },
-                h('div', { className: 'dsh-tb-field-label' }, t('continueExisting')),
-                h('div', { className: 'dsh-tb-detail' }, continueDialog.existing)) : null,
-              h('div', { className: 'dsh-tb-question' },
-                h('div', { className: 'dsh-tb-field-label' }, t('continueAddition')),
-                h('textarea', {
-                  className: 'dsh-tb-textarea',
-                  value: continueText,
-                  autoFocus: true,
-                  disabled: continueBusy,
-                  placeholder: t('continuePlaceholder'),
-                  'aria-label': t('continueAddition'),
-                  onChange: (event) => { setContinueText(event.target.value) },
-                }))),
+              h('textarea', {
+                className: 'dsh-tb-textarea',
+                value: continueText,
+                autoFocus: true,
+                disabled: continueBusy,
+                placeholder: t('continuePlaceholder'),
+                'aria-label': t('continuePlaceholder'),
+                onChange: (event) => { setContinueText(event.target.value) },
+                onPaste: pasteFiles,
+                onDragOver: (event) => { event.preventDefault() },
+                onDrop: (event) => {
+                  event.preventDefault()
+                  if (!continueBusy && event.dataTransfer?.files?.length > 0) addContinueFiles(event.dataTransfer.files)
+                },
+              }),
+              continueFiles.length > 0 ? h('div', { className: 'dsh-tb-file-list' },
+                continueFiles.map((file, index) => h('span', {
+                  key: `${file.name}-${String(index)}`,
+                  className: 'dsh-tb-file-chip',
+                  title: file.name || t('fileFallback'),
+                },
+                h(MenuItemIcon, { kind: 'file', size: 12 }),
+                h('span', { className: 'dsh-tb-file-name' }, file.name || t('fileFallback')),
+                h('button', {
+                  type: 'button', className: 'dsh-tb-file-remove', disabled: continueBusy,
+                  'aria-label': `${t('removeFile')} ${file.name || t('fileFallback')}`,
+                  onClick: (event) => {
+                    event.stopPropagation()
+                    setContinueFiles(previous => previous.filter((_, itemIndex) => itemIndex !== index))
+                  },
+                }, '×')))) : null,
+              h('div', { className: 'dsh-tb-modal-hint' }, t('continueHint'))),
             continueError !== null ? h('div', { className: 'dsh-tb-modal-error', role: 'alert' }, continueError) : null,
             h('div', { className: 'dsh-tb-modal-actions' },
               h('button', {
@@ -1434,7 +1516,7 @@ window.__ModuleLoader__.load({
               }, t('cancel')),
               h('button', {
                 type: 'button', className: 'dsh-tb-modal-button primary',
-                disabled: continueBusy || continueText.trim().length === 0,
+                disabled: continueBusy || (continueText.trim().length === 0 && continueFiles.length === 0),
                 onClick: () => { void submitContinue() },
               }, t('continueSubmit'))))))
           }
