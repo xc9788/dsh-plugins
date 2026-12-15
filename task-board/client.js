@@ -22,6 +22,11 @@ window.__ModuleLoader__.load({
       'saveError': '状态保存失败，请重试',
       'archiveError': '归档操作失败；如果会话仍在运行，请先停止或使用侧栏归档',
       'archiveAction': '归档',
+      'draftBadge': '输入中',
+      'pending.approval': '需要授权',
+      'pending.question': '等待回答',
+      'pending.planReview': '等待确认计划',
+      'pending.generic': '等待交互',
       'unarchiveAction': '取消归档',
       'changeStatus': '更改任务状态',
       'emptyColumn': '暂无会话',
@@ -53,6 +58,11 @@ window.__ModuleLoader__.load({
       'saveError': 'Could not save the status. Try again.',
       'archiveError': 'Could not archive the session; stop it first or use the sidebar archive action if it is still running',
       'archiveAction': 'Archive',
+      'draftBadge': 'Draft',
+      'pending.approval': 'Approval needed',
+      'pending.question': 'Answer needed',
+      'pending.planReview': 'Plan review',
+      'pending.generic': 'Input needed',
       'unarchiveAction': 'Unarchive',
       'changeStatus': 'Change task status',
       'emptyColumn': 'No sessions',
@@ -130,6 +140,12 @@ window.__ModuleLoader__.load({
         background: var(--dsw-alias-state-business-primary); }
       .dsh-tb-title { display: -webkit-box; min-width: 0; overflow: hidden; font-size: 13px; line-height: 20px; font-weight: 500;
         overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+      .dsh-tb-hints { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+      .dsh-tb-badge { display: inline-flex; align-items: center; flex: none; padding: 1px 6px; border-radius: var(--dsw-radius-sm);
+        background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-tertiary);
+        font-size: 11px; line-height: 16px; white-space: nowrap; }
+      .dsh-tb-badge.is-warning { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent);
+        color: var(--dsw-alias-state-warn-label); }
       .dsh-tb-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 16px;
         color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-workspace { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -169,6 +185,38 @@ window.__ModuleLoader__.load({
       return out
     }
 
+    function readDraftFlags(sessionIds) {
+      const flags = {}
+      if (typeof localStorage === 'undefined' || !Array.isArray(sessionIds)) return flags
+      for (const sessionId of sessionIds) {
+        try {
+          const raw = localStorage.getItem(`dsh.conversation.${sessionId}`)
+          if (raw === null) continue
+          const stored = JSON.parse(raw)
+          const draft = stored !== null && typeof stored === 'object' ? stored.draft : undefined
+          let active = false
+          if (typeof draft === 'string') {
+            active = draft.trim().length > 0
+          } else if (draft !== null && typeof draft === 'object') {
+            active = (typeof draft.text === 'string' && draft.text.trim().length > 0)
+              || (Array.isArray(draft.references) && draft.references.length > 0)
+              || (Array.isArray(draft.quotes) && draft.quotes.length > 0)
+          }
+          if (active) flags[sessionId] = true
+        } catch {
+          // Ignore an unreadable per-session draft record.
+        }
+      }
+      return flags
+    }
+
+    function pendingTextOf(kind, t) {
+      if (kind === 'approval') return t('pending.approval')
+      if (kind === 'question') return t('pending.question')
+      if (kind === 'plan-review') return t('pending.planReview')
+      return t('pending.generic')
+    }
+
     function relativeTime(value, t) {
       const elapsed = Math.max(0, Date.now() - value)
       const minutes = Math.floor(elapsed / 60_000)
@@ -202,10 +250,11 @@ window.__ModuleLoader__.load({
         }
 
         const TaskBoardPage = (props) => {
-          const { useSessions, useWorkspaces, useSessionStatus, t } = props
+          const { useSessions, useWorkspaces, useSessionStatus, usePanelInfo, t } = props
           const sessions = useSessions(state => state)
           const workspaces = useWorkspaces(state => state)
           const sessionStatuses = useSessionStatus(state => state)
+          const activePanelId = usePanelInfo(info => info.activePanelId)
           const [tasks, setTasks] = React.useState({})
           const [statusPhase, setStatusPhase] = React.useState('loading')
           const [loadError, setLoadError] = React.useState(false)
@@ -217,6 +266,7 @@ window.__ModuleLoader__.load({
           const [draggingId, setDraggingId] = React.useState(null)
           const [savingId, setSavingId] = React.useState(null)
           const [archivingId, setArchivingId] = React.useState(null)
+          const [drafts, setDrafts] = React.useState({})
           const savingRef = React.useRef(null)
 
           React.useEffect(() => {
@@ -240,6 +290,23 @@ window.__ModuleLoader__.load({
             })
             return () => { disposed = true }
           }, [reloadToken])
+
+          React.useEffect(() => {
+            if (sessions?.phase !== 'ready') {
+              setDrafts({})
+              return undefined
+            }
+            const refresh = () => { setDrafts(readDraftFlags(sessions.ids)) }
+            refresh()
+            window.addEventListener('focus', refresh)
+            window.addEventListener('storage', refresh)
+            document.addEventListener('visibilitychange', refresh)
+            return () => {
+              window.removeEventListener('focus', refresh)
+              window.removeEventListener('storage', refresh)
+              document.removeEventListener('visibilitychange', refresh)
+            }
+          }, [sessions, activePanelId])
 
           const workspaceBySession = React.useMemo(() => {
             const map = new Map()
@@ -266,10 +333,12 @@ window.__ModuleLoader__.load({
               const archived = archivedSet.has(sessionId)
               const live = sessionStatuses?.get(sessionId)
               const running = summary.running === true || live?.running === true
-              const waiting = live?.pendingInteraction !== undefined
+              const pendingKind = live?.pendingInteraction?.kind
+              const waiting = pendingKind !== undefined
+              const hasDraft = drafts[sessionId] === true
               const status = STATUSES.includes(stored)
                 ? stored
-                : archived ? 'paused' : (running || waiting) ? 'doing' : summary.blank ? 'todo' : 'done'
+                : archived ? 'paused' : (running || waiting) ? 'doing' : (summary.blank || hasDraft) ? 'todo' : 'done'
               result.push({
                 sessionId,
                 title: summary.blank ? t('blankTitle') : (summary.title || summary.displayTitle || t('unnamed')),
@@ -278,11 +347,13 @@ window.__ModuleLoader__.load({
                 updatedAt: summary.updatedAt ?? 0,
                 running,
                 archived,
+                hasDraft,
+                pendingKind,
                 status,
               })
             }
             return result
-          }, [sessions, workspaceBySession, archivedSet, sessionStatuses, tasks, t])
+          }, [sessions, workspaceBySession, archivedSet, sessionStatuses, drafts, tasks, t])
 
           const rows = React.useMemo(() => {
             const normalized = query.trim().toLowerCase()
@@ -377,6 +448,9 @@ window.__ModuleLoader__.load({
           },
           row.running ? h('span', { className: 'dsh-tb-running', title: t('running'), 'aria-label': t('running') }) : null,
           h('span', { className: 'dsh-tb-title' }, row.title)),
+          (row.pendingKind !== undefined || row.hasDraft) ? h('div', { className: 'dsh-tb-hints' },
+            row.pendingKind !== undefined ? h('span', { className: 'dsh-tb-badge is-warning' }, pendingTextOf(row.pendingKind, t)) : null,
+            row.hasDraft ? h('span', { className: 'dsh-tb-badge' }, t('draftBadge')) : null) : null,
           h('div', { className: 'dsh-tb-card-meta' },
             h('span', { className: 'dsh-tb-workspace', title: row.workspaceTitle }, row.workspaceTitle),
             h('span', { className: 'dsh-tb-time' }, row.archived ? t('archived') : relativeTime(row.updatedAt, t)),

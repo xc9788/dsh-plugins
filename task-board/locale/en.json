@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Task board",
-    "description": "Adds a Task board entry to the left sidebar and groups sessions into to do, in progress, done, and paused columns. Drag a card to change its status, archive it, or open its session directly."
+    "description": "Adds a Task board entry to the left sidebar and groups sessions into to do, in progress, done, and paused columns. Drag a card to change its status, archive it, see unsent input drafts, or spot sessions awaiting approval or input, and open sessions directly."
   }
 }
