@@ -23,6 +23,7 @@ window.__ModuleLoader__.load({
       'archiveError': '归档操作失败；如果会话仍在运行，请先停止或使用侧栏归档',
       'archiveAction': '归档',
       'draftBadge': '输入中',
+      'processingBadge': '处理中',
       'pending.approval': '需要授权',
       'pending.question': '等待回答',
       'pending.planReview': '等待确认计划',
@@ -59,6 +60,7 @@ window.__ModuleLoader__.load({
       'archiveError': 'Could not archive the session; stop it first or use the sidebar archive action if it is still running',
       'archiveAction': 'Archive',
       'draftBadge': 'Draft',
+      'processingBadge': 'Working',
       'pending.approval': 'Approval needed',
       'pending.question': 'Answer needed',
       'pending.planReview': 'Plan review',
@@ -136,8 +138,6 @@ window.__ModuleLoader__.load({
       .dsh-tb-card-main:disabled { cursor: default; color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-card-main:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px;
         border-radius: var(--dsw-radius-sm); }
-      .dsh-tb-running { flex: none; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%;
-        background: var(--dsw-alias-state-business-primary); }
       .dsh-tb-title { display: -webkit-box; min-width: 0; overflow: hidden; font-size: 13px; line-height: 20px; font-weight: 500;
         overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
       .dsh-tb-hints { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
@@ -146,6 +146,10 @@ window.__ModuleLoader__.load({
         font-size: 11px; line-height: 16px; white-space: nowrap; }
       .dsh-tb-badge.is-warning { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent);
         color: var(--dsw-alias-state-warn-label); }
+      .dsh-tb-badge.is-draft { background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 13%, transparent);
+        color: var(--dsw-alias-state-done-primary); }
+      .dsh-tb-badge.is-processing { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 13%, transparent);
+        color: var(--dsw-alias-state-business-primary); }
       .dsh-tb-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 16px;
         color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-workspace { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -446,11 +450,11 @@ window.__ModuleLoader__.load({
             title: row.workspacePath ? `${row.title} · ${row.workspacePath}` : row.title,
             onClick: () => { if (!row.archived) openSession(row.sessionId) },
           },
-          row.running ? h('span', { className: 'dsh-tb-running', title: t('running'), 'aria-label': t('running') }) : null,
           h('span', { className: 'dsh-tb-title' }, row.title)),
-          (row.pendingKind !== undefined || row.hasDraft) ? h('div', { className: 'dsh-tb-hints' },
+          (row.pendingKind !== undefined || row.hasDraft || row.running) ? h('div', { className: 'dsh-tb-hints' },
             row.pendingKind !== undefined ? h('span', { className: 'dsh-tb-badge is-warning' }, pendingTextOf(row.pendingKind, t)) : null,
-            row.hasDraft ? h('span', { className: 'dsh-tb-badge' }, t('draftBadge')) : null) : null,
+            row.running ? h('span', { className: 'dsh-tb-badge is-processing' }, t('processingBadge')) : null,
+            row.hasDraft ? h('span', { className: 'dsh-tb-badge is-draft' }, t('draftBadge')) : null) : null,
           h('div', { className: 'dsh-tb-card-meta' },
             h('span', { className: 'dsh-tb-workspace', title: row.workspaceTitle }, row.workspaceTitle),
             h('span', { className: 'dsh-tb-time' }, row.archived ? t('archived') : relativeTime(row.updatedAt, t)),
