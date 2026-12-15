@@ -81,6 +81,45 @@ function serialized(task) {
   return run
 }
 
+/**
+ * Read the last non-empty assistant text output for one Session.
+ * @param {import('@deepseek-ai/cordis').Context} ctx - Host context.
+ * @param {unknown} sessionId - Session whose last output is requested.
+ * @returns {Promise<{ text: string, time: number | null }>} Truncated preview text and event time.
+ */
+async function readLastOutput(ctx, sessionId) {
+  if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_SESSION_ID_LENGTH) {
+    throw Object.assign(new Error('invalid session id'), { status: 400, code: 'invalid-session-id' })
+  }
+  const query = ctx.get('sessionQuery')
+  if (query === undefined) {
+    throw Object.assign(new Error('session query service unavailable'), { status: 503, code: 'session-query-unavailable' })
+  }
+  let snapshot
+  try {
+    snapshot = await query.readSurface(sessionId)
+  } catch (error) {
+    throw Object.assign(new Error('session output unavailable', { cause: error }), { status: 404, code: 'session-unavailable' })
+  }
+  const events = Array.isArray(snapshot?.events) ? snapshot.events : []
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index]
+    if (event === null || typeof event !== 'object' || event.type !== 'assistant/message') continue
+    const content = event.data?.message?.content ?? event.data?.content
+    if (!Array.isArray(content)) continue
+    const text = content
+      .filter(block => block !== null && typeof block === 'object' && block.type === 'text' && typeof block.text === 'string')
+      .map(block => block.text)
+      .join('\n')
+      .trim()
+    if (text.length === 0) continue
+    const limit = 2000
+    const truncated = text.length > limit ? `${text.slice(0, limit)}…` : text
+    return { text: truncated, time: typeof event.time === 'number' ? event.time : null }
+  }
+  return { text: '', time: null }
+}
+
 /** @param {import('node:http').ServerResponse} res - Response. @param {number} status - Status. @param {unknown} payload - JSON body. */
 function sendJson(res, status, payload) {
   res.statusCode = status
@@ -139,6 +178,12 @@ export function apply(ctx) {
       }
       try {
         if (req.method === 'GET') {
+          const params = new URL(String(req.url ?? '/'), 'http://localhost').searchParams
+          const preview = params.get('preview')
+          if (preview !== null) {
+            sendJson(res, 200, await readLastOutput(ctx, preview))
+            return
+          }
           sendJson(res, 200, await readState())
           return
         }

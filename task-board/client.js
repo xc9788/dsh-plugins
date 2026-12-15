@@ -37,9 +37,20 @@ window.__ModuleLoader__.load({
       'archived': '已归档',
       'running': '运行中',
       'time.justNow': '刚刚',
+      'time.completedJustNow': '刚刚完成',
+      'time.seconds': '{count} 秒前',
+      'time.completedSeconds': '{count} 秒前完成',
       'time.minutes': '{count} 分钟前',
+      'time.completedMinutes': '{count} 分钟前完成',
       'time.hours': '{count} 小时前',
+      'time.completedHours': '{count} 小时前完成',
       'time.days': '{count} 天前',
+      'time.completedDays': '{count} 天前完成',
+      'time.completedDate': '{date} 完成',
+      'lastOutput': '最后输出',
+      'loadingOutput': '正在读取最后输出…',
+      'noOutput': '暂无输出内容',
+      'previewError': '无法读取最后输出',
       'status.todo': '待办',
       'status.doing': '进行中',
       'status.done': '已完成',
@@ -74,9 +85,20 @@ window.__ModuleLoader__.load({
       'archived': 'Archived',
       'running': 'Running',
       'time.justNow': 'just now',
+      'time.completedJustNow': 'completed just now',
+      'time.seconds': '{count}s ago',
+      'time.completedSeconds': 'completed {count}s ago',
       'time.minutes': '{count}m ago',
+      'time.completedMinutes': 'completed {count}m ago',
       'time.hours': '{count}h ago',
+      'time.completedHours': 'completed {count}h ago',
       'time.days': '{count}d ago',
+      'time.completedDays': 'completed {count}d ago',
+      'time.completedDate': 'completed {date}',
+      'lastOutput': 'Last output',
+      'loadingOutput': 'Loading last output…',
+      'noOutput': 'No output yet',
+      'previewError': 'Could not read the last output',
       'status.todo': 'To do',
       'status.doing': 'In progress',
       'status.done': 'Done',
@@ -150,6 +172,17 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-state-done-primary); }
       .dsh-tb-badge.is-processing { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 13%, transparent);
         color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-preview { position: fixed; z-index: 1200; box-sizing: border-box; padding: 10px 12px;
+        border: 0; border-radius: var(--dsw-radius-lg); background: var(--dsw-specific-menu);
+        backdrop-filter: var(--dsw-menu-backdrop-filter);
+        --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+        box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-secondary);
+        font-size: 12px; line-height: 18px; pointer-events: none; }
+      .dsh-tb-preview-title { margin-bottom: 4px; color: var(--dsw-alias-label-tertiary);
+        font-size: 11px; line-height: 16px; }
+      .dsh-tb-preview-text { display: -webkit-box; overflow: hidden; white-space: pre-wrap;
+        overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
+      .dsh-tb-preview-empty { color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 16px;
         color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-workspace { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -221,16 +254,19 @@ window.__ModuleLoader__.load({
       return t('pending.generic')
     }
 
-    function relativeTime(value, t) {
-      const elapsed = Math.max(0, Date.now() - value)
-      const minutes = Math.floor(elapsed / 60_000)
-      if (minutes < 1) return t('time.justNow')
-      if (minutes < 60) return t('time.minutes', { count: minutes })
+    function relativeTime(value, now, t, completed = false) {
+      const elapsed = Math.max(0, now - value)
+      const seconds = Math.floor(elapsed / 1000)
+      if (seconds < 1) return t(completed ? 'time.completedJustNow' : 'time.justNow')
+      if (seconds < 60) return t(completed ? 'time.completedSeconds' : 'time.seconds', { count: seconds })
+      const minutes = Math.floor(seconds / 60)
+      if (minutes < 60) return t(completed ? 'time.completedMinutes' : 'time.minutes', { count: minutes })
       const hours = Math.floor(minutes / 60)
-      if (hours < 24) return t('time.hours', { count: hours })
+      if (hours < 24) return t(completed ? 'time.completedHours' : 'time.hours', { count: hours })
       const days = Math.floor(hours / 24)
-      if (days < 30) return t('time.days', { count: days })
-      return new Date(value).toLocaleDateString()
+      if (days < 30) return t(completed ? 'time.completedDays' : 'time.days', { count: days })
+      const date = new Date(value).toLocaleDateString()
+      return completed ? t('time.completedDate', { date }) : date
     }
 
     function TaskBoardIcon({ size = 18, active = false }) {
@@ -254,11 +290,12 @@ window.__ModuleLoader__.load({
         }
 
         const TaskBoardPage = (props) => {
-          const { useSessions, useWorkspaces, useSessionStatus, usePanelInfo, t } = props
+          const { useSessions, useWorkspaces, useSessionStatus, usePanelInfo, useDocumentPortal, t } = props
           const sessions = useSessions(state => state)
           const workspaces = useWorkspaces(state => state)
           const sessionStatuses = useSessionStatus(state => state)
           const activePanelId = usePanelInfo(info => info.activePanelId)
+          const Portal = useDocumentPortal()
           const [tasks, setTasks] = React.useState({})
           const [statusPhase, setStatusPhase] = React.useState('loading')
           const [loadError, setLoadError] = React.useState(false)
@@ -271,6 +308,10 @@ window.__ModuleLoader__.load({
           const [savingId, setSavingId] = React.useState(null)
           const [archivingId, setArchivingId] = React.useState(null)
           const [drafts, setDrafts] = React.useState({})
+          const [now, setNow] = React.useState(() => Date.now())
+          const [hovered, setHovered] = React.useState(null)
+          const [previews, setPreviews] = React.useState({})
+          const previewRequests = React.useRef(new Set())
           const savingRef = React.useRef(null)
 
           React.useEffect(() => {
@@ -294,6 +335,26 @@ window.__ModuleLoader__.load({
             })
             return () => { disposed = true }
           }, [reloadToken])
+
+          React.useEffect(() => {
+            if (activePanelId !== PANEL_ID) return undefined
+            setNow(Date.now())
+            const timer = setInterval(() => {
+              if (document.visibilityState !== 'hidden') setNow(Date.now())
+            }, 1000)
+            return () => clearInterval(timer)
+          }, [activePanelId])
+
+          React.useEffect(() => {
+            if (hovered === null) return undefined
+            const close = () => { setHovered(null) }
+            window.addEventListener('resize', close)
+            window.addEventListener('scroll', close, true)
+            return () => {
+              window.removeEventListener('resize', close)
+              window.removeEventListener('scroll', close, true)
+            }
+          }, [hovered])
 
           React.useEffect(() => {
             if (sessions?.phase !== 'ready') {
@@ -402,6 +463,30 @@ window.__ModuleLoader__.load({
             }
           }
 
+          const loadPreview = (sessionId) => {
+            if (previewRequests.current.has(sessionId)) return
+            previewRequests.current.add(sessionId)
+            setPreviews(previous => ({ ...previous, [sessionId]: { status: 'loading' } }))
+            fetch(`${ROUTE_PATH}?preview=${encodeURIComponent(sessionId)}`, {
+              method: 'GET', credentials: 'same-origin', headers: { accept: 'application/json' }, cache: 'no-store',
+            }).then((response) => {
+              if (!response.ok) throw new Error(`task board preview failed: ${response.status}`)
+              return response.json()
+            }).then((data) => {
+              const text = data !== null && typeof data === 'object' && typeof data.text === 'string' ? data.text : ''
+              setPreviews(previous => ({ ...previous, [sessionId]: { status: 'ready', text } }))
+            }).catch(() => {
+              previewRequests.current.delete(sessionId)
+              setPreviews(previous => ({ ...previous, [sessionId]: { status: 'error' } }))
+            })
+          }
+
+          const showPreview = (row, event) => {
+            const rect = event.currentTarget.getBoundingClientRect()
+            setHovered({ sessionId: row.sessionId, rect })
+            if (previews[row.sessionId] === undefined || previews[row.sessionId]?.status === 'error') loadPreview(row.sessionId)
+          }
+
           const toggleArchive = async (row) => {
             if (archivingId !== null) return
             setArchivingId(row.sessionId)
@@ -440,8 +525,11 @@ window.__ModuleLoader__.load({
               event.dataTransfer.setData('application/x-dsh-task-session', row.sessionId)
               event.dataTransfer.setData('text/plain', row.sessionId)
               setDraggingId(row.sessionId)
+              setHovered(null)
             },
             onDragEnd: () => { setDraggingId(null); setDragOver(null) },
+            onMouseEnter: (event) => { showPreview(row, event) },
+            onMouseLeave: () => { setHovered(previous => previous?.sessionId === row.sessionId ? null : previous) },
           },
           h('button', {
             type: 'button',
@@ -457,7 +545,9 @@ window.__ModuleLoader__.load({
             row.hasDraft ? h('span', { className: 'dsh-tb-badge is-draft' }, t('draftBadge')) : null) : null,
           h('div', { className: 'dsh-tb-card-meta' },
             h('span', { className: 'dsh-tb-workspace', title: row.workspaceTitle }, row.workspaceTitle),
-            h('span', { className: 'dsh-tb-time' }, row.archived ? t('archived') : relativeTime(row.updatedAt, t)),
+            h('span', { className: 'dsh-tb-time' }, row.archived
+              ? t('archived')
+              : relativeTime(row.updatedAt, now, t, row.status === 'done' && !row.running)),
             h('button', {
               type: 'button',
               className: 'dsh-tb-card-action',
@@ -502,6 +592,34 @@ window.__ModuleLoader__.load({
                 : items.map(renderCard)))
           }
 
+          const preview = hovered === null ? undefined : previews[hovered.sessionId]
+          let previewTooltip = null
+          if (hovered !== null) {
+            const viewportWidth = typeof window === 'undefined' ? 1024 : window.innerWidth
+            const viewportHeight = typeof window === 'undefined' ? 768 : window.innerHeight
+            const width = Math.min(360, Math.max(180, viewportWidth - 24))
+            const left = Math.max(8, Math.min(hovered.rect.left, viewportWidth - width - 8))
+            const openUp = viewportHeight - hovered.rect.bottom < 190 && hovered.rect.top > 190
+            const position = openUp
+              ? { bottom: `${Math.round(viewportHeight - hovered.rect.top + 8)}px` }
+              : { top: `${Math.round(hovered.rect.bottom + 8)}px` }
+            previewTooltip = h(Portal, null,
+              h('div', {
+                className: 'dsh-tb-preview',
+                role: 'tooltip',
+                'data-task-board-preview': '',
+                style: { left: `${Math.round(left)}px`, width: `${Math.round(width)}px`, ...position },
+              },
+              h('div', { className: 'dsh-tb-preview-title' }, t('lastOutput')),
+              preview === undefined || preview.status === 'loading'
+                ? h('div', { className: 'dsh-tb-preview-empty' }, t('loadingOutput'))
+                : preview.status === 'error'
+                  ? h('div', { className: 'dsh-tb-preview-empty' }, t('previewError'))
+                  : preview.text.trim() === ''
+                    ? h('div', { className: 'dsh-tb-preview-empty' }, t('noOutput'))
+                    : h('div', { className: 'dsh-tb-preview-text' }, preview.text)))
+          }
+
           return h(React.Fragment, null,
             h('style', null, STYLE),
             h('div', { className: 'dsh-tb-page' },
@@ -539,7 +657,8 @@ window.__ModuleLoader__.load({
                     onClick: () => { if (loadError) setLoadError(false); if (actionError !== null) setActionError(null) },
                   }, t('dismiss'))) : null,
                 h('div', { className: 'dsh-tb-board' },
-                  STATUSES.map(renderColumn)))))
+                  STATUSES.map(renderColumn)))),
+            previewTooltip)
         }
 
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
