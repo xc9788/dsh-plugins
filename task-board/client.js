@@ -125,6 +125,20 @@ window.__ModuleLoader__.load({
       'status.doing': '进行中',
       'status.done': '已完成',
       'status.paused': '已暂停',
+      'quickCreate': '快速创建会话',
+      'quickCreate.title': '快速创建会话',
+      'quickCreate.workspace': '工作区',
+      'quickCreate.workspacePlaceholder': '选择工作区',
+      'quickCreate.newWorkspace': '新建工作区…',
+      'quickCreate.worktree': '创建工作树模式',
+      'quickCreate.worktreeHint': '在独立工作树中创建新分支运行，修改不会影响当前工作区目录',
+      'quickCreate.placeholder': '输入要发送给新会话的内容',
+      'quickCreate.submit': '发起会话',
+      'quickCreate.empty': '请输入内容或添加附件',
+      'quickCreate.workspaceRequired': '请先选择或新建工作区',
+      'quickCreate.workspaceError': '创建工作区失败，请重试',
+      'quickCreate.error': '创建会话失败，请重试',
+      'quickCreate.worktreeUnavailable': '当前环境不支持工作树模式',
     }
     const en = {
       'panel': 'Task board',
@@ -243,6 +257,20 @@ window.__ModuleLoader__.load({
       'status.doing': 'In progress',
       'status.done': 'Done',
       'status.paused': 'Paused',
+      'quickCreate': 'Quick create session',
+      'quickCreate.title': 'Quick create session',
+      'quickCreate.workspace': 'Workspace',
+      'quickCreate.workspacePlaceholder': 'Select a workspace',
+      'quickCreate.newWorkspace': 'New workspace…',
+      'quickCreate.worktree': 'Create in worktree mode',
+      'quickCreate.worktreeHint': 'Create a branch in an independent worktree; changes stay out of the workspace directory',
+      'quickCreate.placeholder': 'Message for the new session',
+      'quickCreate.submit': 'Start session',
+      'quickCreate.empty': 'Enter a message or add attachments',
+      'quickCreate.workspaceRequired': 'Select or create a workspace first',
+      'quickCreate.workspaceError': 'Could not create the workspace. Try again.',
+      'quickCreate.error': 'Could not create the session. Try again.',
+      'quickCreate.worktreeUnavailable': 'Worktree mode is not available in this environment',
     }
 
     const STYLE = `
@@ -262,6 +290,23 @@ window.__ModuleLoader__.load({
       .dsh-tb-heading h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; }
       .dsh-tb-heading p { margin: 4px 0 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-tools { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .dsh-tb-new-button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: none;
+        border-radius: var(--dsw-radius-md); background: var(--dsw-alias-state-business-primary);
+        color: var(--dsw-alias-label-primary-foreground); font: inherit; font-size: 13px; line-height: 20px; cursor: pointer; }
+      .dsh-tb-new-button:hover { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 86%, black); }
+      .dsh-tb-new-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+      .dsh-tb-modal.dsh-tb-quick { width: min(640px, 100%); max-height: calc(100dvh - 32px); display: flex;
+        flex-direction: column; overflow: hidden; }
+      .dsh-tb-quick .dsh-tb-textarea { min-height: 150px; }
+      .dsh-tb-quick-row { display: flex; align-items: center; gap: 8px; }
+      .dsh-tb-select { flex: 1; min-width: 0; height: 32px; box-sizing: border-box; padding: 0 10px;
+        border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; outline: none; }
+      .dsh-tb-select:focus-visible { border-color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-quick-new { flex: none; height: 32px; }
+      .dsh-tb-quick-check { display: flex; align-items: center; gap: 8px; color: var(--dsw-alias-label-primary);
+        font-size: 13px; line-height: 20px; cursor: pointer; }
+      .dsh-tb-quick-check input { flex: none; width: 14px; height: 14px; margin: 0; padding: 0; accent-color: var(--dsw-alias-state-business-primary); }
       .dsh-tb-tool-wrap, .dsh-tb-search-wrap { position: relative; display: inline-flex; align-items: center; }
       .dsh-tb-search-wrap { width: min(250px, 32vw); min-width: 160px; }
       .dsh-tb-filter, .dsh-tb-search { height: 32px; box-sizing: border-box; padding: 0 10px; border: 0.5px solid var(--dsw-alias-border-l2);
@@ -627,6 +672,9 @@ window.__ModuleLoader__.load({
           h('path', { d: 'M4 17h6' }),
           h('path', { d: 'M17 14v7' }),
           h('path', { d: 'M13.5 17.5h7' }))
+      }
+      if (kind === 'plus') {
+        return h('svg', common, h('path', { d: 'M12 5v14' }), h('path', { d: 'M5 12h14' }))
       }
       if (kind === 'file') {
         return h('svg', common,
@@ -1095,6 +1143,15 @@ window.__ModuleLoader__.load({
           const [continueBusy, setContinueBusy] = React.useState(false)
           const [continueError, setContinueError] = React.useState(null)
           const [imagePreview, setImagePreview] = React.useState(null)
+          const [quickOpen, setQuickOpen] = React.useState(false)
+          const [quickWorkspaceId, setQuickWorkspaceId] = React.useState('')
+          const [quickWorktree, setQuickWorktree] = React.useState(false)
+          const [quickText, setQuickText] = React.useState('')
+          const [quickFiles, setQuickFiles] = React.useState([])
+          const [quickBusy, setQuickBusy] = React.useState(false)
+          const [quickError, setQuickError] = React.useState(null)
+          const quickPreviews = React.useRef(new Set())
+          const quickTextareaRef = React.useRef(null)
           const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '', process: [], lastUser: null })
           const [continueRefreshToken, setContinueRefreshToken] = React.useState(0)
           const [outputCopied, setOutputCopied] = React.useState(false)
@@ -1709,7 +1766,7 @@ window.__ModuleLoader__.load({
             })
           }
 
-          React.useEffect(() => () => { releaseContinuePreviews() }, [])
+          React.useEffect(() => () => { releaseContinuePreviews(); releaseQuickPreviews() }, [])
 
           const closeImagePreview = React.useCallback(() => { setImagePreview(null) }, [])
 
@@ -1953,6 +2010,181 @@ window.__ModuleLoader__.load({
               setContinueError(t('continueError'))
             } finally {
               setContinueBusy(false)
+            }
+          }
+
+          const releaseQuickPreviews = () => {
+            for (const url of quickPreviews.current) {
+              try { URL.revokeObjectURL(url) } catch { /* ignore */ }
+            }
+            quickPreviews.current.clear()
+          }
+
+          const resetQuickCreate = () => {
+            releaseQuickPreviews()
+            setQuickOpen(false)
+            setQuickText('')
+            setQuickFiles([])
+            setQuickError(null)
+            setQuickWorktree(false)
+          }
+
+          const openQuickCreate = () => {
+            setHovered(null)
+            setTaskMenu(null)
+            releaseQuickPreviews()
+            const items = workspaces?.items ?? []
+            const preferred = workspaceFilter !== 'all'
+              ? items.find(item => item.title === workspaceFilter)
+              : undefined
+            const selected = preferred?.workspaceId ?? items[0]?.workspaceId ?? ''
+            setQuickWorkspaceId(selected)
+            setQuickWorktree(false)
+            setQuickText('')
+            setQuickFiles([])
+            setQuickError(null)
+            setQuickBusy(false)
+            setQuickOpen(true)
+          }
+
+          const closeQuickCreate = () => {
+            if (quickBusy) return
+            resetQuickCreate()
+          }
+
+          const addQuickFiles = (files) => {
+            const list = Array.from(files ?? []).filter(file => file instanceof File)
+            if (list.length === 0) return false
+            const entries = list.map((file) => {
+              let previewUrl = null
+              if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && file.type.startsWith('image/')) {
+                try {
+                  previewUrl = URL.createObjectURL(file)
+                  quickPreviews.current.add(previewUrl)
+                } catch {
+                  previewUrl = null
+                }
+              }
+              return { key: `${file.name}-${Date.now()}-${Math.random()}`, file, name: file.name, previewUrl }
+            })
+            setQuickFiles(previous => [...previous, ...entries])
+            setQuickError(null)
+            return true
+          }
+
+          const removeQuickFile = (index) => {
+            setQuickFiles(previous => {
+              const item = previous[index]
+              if (item?.previewUrl !== null && item?.previewUrl !== undefined) {
+                try { URL.revokeObjectURL(item.previewUrl) } catch { /* ignore */ }
+                quickPreviews.current.delete(item.previewUrl)
+              }
+              return previous.filter((_, itemIndex) => itemIndex !== index)
+            })
+          }
+
+          const createQuickWorkspace = async () => {
+            if (quickBusy) return
+            setQuickBusy(true)
+            setQuickError(null)
+            try {
+              const uiWorkspace = ctx.get('uiWorkspace')
+              const workspacesService = ctx.get('workspaces')
+              if (uiWorkspace?.pickDirectory === undefined || workspacesService?.create === undefined) {
+                throw new Error('workspace service unavailable')
+              }
+              const path = await uiWorkspace.pickDirectory()
+              if (path === null || path === undefined) return
+              const workspace = await workspacesService.create({ path })
+              setQuickWorkspaceId(workspace.workspaceId)
+              setQuickWorktree(false)
+            } catch {
+              setQuickError(t('quickCreate.workspaceError'))
+            } finally {
+              setQuickBusy(false)
+            }
+          }
+
+          const submitQuickCreate = async () => {
+            if (quickBusy) return
+            const text = quickText
+            const files = quickFiles.map(item => item.file)
+            if (quickWorkspaceId === '') {
+              setQuickError(t('quickCreate.workspaceRequired'))
+              return
+            }
+            if (text.trim().length === 0 && files.length === 0) {
+              setQuickError(t('quickCreate.empty'))
+              return
+            }
+            const remote = ctx.get('remote') ?? ctx.remote
+            if (quickWorktree && typeof remote?.forgePanel?.requestWorktree !== 'function') {
+              setQuickError(t('quickCreate.worktreeUnavailable'))
+              return
+            }
+            setQuickBusy(true)
+            setQuickError(null)
+            let sessionId = null
+            try {
+              const sessionsService = ctx.get('sessions')
+              const conversation = ctx.get('conversation')
+              const uiWorkspace = ctx.get('uiWorkspace')
+              if (sessionsService?.create === undefined || conversation?.input?.for === undefined
+                || conversation?.createDrafts === undefined || conversation?.resolveDraftAttachments === undefined) {
+                throw new Error('session service unavailable')
+              }
+              sessionId = await sessionsService.create({ workspaceId: quickWorkspaceId })
+              if (quickWorktree) {
+                const result = await remote.forgePanel.requestWorktree(sessionId, null, null)
+                if (result === null || typeof result !== 'object' || result.ok !== true) {
+                  throw new Error(result?.error?.message ?? 'worktree request failed')
+                }
+              }
+              const submitted = await sessionsService.using(
+                sessionId,
+                { source: 'workspaceOperation' },
+                async (reference) => {
+                  const shell = conversation.input.for(reference.binding.ctx)
+                  const initialized = conversation.input.requestDraftInitialization(reference.binding, {
+                    prompt: text,
+                    whenDraftExists: 'replace',
+                  })
+                  if (initialized === 'blocked') throw new Error('draft input is blocked')
+                  const uploadImages = reference.binding.session.getSnapshot().subagent === null
+                  const drafts = files.length > 0 ? conversation.createDrafts(sessionId, files, uploadImages) : []
+                  if (drafts.length > 0) {
+                    if (!shell.addAttachments(drafts.map(draft => draft.id))) {
+                      conversation.releaseDraftAttachments(drafts)
+                      throw new Error('draft attachments are blocked')
+                    }
+                  }
+                  try {
+                    await waitForDraftUploads(conversation, drafts.map(draft => draft.id))
+                  } catch (error) {
+                    for (const draft of drafts) {
+                      if (shell.removeAttachment(draft.id)) conversation.releaseDraftAttachment(draft.id)
+                    }
+                    throw error
+                  }
+                  return await submitShellAndWait(shell, 'queue')
+                },
+              )
+              if (submitted?.ok !== true) throw new Error('session submit failed')
+              resetQuickCreate()
+              if (sessions?.phase === 'ready') setDrafts(readDraftFlags(sessions.ids))
+              setActionError(null)
+            } catch {
+              if (sessionId !== null) {
+                try {
+                  const uiWorkspace = ctx.get('uiWorkspace')
+                  if (uiWorkspace?.archiveSession !== undefined) await uiWorkspace.archiveSession(sessionId)
+                } catch {
+                  // The created session may already be running or the worktree may be busy.
+                }
+              }
+              setQuickError(t('quickCreate.error'))
+            } finally {
+              setQuickBusy(false)
             }
           }
 
@@ -2589,6 +2821,136 @@ window.__ModuleLoader__.load({
               }, t('continueSubmit'))))))
           }
 
+          let quickDialogView = null
+          if (quickOpen) {
+            const workspaceItems = workspaces?.items ?? []
+            const quickCanSubmit = quickWorkspaceId !== ''
+              && (quickText.trim().length > 0 || quickFiles.length > 0)
+            const pasteQuickFiles = (event) => {
+              const clipboard = event.clipboardData
+              if (clipboard === null || clipboard === undefined) return
+              let files = Array.from(clipboard.files ?? [])
+              if (files.length === 0) {
+                files = []
+                for (const item of Array.from(clipboard.items ?? [])) {
+                  if (item.kind !== 'file') continue
+                  const file = item.getAsFile()
+                  if (file !== null) files.push(file)
+                }
+              }
+              if (files.length === 0) return
+              event.preventDefault()
+              if (!quickBusy) addQuickFiles(files)
+            }
+            quickDialogView = h(Portal, null, h('div', {
+              className: 'dsh-tb-modal-mask',
+              onMouseDown: (event) => {
+                if (event.target === event.currentTarget && !quickBusy) closeQuickCreate()
+              },
+              onKeyDown: (event) => {
+                if (event.key === 'Escape' && !quickBusy) {
+                  event.preventDefault()
+                  closeQuickCreate()
+                }
+              },
+            }, h('div', {
+              className: 'dsh-tb-modal dsh-tb-interaction dsh-tb-quick',
+              role: 'dialog',
+              'aria-modal': 'true',
+              'aria-label': t('quickCreate.title'),
+            },
+            h('h2', null, t('quickCreate.title')),
+            h('div', { className: 'dsh-tb-interaction-body' },
+              h('div', null,
+                h('div', { className: 'dsh-tb-field-label' }, t('quickCreate.workspace')),
+                h('div', { className: 'dsh-tb-quick-row' },
+                  h('select', {
+                    className: 'dsh-tb-select',
+                    value: quickWorkspaceId,
+                    disabled: quickBusy,
+                    'aria-label': t('quickCreate.workspace'),
+                    onChange: (event) => {
+                      setQuickWorkspaceId(event.target.value)
+                      setQuickWorktree(false)
+                      setQuickError(null)
+                    },
+                  },
+                  h('option', { value: '' }, t('quickCreate.workspacePlaceholder')),
+                  workspaceItems.map(item => h('option', {
+                    key: item.workspaceId, value: item.workspaceId,
+                  }, item.title || item.path || item.workspaceId))),
+                  h('button', {
+                    type: 'button', className: 'dsh-tb-modal-button secondary dsh-tb-quick-new',
+                    disabled: quickBusy,
+                    onClick: () => { void createQuickWorkspace() },
+                  }, t('quickCreate.newWorkspace')))),
+              quickWorkspaceId !== ''
+                ? h('label', { className: 'dsh-tb-quick-check' },
+                  h('input', {
+                    type: 'checkbox', checked: quickWorktree, disabled: quickBusy,
+                    onChange: (event) => { setQuickWorktree(event.target.checked) },
+                  }),
+                  h('span', null, t('quickCreate.worktree')))
+                : null,
+              quickWorkspaceId !== '' && quickWorktree
+                ? h('div', { className: 'dsh-tb-modal-hint' }, t('quickCreate.worktreeHint'))
+                : null,
+              h('textarea', {
+                ref: quickTextareaRef,
+                className: 'dsh-tb-textarea',
+                value: quickText,
+                autoFocus: true,
+                disabled: quickBusy,
+                placeholder: t('quickCreate.placeholder'),
+                'aria-label': t('quickCreate.placeholder'),
+                onChange: (event) => { setQuickText(event.target.value); setQuickError(null) },
+                onKeyDown: (event) => {
+                  if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
+                  if (event.nativeEvent?.isComposing === true) return
+                  event.preventDefault()
+                  if (!quickBusy && quickCanSubmit) void submitQuickCreate()
+                },
+                onPaste: pasteQuickFiles,
+                onDragOver: (event) => { event.preventDefault() },
+                onDrop: (event) => {
+                  event.preventDefault()
+                  if (!quickBusy && event.dataTransfer?.files?.length > 0) addQuickFiles(event.dataTransfer.files)
+                },
+              }),
+              quickFiles.length > 0 ? h('div', { className: 'dsh-tb-file-list' },
+                quickFiles.map((file, index) => h('div', {
+                  key: file.key, className: 'dsh-tb-file-item', title: file.name || t('fileFallback'),
+                },
+                file.previewUrl !== null
+                  ? h('button', {
+                    type: 'button', className: 'dsh-tb-file-thumb-button',
+                    title: t('previewImage'), 'aria-label': t('previewImage'),
+                    onClick: (event) => {
+                      event.stopPropagation()
+                      setImagePreview({ src: file.previewUrl, alt: file.name || t('fileFallback') })
+                    },
+                  }, h('img', { className: 'dsh-tb-file-thumb', src: file.previewUrl, alt: file.name || t('fileFallback') }))
+                  : h('span', { className: 'dsh-tb-file-icon' }, h(MenuItemIcon, { kind: 'file', size: 15 })),
+                h('span', { className: 'dsh-tb-file-name' }, file.name || t('fileFallback')),
+                h('button', {
+                  type: 'button', className: 'dsh-tb-file-remove', disabled: quickBusy,
+                  'aria-label': `${t('removeFile')} ${file.name || t('fileFallback')}`,
+                  onClick: (event) => { event.stopPropagation(); removeQuickFile(index) },
+                }, '×')))) : null,
+              h('div', { className: 'dsh-tb-modal-hint' }, t('continueHint'))),
+            quickError !== null ? h('div', { className: 'dsh-tb-modal-error', role: 'alert' }, quickError) : null,
+            h('div', { className: 'dsh-tb-modal-actions' },
+              h('button', {
+                type: 'button', className: 'dsh-tb-modal-button secondary', disabled: quickBusy,
+                onClick: closeQuickCreate,
+              }, t('close')),
+              h('button', {
+                type: 'button', className: 'dsh-tb-modal-button primary',
+                disabled: quickBusy || !quickCanSubmit,
+                onClick: () => { void submitQuickCreate() },
+              }, t('quickCreate.submit'))))))
+          }
+
           const imageLightbox = imagePreview !== null
             ? h(TaskBoardImageLightbox, {
               src: imagePreview.src,
@@ -2611,6 +2973,10 @@ window.__ModuleLoader__.load({
                       h('h1', null, t('title')),
                       h('p', null, t('subtitle')))),
                   h('div', { className: 'dsh-tb-tools' },
+                    h('button', {
+                      type: 'button', className: 'dsh-tb-new-button',
+                      title: t('quickCreate'), onClick: openQuickCreate,
+                    }, h(MenuItemIcon, { kind: 'plus', size: 14 }), h('span', null, t('quickCreate'))),
                     h('div', { className: 'dsh-tb-tool-wrap' },
                       h('span', { className: 'dsh-tb-tool-icon', 'aria-hidden': true }, h(MenuItemIcon, { kind: 'folder', size: 14 })),
                       h('select', {
@@ -2649,6 +3015,7 @@ window.__ModuleLoader__.load({
             renameDialog,
             interactionDialog,
             continueDialogView,
+            quickDialogView,
             imageLightbox)
         }
 
