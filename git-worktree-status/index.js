@@ -191,7 +191,7 @@ async function scanDirectory(directory, add) {
  * @param {string[]} extraDirectories - Additional workspace directories.
  * @returns {Promise<{ git: boolean, entries: Record<string, unknown>[] }>} Git facts.
  */
-export async function readGitStatus(cwd, extraDirectories = []) {
+export async function readGitStatus(cwd, extraDirectories = [], primary = cwd) {
   const directories = []
   const seenDirectories = new Set()
   for (const directory of [cwd, ...extraDirectories]) {
@@ -208,11 +208,12 @@ export async function readGitStatus(cwd, extraDirectories = []) {
   }
   const entries = []
   const seenCheckouts = new Set()
+  const primaryPath = resolve(primary)
   const add = (entry) => {
     const key = String(entry.checkout)
     if (seenCheckouts.has(key)) return
     seenCheckouts.add(key)
-    entries.push(entry)
+    entries.push({ ...entry, primary: resolve(String(entry.path)) === primaryPath })
   }
   for (const directory of directories) await scanDirectory(directory, add)
   return { git: entries.length > 0, entries }
@@ -252,11 +253,11 @@ async function workspaceDirectories(ctx, cwd, sessionId) {
         }
       }
     }
-    if (workspace === undefined) return [cwd]
+    if (workspace === undefined) return { primary: cwd, directories: [cwd] }
     const extras = await readExtraDirectories(workspace.id)
-    return [workspace.path, ...extras, cwd]
+    return { primary: workspace.path, directories: [workspace.path, ...extras, cwd] }
   } catch {
-    return [cwd]
+    return { primary: cwd, directories: [cwd] }
   }
 }
 
@@ -287,7 +288,8 @@ export function apply(ctx) {
         return
       }
       try {
-        sendJson(res, 200, await readGitStatus(cwd, await workspaceDirectories(ctx, cwd, sessionId)))
+        const scope = await workspaceDirectories(ctx, cwd, sessionId)
+        sendJson(res, 200, await readGitStatus(cwd, scope.directories, scope.primary))
       } catch (error) {
         console.warn('git-worktree-status: failed to read Git status', error)
         sendJson(res, 500, { error: 'read-failed' })

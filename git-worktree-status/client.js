@@ -17,6 +17,8 @@ window.__ModuleLoader__.load({
       'worktreeYesUnnamed': '是',
       'worktreeNo': '否',
       'unavailable': 'Git 状态不可用',
+      'others': '其他目录',
+      'othersHint': '点击查看其他目录（{count}）',
       'tooltip': '{directory} · {branch} · {worktree}\n目录路径：{path}\n仓库根：{repositoryRoot}',
     }
     const en = {
@@ -29,21 +31,19 @@ window.__ModuleLoader__.load({
       'worktreeYesUnnamed': 'Yes',
       'worktreeNo': 'No',
       'unavailable': 'Git status unavailable',
+      'others': 'Other directories',
+      'othersHint': 'Show other directories ({count})',
       'tooltip': '{directory} · {branch} · {worktree}\nDirectory path: {path}\nRepository root: {repositoryRoot}',
     }
 
     const containerStyle = {
-      display: 'flex',
-      flexWrap: 'wrap',
+      display: 'inline-flex',
       alignItems: 'center',
-      justifyContent: 'center',
-      gap: '2px 10px',
       minWidth: 0,
       maxWidth: '100%',
       fontSize: 'calc(var(--dsh-content-font-size-secondary, 13px) - 1px)',
       lineHeight: 'calc(20px + var(--dsh-content-font-delta-secondary, 0px))',
     }
-    const anchorStyle = { display: 'inline-flex', minWidth: 0, maxWidth: '100%' }
     const pillStyle = {
       display: 'inline-flex',
       alignItems: 'center',
@@ -55,6 +55,14 @@ window.__ModuleLoader__.load({
       borderRadius: 'var(--dsw-radius-sm)',
       color: 'var(--dsw-alias-label-tertiary)',
       whiteSpace: 'nowrap',
+    }
+    const buttonPillStyle = {
+      ...pillStyle,
+      border: 'none',
+      background: 'transparent',
+      font: 'inherit',
+      lineHeight: 'inherit',
+      cursor: 'pointer',
     }
     const labelStyle = {
       minWidth: 0,
@@ -88,12 +96,27 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function GitWorktreeStatus({ sessionId, useProjection, t }) {
+    function EntryText({ copy }) {
+      return h(React.Fragment, null,
+        h('span', { style: labelStyle }, copy.directoryText),
+        h('span', { style: sepStyle, 'aria-hidden': true }, '·'),
+        h('span', { style: labelStyle }, copy.branchText),
+        h('span', { style: sepStyle, 'aria-hidden': true }, '·'),
+        h('span', { style: labelStyle }, copy.worktreeText))
+    }
+
+    function GitWorktreeStatus({ sessionId, useProjection, useDocumentPortal, t }) {
       const cwd = useProjection('workingDirectory')
+      const Portal = useDocumentPortal()
       const [state, setState] = React.useState({ kind: 'hidden' })
+      const [open, setOpen] = React.useState(false)
+      const [anchor, setAnchor] = React.useState(null)
+      const buttonRef = React.useRef(null)
+      const menuRef = React.useRef(null)
 
       React.useEffect(() => {
         setState({ kind: 'hidden' })
+        setOpen(false)
         if (typeof cwd !== 'string' || cwd.length === 0) return undefined
         let disposed = false
         let sequence = 0
@@ -139,6 +162,24 @@ window.__ModuleLoader__.load({
         }
       }, [cwd, sessionId])
 
+      React.useEffect(() => {
+        if (!open) return undefined
+        const onPointerDown = (event) => {
+          if (!(event.target instanceof Node)) return
+          if (menuRef.current?.contains(event.target) || buttonRef.current?.contains(event.target)) return
+          setOpen(false)
+        }
+        const close = () => { setOpen(false) }
+        document.addEventListener('pointerdown', onPointerDown, true)
+        window.addEventListener('resize', close)
+        window.addEventListener('scroll', close, true)
+        return () => {
+          document.removeEventListener('pointerdown', onPointerDown, true)
+          window.removeEventListener('resize', close)
+          window.removeEventListener('scroll', close, true)
+        }
+      }, [open])
+
       if (state.kind === 'hidden') return null
       if (state.kind === 'unavailable') {
         const text = t('unavailable')
@@ -147,23 +188,86 @@ window.__ModuleLoader__.load({
           'data-composer-stat': 'git-worktree-status',
           'data-git-worktree-status': '',
           style: containerStyle,
-        }, h('span', { style: anchorStyle },
-          h('span', { style: pillStyle, 'aria-label': text, tabIndex: 0 }, h('span', { style: labelStyle }, text))))
+        }, h('span', { style: pillStyle, 'aria-label': text, tabIndex: 0 }, h('span', { style: labelStyle }, text)))
       }
-      return h('span', {
-        'data-composer-stat': 'git-worktree-status',
-        'data-git-worktree-status': '',
-        style: containerStyle,
-      }, state.entries.map((entry, index) => {
+
+      const primary = state.entries.find(entry => entry.primary === true) ?? state.entries[0]
+      const others = state.entries.filter(entry => entry !== primary)
+      const primaryCopy = entryCopy(primary, t)
+      const ariaLabel = others.length > 0
+        ? `${primaryCopy.label} · ${t('othersHint', { count: others.length })}`
+        : primaryCopy.label
+      const toggle = (event) => {
+        const rect = event.currentTarget.getBoundingClientRect()
+        setAnchor({ left: rect.left, bottom: rect.bottom })
+        setOpen(value => !value)
+      }
+      const openMenu = open && others.length > 0
+      const viewportWidth = typeof window === 'undefined' ? 1024 : window.innerWidth
+      const menuLeft = anchor === null ? 8 : Math.max(8, Math.min(anchor.left, viewportWidth - 448))
+      const menu = openMenu ? h(Portal, {
+        onKeyDown: (event) => {
+          if (event.key !== 'Escape') return
+          event.preventDefault()
+          setOpen(false)
+          buttonRef.current?.focus()
+        },
+      }, h('div', {
+        ref: menuRef,
+        role: 'menu',
+        'aria-label': t('others'),
+        'data-git-worktree-menu': '',
+        style: {
+          position: 'fixed',
+          left: `${Math.round(menuLeft)}px`,
+          top: `${Math.round((anchor?.bottom ?? 0) + 4)}px`,
+          zIndex: 1100,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '2px',
+          boxSizing: 'border-box',
+          maxWidth: 'min(440px, calc(100vw - 16px))',
+          maxHeight: 'min(60vh, 320px)',
+          overflow: 'auto',
+          padding: '6px',
+          borderRadius: 'var(--dsw-radius-panel)',
+          border: '1px solid var(--dsw-alias-border-l2)',
+          background: 'var(--dsw-alias-bg-layer-2)',
+          boxShadow: 'var(--dsw-elevation-prominent)',
+        },
+      }, others.map((entry, index) => {
         const copy = entryCopy(entry, t)
-        return h('span', { key: entry.checkout ?? `${entry.directory}-${String(index)}`, title: copy.tooltip, style: anchorStyle },
-          h('span', { style: pillStyle, 'aria-label': copy.label, tabIndex: 0 },
-            h('span', { style: labelStyle }, copy.directoryText),
-            h('span', { style: sepStyle, 'aria-hidden': true }, '·'),
-            h('span', { style: labelStyle }, copy.branchText),
-            h('span', { style: sepStyle, 'aria-hidden': true }, '·'),
-            h('span', { style: labelStyle }, copy.worktreeText)))
-      }))
+        return h('div', {
+          key: entry.checkout ?? `${entry.directory}-${String(index)}`,
+          role: 'menuitem',
+          title: copy.tooltip,
+          'data-git-worktree-entry': '',
+          style: { display: 'flex', alignItems: 'center', minWidth: 0 },
+        }, h('span', { style: { ...pillStyle, padding: '4px 8px', color: 'var(--dsw-alias-label-secondary)' }, 'aria-label': copy.label, tabIndex: 0 },
+          h(EntryText, { copy })))
+      }))) : null
+
+      return h(React.Fragment, null,
+        h('span', {
+          'data-composer-stat': 'git-worktree-status',
+          'data-git-worktree-status': '',
+          style: containerStyle,
+        }, others.length > 0 ? h('button', {
+          ref: buttonRef,
+          type: 'button',
+          title: primaryCopy.tooltip,
+          style: buttonPillStyle,
+          'aria-label': ariaLabel,
+          'aria-haspopup': 'menu',
+          'aria-expanded': open,
+          onClick: toggle,
+        }, h(EntryText, { copy: primaryCopy })) : h('span', {
+          title: primaryCopy.tooltip,
+          style: pillStyle,
+          'aria-label': primaryCopy.label,
+          tabIndex: 0,
+        }, h(EntryText, { copy: primaryCopy }))),
+        menu)
     }
 
     return {
