@@ -290,11 +290,13 @@ window.__ModuleLoader__.load({
       .dsh-tb-menu-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px;
         color: var(--dsw-alias-menu-icon); }
       .dsh-tb-menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .dsh-tb-quick-button { flex: none; margin-left: 2px; padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent);
-        border-radius: var(--dsw-radius-sm); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);
-        color: var(--dsw-alias-state-warn-label); font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; }
-      .dsh-tb-quick-button:hover { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent); }
-      .dsh-tb-quick-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
+      .dsh-tb-pending-button { display: inline-flex; align-items: center; flex: none; padding: 1px 8px;
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 28%, transparent);
+        border-radius: var(--dsw-radius-sm); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent);
+        color: var(--dsw-alias-state-warn-label); font: inherit; font-size: 11px; line-height: 16px; white-space: nowrap;
+        cursor: pointer; }
+      .dsh-tb-pending-button:hover { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 24%, transparent); }
+      .dsh-tb-pending-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
       .dsh-tb-modal-mask { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center;
         padding: 24px; background: var(--dsw-alias-bg-mask-1); }
       .dsh-tb-modal { width: min(360px, 100%); box-sizing: border-box; padding: 20px; border-radius: var(--dsw-radius-lg);
@@ -1103,12 +1105,13 @@ window.__ModuleLoader__.load({
           row.pinned ? h('span', { className: 'dsh-tb-pin', title: t('pinned') }, h(MenuItemIcon, { kind: 'pin', size: 12 })) : null,
           h('span', { className: 'dsh-tb-title' }, row.title)),
           (row.pendingKind !== undefined || row.hasDraft || row.running || row.unread) ? h('div', { className: 'dsh-tb-hints' },
-            row.pendingKind !== undefined ? h('span', { className: 'dsh-tb-badge is-warning' }, pendingTextOf(row.pending, t)) : null,
-            row.pending !== undefined && quickLabelOf(row.pending, t) !== null
-              ? h('button', {
-                type: 'button', className: 'dsh-tb-quick-button',
-                onClick: (event) => { event.stopPropagation(); openInteraction(row) },
-              }, quickLabelOf(row.pending, t))
+            row.pendingKind !== undefined
+              ? (row.pending !== undefined && quickLabelOf(row.pending, t) !== null
+                ? h('button', {
+                  type: 'button', className: 'dsh-tb-pending-button',
+                  onClick: (event) => { event.stopPropagation(); openInteraction(row) },
+                }, pendingTextOf(row.pending, t))
+                : h('span', { className: 'dsh-tb-badge is-warning' }, pendingTextOf(row.pending, t)))
               : null,
             row.running ? h('span', { className: 'dsh-tb-badge is-processing' }, t('processingBadge')) : null,
             row.hasDraft ? h('span', { className: 'dsh-tb-badge is-draft' }, t('draftBadge')) : null,
