@@ -40,6 +40,7 @@ window.__ModuleLoader__.load({
       'renamePlaceholder': '输入会话标题',
       'save': '保存',
       'cancel': '取消',
+      'close': '关闭',
       'renameError': '重命名失败，请重试',
       'pinError': '置顶操作失败，请重试',
       'markError': '标记未读失败，请重试',
@@ -154,6 +155,7 @@ window.__ModuleLoader__.load({
       'renamePlaceholder': 'Session title',
       'save': 'Save',
       'cancel': 'Cancel',
+      'close': 'Close',
       'renameError': 'Could not rename the session. Try again.',
       'pinError': 'Could not change the pin state. Try again.',
       'markError': 'Could not change the read state. Try again.',
@@ -1558,8 +1560,7 @@ window.__ModuleLoader__.load({
             })
           }
 
-          const closeContinue = () => {
-            if (continueBusy) return
+          const resetContinueDialog = () => {
             setImagePreview(null)
             releaseContinuePreviews()
             setContinueDialog(null)
@@ -1572,6 +1573,19 @@ window.__ModuleLoader__.load({
               clearTimeout(copyTimer.current)
               copyTimer.current = null
             }
+          }
+
+          const closeContinue = () => {
+            if (continueBusy || continueDialog === null) return
+            const hasContent = continueText.trim().length > 0 || continueFiles.length > 0
+              || continueDialog.existingAttachments.length > 0
+            const hasChange = continueText !== continueDialog.original || continueFiles.length > 0
+              || continueDialog.removedIds.length > 0 || continueDialog.clearAll === true
+            if (!hasContent && !hasChange) {
+              resetContinueDialog()
+              return
+            }
+            void persistContinue(false)
           }
 
           const openUnread = (row) => {
@@ -1700,12 +1714,7 @@ window.__ModuleLoader__.load({
               if (outcome === 'blocked') throw new Error('draft input is blocked')
               if (text !== original || readDraftText(sessionId) !== text) writeDraftTextToStorage(sessionId, text)
               if (sessions?.phase === 'ready') setDrafts(readDraftFlags(sessions.ids))
-              releaseContinuePreviews()
-              setContinueDialog(null)
-              setContinueText('')
-              setContinueFiles([])
-              setContinueError(null)
-              setImagePreview(null)
+              resetContinueDialog()
               if (openAfter) openSession(sessionId)
             } catch {
               setContinueError(t('continueError'))
@@ -1807,22 +1816,55 @@ window.__ModuleLoader__.load({
             }
           }
 
-          const clearContinueContent = () => {
-            if (continueBusy) return
-            setContinueText('')
-            releaseContinuePreviews()
-            setContinueFiles([])
-            setImagePreview(null)
+          const clearContinueContent = async () => {
+            if (continueDialog === null || continueBusy) return
+            setContinueBusy(true)
             setContinueError(null)
-            setContinueDialog(previous => previous === null ? previous : {
-              ...previous,
-              existingAttachments: [],
-              removedIds: [
-                ...previous.removedIds,
-                ...previous.existingAttachments.map(attachment => attachment.id),
-              ],
-              clearAll: true,
-            })
+            try {
+              const sessionsService = ctx.get('sessions')
+              const conversation = ctx.get('conversation')
+              if (sessionsService === undefined || conversation?.input?.requestDraftInitialization === undefined) {
+                throw new Error('session input service unavailable')
+              }
+              const sessionId = continueDialog.row.sessionId
+              await sessionsService.using(
+                sessionId,
+                { source: 'workspaceOperation' },
+                (reference) => {
+                  const shell = conversation.input.for(reference.binding.ctx)
+                  for (const id of shell.state.getSnapshot().attachmentIds ?? []) {
+                    if (shell.removeAttachment(id)) conversation.releaseDraftAttachment(id)
+                  }
+                  const result = conversation.input.requestDraftInitialization(reference.binding, {
+                    prompt: '',
+                    whenDraftExists: 'replace',
+                  })
+                  if (result === 'blocked') throw new Error('draft input is blocked')
+                },
+              )
+              releaseContinuePreviews()
+              setContinueText('')
+              setContinueFiles([])
+              setImagePreview(null)
+              setOutputCopied(false)
+              if (copyTimer.current !== null) {
+                clearTimeout(copyTimer.current)
+                copyTimer.current = null
+              }
+              setContinueDialog(previous => previous === null ? previous : {
+                ...previous,
+                original: '',
+                existingAttachments: [],
+                removedIds: [],
+                clearAll: false,
+              })
+              writeDraftTextToStorage(sessionId, '')
+              if (sessions?.phase === 'ready') setDrafts(readDraftFlags(sessions.ids))
+            } catch {
+              setContinueError(t('continueError'))
+            } finally {
+              setContinueBusy(false)
+            }
           }
 
           const toggleArchive = async (row) => {
@@ -2308,6 +2350,12 @@ window.__ModuleLoader__.load({
                 placeholder: t('continuePlaceholder'),
                 'aria-label': t('continuePlaceholder'),
                 onChange: (event) => { setContinueText(event.target.value) },
+                onKeyDown: (event) => {
+                  if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
+                  if (event.nativeEvent?.isComposing === true) return
+                  event.preventDefault()
+                  if (!continueBusy && canSubmit) void submitContinue(false)
+                },
                 onPaste: pasteFiles,
                 onDragOver: (event) => { event.preventDefault() },
                 onDrop: (event) => {
@@ -2364,12 +2412,12 @@ window.__ModuleLoader__.load({
             h('div', { className: 'dsh-tb-modal-actions' },
               h('button', {
                 type: 'button', className: 'dsh-tb-modal-button secondary', disabled: continueBusy,
-                onClick: clearContinueContent,
+                onClick: () => { void clearContinueContent() },
               }, t('continueClear')),
               h('button', {
                 type: 'button', className: 'dsh-tb-modal-button secondary', disabled: continueBusy,
                 onClick: closeContinue,
-              }, t('cancel')),
+              }, t('close')),
               h('button', {
                 type: 'button', className: 'dsh-tb-modal-button secondary',
                 disabled: continueBusy || (continueText.trim().length === 0 && continueFiles.length === 0
