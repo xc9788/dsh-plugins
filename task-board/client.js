@@ -1,0 +1,455 @@
+window.__ModuleLoader__.load({
+  id: '@local/task-board',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const NS = 'taskBoard'
+    const PANEL_ID = 'task-board'
+    const ROUTE_PATH = '/local-plugin/task-board'
+    const STATUSES = ['planned', 'todo', 'doing', 'done', 'paused']
+
+    const zh = {
+      'panel': '任务看板',
+      'title': '任务看板',
+      'subtitle': '按状态查看所有会话任务',
+      'allWorkspaces': '全部工作区',
+      'workspaceFilter': '筛选工作区',
+      'searchPlaceholder': '搜索会话标题或工作区',
+      'loading': '正在读取任务看板…',
+      'retry': '重试',
+      'dismiss': '关闭',
+      'loadError': '无法读取任务状态，当前显示自动推断的状态',
+      'saveError': '状态保存失败，请重试',
+      'changeStatus': '更改任务状态',
+      'emptyColumn': '暂无会话',
+      'blankTitle': '新会话',
+      'unnamed': '未命名会话',
+      'ungrouped': '未分组',
+      'archived': '已归档',
+      'running': '运行中',
+      'time.justNow': '刚刚',
+      'time.minutes': '{count} 分钟前',
+      'time.hours': '{count} 小时前',
+      'time.days': '{count} 天前',
+      'status.planned': '待规划',
+      'status.todo': '待办',
+      'status.doing': '进行中',
+      'status.done': '已完成',
+      'status.paused': '已暂停',
+    }
+    const en = {
+      'panel': 'Task board',
+      'title': 'Task board',
+      'subtitle': 'All session tasks grouped by status',
+      'allWorkspaces': 'All workspaces',
+      'workspaceFilter': 'Filter by workspace',
+      'searchPlaceholder': 'Search session title or workspace',
+      'loading': 'Loading task board…',
+      'retry': 'Retry',
+      'dismiss': 'Dismiss',
+      'loadError': 'Cannot read task statuses; showing inferred statuses',
+      'saveError': 'Could not save the status. Try again.',
+      'changeStatus': 'Change task status',
+      'emptyColumn': 'No sessions',
+      'blankTitle': 'New session',
+      'unnamed': 'Untitled session',
+      'ungrouped': 'Ungrouped',
+      'archived': 'Archived',
+      'running': 'Running',
+      'time.justNow': 'just now',
+      'time.minutes': '{count}m ago',
+      'time.hours': '{count}h ago',
+      'time.days': '{count}d ago',
+      'status.planned': 'Planned',
+      'status.todo': 'To do',
+      'status.doing': 'In progress',
+      'status.done': 'Done',
+      'status.paused': 'Paused',
+    }
+
+    const STYLE = `
+      .dsh-tb-page { display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; min-height: 0;
+        overflow: hidden; box-sizing: border-box; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+        font-size: 14px; line-height: 1.6; }
+      .dsh-tb-content { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0;
+        padding: 0 clamp(24px, 4vw, 48px) 24px; box-sizing: border-box; }
+      .dsh-tb-heading { display: flex; flex: none; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+        gap: 16px; padding-top: 28px; margin-bottom: 20px; }
+      [data-platform='darwin'] .dsh-tb-heading { padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px)); }
+      .dsh-tb-heading-text { min-width: 0; }
+      .dsh-tb-heading h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; }
+      .dsh-tb-heading p { margin: 4px 0 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-tools { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .dsh-tb-filter, .dsh-tb-search { height: 32px; box-sizing: border-box; padding: 0 10px; border: 0.5px solid var(--dsw-alias-border-l2);
+        border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+        font: inherit; font-size: 13px; line-height: 20px; outline: none; }
+      .dsh-tb-search { width: min(240px, 32vw); min-width: 150px; }
+      .dsh-tb-filter:focus-visible, .dsh-tb-search:focus-visible { border-color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-search::placeholder { color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-notice { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 10px;
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 28%, transparent);
+        border-radius: var(--dsw-radius-md); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 7%, transparent);
+        color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
+      .dsh-tb-notice span { min-width: 0; flex: 1; }
+      .dsh-tb-link-button { border: 0; padding: 0 4px; background: transparent; color: var(--dsw-alias-state-business-primary);
+        font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; }
+      .dsh-tb-link-button:hover { text-decoration: underline; }
+      .dsh-tb-board { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 12px;
+        overflow-x: auto; padding-bottom: 6px; --dsh-scrollbar-width: 9px; --dsh-scrollbar-thumb-border: 2px; }
+      .dsh-tb-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-layer-2); }
+      .dsh-tb-column.is-over { border-color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-column-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 10px 12px; border-bottom: 0.5px solid var(--dsw-alias-border-l2); font-size: 13px; line-height: 20px; font-weight: 500; }
+      .dsh-tb-column-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+      .dsh-tb-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-label-caption); }
+      .dsh-tb-dot[data-status='todo'] { background: var(--dsw-alias-state-warn-primary); }
+      .dsh-tb-dot[data-status='doing'] { background: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-dot[data-status='done'] { background: var(--dsw-alias-state-success-primary); }
+      .dsh-tb-dot[data-status='paused'] { background: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px;
+        box-sizing: border-box; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-interactive-bg-hover);
+        color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; font-weight: 400; font-variant-numeric: tabular-nums; }
+      .dsh-tb-list { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; padding: 8px; overflow-y: auto;
+        --dsh-scrollbar-width: 8px; --dsh-scrollbar-thumb-border: 2px; }
+      .dsh-tb-card { display: flex; flex: none; flex-direction: column; gap: 6px; padding: 8px; box-sizing: border-box;
+        border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-base);
+        cursor: grab; }
+      .dsh-tb-card:hover { border-color: var(--dsw-alias-border-l3); }
+      .dsh-tb-card.is-dragging { opacity: 0.45; }
+      .dsh-tb-card-main { display: flex; align-items: flex-start; gap: 6px; width: 100%; min-width: 0; margin: 0; padding: 0;
+        border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+      .dsh-tb-card-main:disabled { cursor: default; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-card-main:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px;
+        border-radius: var(--dsw-radius-sm); }
+      .dsh-tb-running { flex: none; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%;
+        background: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-title { display: -webkit-box; min-width: 0; overflow: hidden; font-size: 13px; line-height: 20px; font-weight: 500;
+        overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+      .dsh-tb-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 16px;
+        color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-workspace { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-time { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .dsh-tb-card-select { width: 100%; height: 24px; box-sizing: border-box; padding: 0 6px; border: 0;
+        border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-interactive-bg-hover);
+        color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer;
+        outline: none; }
+      .dsh-tb-card-select:disabled { cursor: default; opacity: 0.6; }
+      .dsh-tb-card-select:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+      .dsh-tb-empty { padding: 16px 8px; text-align: center; font-size: 12px; line-height: 18px;
+        color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-loading { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px;
+        color: var(--dsw-alias-label-tertiary); font-size: 13px; line-height: 20px; }
+      .dsh-tb-spinner { width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--dsw-alias-border-l3);
+        border-top-color: var(--dsw-alias-state-business-primary); border-radius: 50%; animation: dsh-tb-spin 1s linear infinite; }
+      @keyframes dsh-tb-spin { to { transform: rotate(360deg); } }
+      .dsh-tb-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+        white-space: nowrap; border: 0; }
+      @media (max-width: 1180px) { .dsh-tb-board { grid-template-columns: repeat(5, minmax(240px, 1fr)); } }
+      @media (max-width: 767px) { .dsh-tb-content { padding-inline: 20px; }
+        .dsh-tb-search { width: 100%; min-width: 0; } .dsh-tb-tools { width: 100%; } .dsh-tb-filter { flex: 1; min-width: 0; } }
+    `
+
+    function normalizeTasks(data) {
+      const tasks = data !== null && typeof data === 'object' && data.tasks !== null
+        && typeof data.tasks === 'object' && !Array.isArray(data.tasks) ? data.tasks : {}
+      const out = {}
+      for (const [sessionId, entry] of Object.entries(tasks)) {
+        if (entry !== null && typeof entry === 'object' && STATUSES.includes(entry.status)) {
+          out[sessionId] = { status: entry.status, updatedAt: typeof entry.updatedAt === 'number' ? entry.updatedAt : 0 }
+        }
+      }
+      return out
+    }
+
+    function relativeTime(value, t) {
+      const elapsed = Math.max(0, Date.now() - value)
+      const minutes = Math.floor(elapsed / 60_000)
+      if (minutes < 1) return t('time.justNow')
+      if (minutes < 60) return t('time.minutes', { count: minutes })
+      const hours = Math.floor(minutes / 60)
+      if (hours < 24) return t('time.hours', { count: hours })
+      const days = Math.floor(hours / 24)
+      if (days < 30) return t('time.days', { count: days })
+      return new Date(value).toLocaleDateString()
+    }
+
+    function TaskBoardIcon({ size = 18, active = false }) {
+      return h('svg', {
+        width: size, height: size, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true',
+        style: { color: 'currentColor', opacity: active ? 1 : 0.9, display: 'block' },
+      },
+      h('rect', { x: 3, y: 4, width: 5, height: 16, rx: 1.5, stroke: 'currentColor', strokeWidth: 1.6 }),
+      h('rect', { x: 9.5, y: 4, width: 5, height: 11, rx: 1.5, stroke: 'currentColor', strokeWidth: 1.6 }),
+      h('rect', { x: 16, y: 4, width: 5, height: 7, rx: 1.5, stroke: 'currentColor', strokeWidth: 1.6 }))
+    }
+
+    return {
+      inject: ['slots', 'locale'],
+      apply(ctx) {
+        const t = ctx.locale.bind(NS)
+        ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'task-board: locale')
+        const openSession = (sessionId) => {
+          const uiWorkspace = ctx.get('uiWorkspace')
+          if (uiWorkspace !== undefined) uiWorkspace.openSession(sessionId)
+        }
+
+        const TaskBoardPage = (props) => {
+          const { useSessions, useWorkspaces, t } = props
+          const sessions = useSessions(state => state)
+          const workspaces = useWorkspaces(state => state)
+          const [tasks, setTasks] = React.useState({})
+          const [statusPhase, setStatusPhase] = React.useState('loading')
+          const [loadError, setLoadError] = React.useState(false)
+          const [actionError, setActionError] = React.useState(false)
+          const [reloadToken, setReloadToken] = React.useState(0)
+          const [workspaceFilter, setWorkspaceFilter] = React.useState('all')
+          const [query, setQuery] = React.useState('')
+          const [dragOver, setDragOver] = React.useState(null)
+          const [draggingId, setDraggingId] = React.useState(null)
+          const [savingId, setSavingId] = React.useState(null)
+          const savingRef = React.useRef(null)
+
+          React.useEffect(() => {
+            let disposed = false
+            setStatusPhase('loading')
+            setLoadError(false)
+            fetch(ROUTE_PATH, {
+              method: 'GET', credentials: 'same-origin', headers: { accept: 'application/json' }, cache: 'no-store',
+            }).then((response) => {
+              if (!response.ok) throw new Error(`task board request failed: ${response.status}`)
+              return response.json()
+            }).then((data) => {
+              if (disposed) return
+              setTasks(normalizeTasks(data))
+              setStatusPhase('ready')
+            }).catch(() => {
+              if (disposed) return
+              setTasks({})
+              setStatusPhase('error')
+              setLoadError(true)
+            })
+            return () => { disposed = true }
+          }, [reloadToken])
+
+          const workspaceBySession = React.useMemo(() => {
+            const map = new Map()
+            for (const workspace of workspaces?.items ?? []) {
+              for (const sessionId of workspace.sessionIds ?? []) map.set(sessionId, workspace)
+            }
+            return map
+          }, [workspaces])
+
+          const archivedSet = React.useMemo(
+            () => new Set(workspaces?.archivedSessionIds ?? []),
+            [workspaces],
+          )
+
+          const allRows = React.useMemo(() => {
+            if (sessions?.phase !== 'ready') return []
+            const result = []
+            for (const sessionId of sessions.ids) {
+              const summary = sessions.byId[sessionId]
+              if (summary === undefined) continue
+              if (summary.origin === 'subagent' || summary.origin === 'side') continue
+              const workspace = workspaceBySession.get(sessionId)
+              const stored = tasks[sessionId]?.status
+              const archived = archivedSet.has(sessionId)
+              const status = STATUSES.includes(stored)
+                ? stored
+                : archived ? 'paused' : summary.blank ? 'planned' : summary.running ? 'doing' : 'done'
+              result.push({
+                sessionId,
+                title: summary.blank ? t('blankTitle') : (summary.title || summary.displayTitle || t('unnamed')),
+                workspaceTitle: workspace?.title ?? t('ungrouped'),
+                workspacePath: workspace?.path,
+                updatedAt: summary.updatedAt ?? 0,
+                running: summary.running === true,
+                archived,
+                status,
+              })
+            }
+            return result
+          }, [sessions, workspaceBySession, archivedSet, tasks, t])
+
+          const rows = React.useMemo(() => {
+            const normalized = query.trim().toLowerCase()
+            return allRows
+              .filter(row => workspaceFilter === 'all' || row.workspaceTitle === workspaceFilter)
+              .filter(row => normalized.length === 0
+                || row.title.toLowerCase().includes(normalized)
+                || row.workspaceTitle.toLowerCase().includes(normalized))
+              .sort((left, right) => right.updatedAt - left.updatedAt)
+          }, [allRows, workspaceFilter, query])
+
+          const columns = React.useMemo(() => {
+            const grouped = Object.fromEntries(STATUSES.map(status => [status, []]))
+            for (const row of rows) grouped[row.status].push(row)
+            return grouped
+          }, [rows])
+
+          const updateStatus = async (sessionId, status) => {
+            if (!STATUSES.includes(status) || savingRef.current !== null) return
+            savingRef.current = sessionId
+            setSavingId(sessionId)
+            setActionError(false)
+            try {
+              const response = await fetch(ROUTE_PATH, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'content-type': 'application/json', accept: 'application/json' },
+                body: JSON.stringify({ sessionId, status }),
+              })
+              if (!response.ok) throw new Error(`task board update failed: ${response.status}`)
+              const data = await response.json()
+              setTasks(normalizeTasks(data))
+              if (statusPhase === 'error') {
+                setStatusPhase('ready')
+                setLoadError(false)
+              }
+            } catch {
+              setActionError(true)
+            } finally {
+              savingRef.current = null
+              setSavingId(null)
+            }
+          }
+
+          if (sessions?.phase !== 'ready' || statusPhase === 'loading') {
+            return h(React.Fragment, null,
+              h('style', null, STYLE),
+              h('div', { className: 'dsh-tb-page' },
+                h('div', { className: 'dsh-tb-loading' },
+                  h('span', { className: 'dsh-tb-spinner', 'aria-hidden': true }),
+                  t('loading'))))
+          }
+
+          const workspaceTitles = [...new Set((workspaces?.items ?? []).map(item => item.title))]
+          const notice = loadError || actionError
+
+          const renderCard = (row) => h('div', {
+            key: row.sessionId,
+            className: `dsh-tb-card${draggingId === row.sessionId ? ' is-dragging' : ''}`,
+            draggable: savingId === null,
+            onDragStart: (event) => {
+              if (savingId !== null) { event.preventDefault(); return }
+              event.dataTransfer.effectAllowed = 'move'
+              event.dataTransfer.setData('application/x-dsh-task-session', row.sessionId)
+              event.dataTransfer.setData('text/plain', row.sessionId)
+              setDraggingId(row.sessionId)
+            },
+            onDragEnd: () => { setDraggingId(null); setDragOver(null) },
+          },
+          h('button', {
+            type: 'button',
+            className: 'dsh-tb-card-main',
+            disabled: row.archived,
+            title: row.workspacePath ? `${row.title} · ${row.workspacePath}` : row.title,
+            onClick: () => { if (!row.archived) openSession(row.sessionId) },
+          },
+          row.running ? h('span', { className: 'dsh-tb-running', title: t('running'), 'aria-label': t('running') }) : null,
+          h('span', { className: 'dsh-tb-title' }, row.title)),
+          h('div', { className: 'dsh-tb-card-meta' },
+            h('span', { className: 'dsh-tb-workspace', title: row.workspaceTitle }, row.workspaceTitle),
+            row.archived ? h('span', { className: 'dsh-tb-time' }, t('archived')) : null,
+            h('span', { className: 'dsh-tb-time' }, relativeTime(row.updatedAt, t))),
+          h('select', {
+            className: 'dsh-tb-card-select',
+            value: row.status,
+            disabled: savingId !== null,
+            'aria-label': `${t('changeStatus')}：${row.title}`,
+            onClick: (event) => { event.stopPropagation() },
+            onChange: (event) => { void updateStatus(row.sessionId, event.target.value) },
+          }, STATUSES.map(option => h('option', { key: option, value: option }, t(`status.${option}`)))))
+
+          const renderColumn = (status) => {
+            const items = columns[status]
+            return h('section', {
+              key: status,
+              className: `dsh-tb-column${dragOver === status ? ' is-over' : ''}`,
+              'data-task-column': status,
+              onDragOver: (event) => {
+                event.preventDefault()
+                if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'move'
+                if (dragOver !== status) setDragOver(status)
+              },
+              onDragLeave: (event) => {
+                if (event.currentTarget.contains(event.relatedTarget)) return
+                if (dragOver === status) setDragOver(null)
+              },
+              onDrop: (event) => {
+                event.preventDefault()
+                setDragOver(null)
+                setDraggingId(null)
+                const sessionId = event.dataTransfer?.getData('application/x-dsh-task-session')
+                  || event.dataTransfer?.getData('text/plain')
+                if (typeof sessionId === 'string' && sessionId.length > 0) void updateStatus(sessionId, status)
+              },
+            },
+            h('div', { className: 'dsh-tb-column-head' },
+              h('span', { className: 'dsh-tb-column-title' },
+                h('span', { className: 'dsh-tb-dot', 'data-status': status, 'aria-hidden': true }),
+                t(`status.${status}`)),
+              h('span', { className: 'dsh-tb-count', 'aria-label': `${items.length}` }, items.length)),
+            h('div', { className: 'dsh-tb-list' },
+              items.length === 0
+                ? h('div', { className: 'dsh-tb-empty' }, t('emptyColumn'))
+                : items.map(renderCard)))
+          }
+
+          return h(React.Fragment, null,
+            h('style', null, STYLE),
+            h('div', { className: 'dsh-tb-page' },
+              h('div', { className: 'dsh-tb-content' },
+                h('div', { className: 'dsh-tb-heading' },
+                  h('div', { className: 'dsh-tb-heading-text' },
+                    h('h1', null, t('title')),
+                    h('p', null, t('subtitle'))),
+                  h('div', { className: 'dsh-tb-tools' },
+                    h('select', {
+                      className: 'dsh-tb-filter',
+                      'aria-label': t('workspaceFilter'),
+                      title: t('workspaceFilter'),
+                      value: workspaceFilter,
+                      onChange: (event) => { setWorkspaceFilter(event.target.value) },
+                    },
+                    h('option', { value: 'all' }, t('allWorkspaces')),
+                    workspaceTitles.map(title => h('option', { key: title, value: title }, title))),
+                    h('input', {
+                      className: 'dsh-tb-search',
+                      type: 'search',
+                      value: query,
+                      placeholder: t('searchPlaceholder'),
+                      'aria-label': t('searchPlaceholder'),
+                      onChange: (event) => { setQuery(event.target.value) },
+                    }))),
+                notice ? h('div', { className: 'dsh-tb-notice', role: 'alert' },
+                  h('span', null, loadError ? t('loadError') : t('saveError')),
+                  loadError ? h('button', {
+                    type: 'button', className: 'dsh-tb-link-button',
+                    onClick: () => { setReloadToken(value => value + 1) },
+                  }, t('retry')) : null,
+                  h('button', {
+                    type: 'button', className: 'dsh-tb-link-button',
+                    onClick: () => { if (loadError) setLoadError(false); if (actionError) setActionError(false) },
+                  }, t('dismiss'))) : null,
+                h('div', { className: 'dsh-tb-board' },
+                  STATUSES.map(renderColumn)))))
+        }
+
+        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+          name: 'sidebar.panellist',
+          id: PANEL_ID,
+          order: 5,
+          label: () => t('panel'),
+          locale: NS,
+        }, TaskBoardIcon))
+        ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main',
+          key: PANEL_ID,
+          locale: NS,
+        }, TaskBoardPage))
+      },
+    }
+  },
+})

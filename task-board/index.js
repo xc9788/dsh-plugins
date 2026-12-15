@@ -1,0 +1,156 @@
+/** Host half: persists per-Session task board statuses. */
+
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
+
+export const name = 'task-board'
+export const inject = ['webServer']
+
+/** Exact Host route used by the Client half. */
+export const ROUTE_PATH = '/local-plugin/task-board'
+
+const MAX_BODY_BYTES = 64 * 1024
+const MAX_SESSION_ID_LENGTH = 200
+const STATUSES = new Set(['planned', 'todo', 'doing', 'done', 'paused'])
+
+let writeTail = Promise.resolve()
+
+/** @returns {string} The durable task board state path under the resolved DSH home. */
+function statePath() {
+  const home = process.env.DSH_HOME?.trim() || join(homedir(), '.dsh')
+  return join(home, 'data', 'task-board', 'state.json')
+}
+
+/** @returns {{ version: number, tasks: Record<string, { status: string, updatedAt: number }> }} Empty state. */
+function emptyState() {
+  return { version: 1, tasks: {} }
+}
+
+/** @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }> }>} Stored state. */
+async function readState() {
+  let text
+  try {
+    text = await readFile(statePath(), 'utf8')
+  } catch (error) {
+    if (error !== null && typeof error === 'object' && 'code' in error
+      && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) return emptyState()
+    throw Object.assign(new Error('cannot read task board state', { cause: error }), { status: 500, code: 'state-read-failed' })
+  }
+  let parsed
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    throw Object.assign(new Error('invalid task board state file'), { status: 500, code: 'state-read-failed' })
+  }
+  if (parsed === null || typeof parsed !== 'object' || parsed.version !== 1
+    || parsed.tasks === null || typeof parsed.tasks !== 'object' || Array.isArray(parsed.tasks)) {
+    throw Object.assign(new Error('invalid task board state file'), { status: 500, code: 'state-read-failed' })
+  }
+  const tasks = {}
+  for (const [sessionId, entry] of Object.entries(parsed.tasks)) {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)
+      || typeof entry.status !== 'string' || !STATUSES.has(entry.status)
+      || typeof entry.updatedAt !== 'number' || !Number.isFinite(entry.updatedAt)) {
+      throw Object.assign(new Error('invalid task board state entry'), { status: 500, code: 'state-read-failed' })
+    }
+    tasks[sessionId] = { status: entry.status, updatedAt: entry.updatedAt }
+  }
+  return { version: 1, tasks }
+}
+
+/** @param {{ version: number, tasks: Record<string, { status: string, updatedAt: number }> }} state - State to persist. @returns {Promise<void>} */
+async function persistState(state) {
+  const file = statePath()
+  await mkdir(dirname(file), { recursive: true })
+  const temporary = `${file}.${process.pid}.${Date.now()}.tmp`
+  try {
+    await writeFile(temporary, `${JSON.stringify(state, null, 2)}\n`, 'utf8')
+    await rename(temporary, file)
+  } catch (error) {
+    await rm(temporary, { force: true }).catch(() => {})
+    throw error
+  }
+}
+
+/** @param {() => Promise<unknown>} task - Serialized state mutation. @returns {Promise<unknown>} */
+function serialized(task) {
+  const run = writeTail.then(task, task)
+  writeTail = run.then(() => {}, () => {})
+  return run
+}
+
+/** @param {import('node:http').ServerResponse} res - Response. @param {number} status - Status. @param {unknown} payload - JSON body. */
+function sendJson(res, status, payload) {
+  res.statusCode = status
+  res.setHeader('content-type', 'application/json; charset=utf-8')
+  res.setHeader('cache-control', 'no-store')
+  res.end(JSON.stringify(payload))
+}
+
+/** @param {import('node:http').IncomingMessage} req - Incoming request. @returns {Promise<unknown>} Parsed JSON body. */
+async function readJsonBody(req) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.byteLength
+    if (size > MAX_BODY_BYTES) throw new Error('request body too large')
+    chunks.push(chunk)
+  }
+  return JSON.parse(Buffer.concat(chunks, size).toString('utf8'))
+}
+
+/** @param {unknown} body - Request body. @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }> }>} Updated state. */
+async function mutate(body) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    throw Object.assign(new Error('invalid request'), { status: 400, code: 'invalid-request' })
+  }
+  const { sessionId, status } = body
+  if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_SESSION_ID_LENGTH) {
+    throw Object.assign(new Error('invalid session id'), { status: 400, code: 'invalid-session-id' })
+  }
+  if (typeof status !== 'string' || !STATUSES.has(status)) {
+    throw Object.assign(new Error('invalid status'), { status: 400, code: 'invalid-status' })
+  }
+  return await serialized(async () => {
+    const state = await readState()
+    state.tasks[sessionId] = { status, updatedAt: Date.now() }
+    await persistState(state)
+    return state
+  })
+}
+
+/**
+ * Register the owner-only read/update route for task board statuses.
+ * @param {import('@deepseek-ai/cordis').Context} ctx - Host context carrying WebServer.
+ */
+export function apply(ctx) {
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: ROUTE_PATH,
+    auth: 'required',
+    handler: async (req, res, peer) => {
+      if (peer?.principal.kind !== 'owner') {
+        sendJson(res, 403, { error: 'forbidden' })
+        return
+      }
+      try {
+        if (req.method === 'GET') {
+          sendJson(res, 200, await readState())
+          return
+        }
+        if (req.method === 'POST') {
+          sendJson(res, 200, await mutate(await readJsonBody(req)))
+          return
+        }
+        res.setHeader('allow', 'GET, POST')
+        sendJson(res, 405, { error: 'method-not-allowed' })
+      } catch (error) {
+        const status = error !== null && typeof error === 'object' && typeof error.status === 'number' ? error.status : 500
+        const code = error !== null && typeof error === 'object' && typeof error.code === 'string' ? error.code : 'internal'
+        if (status === 500) console.warn('task-board: request failed', error)
+        sendJson(res, status, { error: code })
+      }
+    },
+  }), `task-board: GET/POST ${ROUTE_PATH}`)
+}
