@@ -347,12 +347,11 @@ async function mutate(ctx, body) {
       throw Object.assign(new Error('invalid session ids'), { status: 400, code: 'invalid-session-ids' })
     }
     const registry = ctx.get('workspaceRegistry')
-    if (registry === undefined) {
-      throw Object.assign(new Error('workspace registry unavailable'), { status: 503, code: 'workspace-registry-unavailable' })
-    }
-    const archived = new Set(registry.archivedSessionIds)
-    if (sessionIds.some(id => !archived.has(id))) {
-      throw Object.assign(new Error('only archived sessions can be deleted'), { status: 409, code: 'session-not-archived' })
+    if (registry !== undefined) {
+      const archived = new Set(registry.archivedSessionIds)
+      if (sessionIds.some(id => !archived.has(id))) {
+        throw Object.assign(new Error('only archived sessions can be deleted'), { status: 409, code: 'session-not-archived' })
+      }
     }
     return await serialized(async () => {
       const state = await readState()

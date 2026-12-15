@@ -22,6 +22,8 @@ window.__ModuleLoader__.load({
       'saveError': '状态保存失败，请重试',
       'archiveError': '归档操作失败；如果会话仍在运行，请先停止或使用侧栏归档',
       'archiveAction': '归档',
+      'deleteAction': '删除',
+      'deleteError': '删除失败，请重试',
       'draftBadge': '输入中',
       'draftActionHint': '点击继续会话',
       'processingBadge': '处理中',
@@ -163,6 +165,8 @@ window.__ModuleLoader__.load({
       'saveError': 'Could not save the status. Try again.',
       'archiveError': 'Could not archive the session; stop it first or use the sidebar archive action if it is still running',
       'archiveAction': 'Archive',
+      'deleteAction': 'Delete',
+      'deleteError': 'Could not delete the session. Try again.',
       'draftBadge': 'Draft',
       'draftActionHint': 'Continue conversation',
       'processingBadge': 'Working',
@@ -583,6 +587,8 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-tertiary); cursor: pointer; }
       .dsh-tb-card-action:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover);
         color: var(--dsw-alias-label-secondary); }
+      .dsh-tb-card-action.is-delete:hover:not(:disabled) { color: var(--dsw-alias-state-error-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); }
       .dsh-tb-card-action:disabled { cursor: default; opacity: 0.5; }
       .dsh-tb-card-action:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
       .dsh-tb-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
@@ -743,6 +749,14 @@ window.__ModuleLoader__.load({
           h('path', { d: 'M4 17h6' }),
           h('path', { d: 'M17 14v7' }),
           h('path', { d: 'M13.5 17.5h7' }))
+      }
+      if (kind === 'delete') {
+        return h('svg', common,
+          h('path', { d: 'M4 7h16' }),
+          h('path', { d: 'M9 7V5h6v2' }),
+          h('path', { d: 'M6 7l1 13h10l1-13' }),
+          h('path', { d: 'M10 11v6' }),
+          h('path', { d: 'M14 11v6' }))
       }
       if (kind === 'batch') {
         return h('svg', common,
@@ -1204,6 +1218,7 @@ window.__ModuleLoader__.load({
           const [draggingId, setDraggingId] = React.useState(null)
           const [savingId, setSavingId] = React.useState(null)
           const [archivingId, setArchivingId] = React.useState(null)
+          const [deletingId, setDeletingId] = React.useState(null)
           const [drafts, setDrafts] = React.useState({})
           const [now, setNow] = React.useState(() => Date.now())
           const [hovered, setHovered] = React.useState(null)
@@ -2297,6 +2312,35 @@ window.__ModuleLoader__.load({
             }
           }
 
+          const deleteArchivedRow = async (row) => {
+            if (!row.archived || deletingId !== null || archivingId !== null) return
+            setDeletingId(row.sessionId)
+            setActionError(null)
+            try {
+              const response = await fetch(ROUTE_PATH, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'content-type': 'application/json', accept: 'application/json' },
+                body: JSON.stringify({ action: 'delete', sessionIds: [row.sessionId] }),
+              })
+              if (!response.ok) throw new Error(`task board delete failed: ${response.status}`)
+              const data = await response.json()
+              setTasks(normalizeTasks(data))
+              setPins(normalizePins(data))
+              setHidden(normalizeHidden(data))
+              setSelectedIds((previous) => {
+                const next = { ...previous }
+                delete next[row.sessionId]
+                return next
+              })
+              setTaskMenu(null)
+            } catch {
+              setActionError('deleteError')
+            } finally {
+              setDeletingId(null)
+            }
+          }
+
           const toggleSelected = (sessionId) => {
             setSelectedIds((previous) => {
               const next = { ...previous }
@@ -2457,12 +2501,16 @@ window.__ModuleLoader__.load({
                   : relativeTime(row.updatedAt, now, t, row.status === 'done' && !row.running))),
               h('button', {
                 type: 'button',
-                className: 'dsh-tb-card-action',
-                disabled: archivingId !== null,
-                title: row.archived ? t('unarchiveAction') : t('archiveAction'),
-                'aria-label': `${row.archived ? t('unarchiveAction') : t('archiveAction')}：${row.title}`,
-                onClick: (event) => { event.stopPropagation(); void toggleArchive(row) },
-              }, h(MenuItemIcon, { kind: row.archived ? 'unarchive' : 'archive', size: 13 }))))
+                className: `dsh-tb-card-action${row.archived ? ' is-delete' : ''}`,
+                disabled: archivingId !== null || deletingId !== null,
+                title: row.archived ? t('deleteAction') : t('archiveAction'),
+                'aria-label': `${row.archived ? t('deleteAction') : t('archiveAction')}：${row.title}`,
+                onClick: (event) => {
+                  event.stopPropagation()
+                  if (row.archived) void deleteArchivedRow(row)
+                  else void toggleArchive(row)
+                },
+              }, h(MenuItemIcon, { kind: row.archived ? 'delete' : 'archive', size: 13 }))))
           }
 
           const renderColumn = (status) => {
@@ -2537,7 +2585,7 @@ window.__ModuleLoader__.load({
             const viewportWidth = typeof window === 'undefined' ? 1024 : window.innerWidth
             const viewportHeight = typeof window === 'undefined' ? 768 : window.innerHeight
             const menuLeft = Math.max(8, Math.min(taskMenu.x, viewportWidth - 208))
-            const menuTop = Math.max(8, Math.min(taskMenu.y, viewportHeight - 190))
+            const menuTop = Math.max(8, Math.min(taskMenu.y, viewportHeight - 236))
             const row = taskMenu.row
             const actions = [
               { key: 'pin', label: row.pinned ? t('unpinAction') : t('pinAction'), icon: 'pin', disabled: row.archived,
@@ -2549,6 +2597,12 @@ window.__ModuleLoader__.load({
                 disabled: row.archived, run: () => { void toggleUnread(row) } },
               { key: 'copy', label: t('copySessionId'), icon: 'copy', run: () => { void copySessionId(row) } },
             ]
+            if (row.archived) {
+              actions.push({
+                key: 'delete', label: t('deleteAction'), icon: 'delete',
+                run: () => { setTaskMenu(null); void deleteArchivedRow(row) },
+              })
+            }
             contextMenu = h(Portal, null, h('div', {
               ref: menuRef,
               role: 'menu',
