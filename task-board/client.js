@@ -894,7 +894,7 @@ window.__ModuleLoader__.load({
               const pending = live?.pendingInteraction
               const pendingKind = pending?.kind
               const waiting = pendingKind !== undefined
-              const hasDraft = drafts[sessionId] === true
+              const hasDraft = drafts[sessionId] === true || (summary.retainedBy?.draft ?? 0) > 0
               const unread = live?.completionUnread === true && !archived
               const pinned = pins[sessionId] === true
               const status = STATUSES.includes(stored)
