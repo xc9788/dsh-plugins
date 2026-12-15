@@ -495,7 +495,7 @@ window.__ModuleLoader__.load({
       return picker === null ? modal : picker
     }
 
-    function WorkspaceDirectoriesControl({ sessionId, useWorkspaces, useProjection, useDocumentPortal, t }) {
+    function WorkspaceDirectoriesControlImpl({ sessionId, useWorkspaces, useProjection, useDocumentPortal, listDirectory, createDirectory, t }) {
       const workspaces = useWorkspaces(state => state.items)
       const cwd = useProjection('workingDirectory')
       const workspace = workspaces.find(item => Array.isArray(item.sessionIds) && item.sessionIds.includes(sessionId))
@@ -581,16 +581,8 @@ window.__ModuleLoader__.load({
           error,
           t,
           Portal,
-          listDirectory: (path, signal) => {
-            const uiWorkspace = ctx.get('uiWorkspace')
-            if (uiWorkspace === undefined) throw new Error('workspace directory service unavailable')
-            return uiWorkspace.listDirectory(path, signal)
-          },
-          createDirectory: (path, name) => {
-            const uiWorkspace = ctx.get('uiWorkspace')
-            if (uiWorkspace === undefined) throw new Error('workspace directory service unavailable')
-            return uiWorkspace.createDirectory(path, name)
-          },
+          listDirectory,
+          createDirectory,
           onAdd: async (paths) => { await update('add', paths) },
           onRemove: async (path) => { await update('remove', path) },
           onClose: () => { setManagerOpen(false) },
@@ -602,6 +594,19 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'multi-directory-workspace: locale')
+        const listDirectory = (path, signal) => {
+          const uiWorkspace = ctx.get('uiWorkspace')
+          if (uiWorkspace === undefined) throw new Error('workspace directory service unavailable')
+          return uiWorkspace.listDirectory(path, signal)
+        }
+        const createDirectory = (path, name) => {
+          const uiWorkspace = ctx.get('uiWorkspace')
+          if (uiWorkspace === undefined) throw new Error('workspace directory service unavailable')
+          return uiWorkspace.createDirectory(path, name)
+        }
+        const WorkspaceDirectoriesControl = (props) => h(WorkspaceDirectoriesControlImpl, {
+          ...props, listDirectory, createDirectory,
+        })
 
         const WorkspaceDirectoryMenuEntry = (props) => {
           const { sessionId, useMenuOpenState, useWorkspaces, useDocumentPortal, t } = props
@@ -661,16 +666,8 @@ window.__ModuleLoader__.load({
               error,
               t,
               Portal,
-              listDirectory: (path, signal) => {
-                const uiWorkspace = ctx.get('uiWorkspace')
-                if (uiWorkspace === undefined) throw new Error('workspace directory service unavailable')
-                return uiWorkspace.listDirectory(path, signal)
-              },
-              createDirectory: (path, name) => {
-                const uiWorkspace = ctx.get('uiWorkspace')
-                if (uiWorkspace === undefined) throw new Error('workspace directory service unavailable')
-                return uiWorkspace.createDirectory(path, name)
-              },
+              listDirectory,
+              createDirectory,
               onAdd: async (paths) => { await update('add', paths) },
               onRemove: async (path) => { await update('remove', path) },
               onClose: () => { setOpen(false) },
@@ -704,16 +701,8 @@ window.__ModuleLoader__.load({
             busy,
             t: props.t,
             Portal,
-            listDirectory: (path, signal) => {
-              const uiWorkspace = ctx.get('uiWorkspace')
-              if (uiWorkspace === undefined) throw new Error('workspace directory service unavailable')
-              return uiWorkspace.listDirectory(path, signal)
-            },
-            createDirectory: (path, name) => {
-              const uiWorkspace = ctx.get('uiWorkspace')
-              if (uiWorkspace === undefined) throw new Error('workspace directory service unavailable')
-              return uiWorkspace.createDirectory(path, name)
-            },
+            listDirectory,
+            createDirectory,
             onConfirm: confirm,
             onCancel: () => { if (!busy) props.onCancel() },
           })
