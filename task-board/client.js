@@ -407,7 +407,7 @@ window.__ModuleLoader__.load({
         overflow: hidden; box-sizing: border-box; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
         font-size: 14px; line-height: 1.6; }
       .dsh-tb-content { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0;
-        padding: 0 28px 16px 20px; box-sizing: border-box; }
+        padding: 0 28px 8px 20px; box-sizing: border-box; }
       .dsh-tb-heading { display: flex; flex: none; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
         gap: 16px; padding-top: 10px; margin-bottom: 16px;
         padding-left: max(0px, calc(var(--dsh-frame-leading-clearance, 0px) - 20px)); }
@@ -887,7 +887,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-modal.dsh-tb-office { width: min(1920px, 100%, max(calc((100dvh - 230px) * 1.75 + 124px), min(1240px, calc((100dvh - 230px) * 2.05 + 124px)))); max-height: calc(100dvh - 8px);
         display: flex; flex-direction: column;
         padding: 0; overflow: hidden; background: var(--dsw-alias-bg-layer-2); }
-      .dsh-tb-office-page { padding: 0 28px 16px 20px; }
+      .dsh-tb-office-page { padding: 0 28px 8px 20px; }
       .dsh-tb-office-page .dsh-tb-office { flex: 1 1 0%; width: 100%; max-width: none; max-height: none; min-height: 0;
         margin: 0; border-radius: 0; box-shadow: none; background: var(--dsw-alias-bg-base); }
       .dsh-tb-office-page .dsh-tb-office-head { padding: 10px 0 6px;
