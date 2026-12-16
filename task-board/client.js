@@ -149,13 +149,27 @@ window.__ModuleLoader__.load({
       'office.open': '打开 2.5D 像素办公室',
       'office.button': '2.5D 办公室',
       'office.title': '2.5D 像素办公室',
-      'office.subtitle': '按任务状态固定四列办公区，通道连接各列；当前看板视图中的每个会话都对应一位像素员工',
+      'office.subtitle': '按任务状态固定四列办公区与总裁办公室；当前看板视图中的每个会话都对应一位像素员工',
       'office.summary': '实时 · {count} 位员工在岗',
       'office.close': '关闭像素办公室',
       'office.compressed': '压缩区 · 还有 {count} 位',
       'office.hover.lastActivity': '最后活动：{time}',
       'office.hover.completedAt': '完成时间：{time}',
       'office.hover.workspace': '工作区：{name}',
+      'office.presidentOffice': '总裁办公室',
+      'office.presidentRole': '总裁',
+      'office.president': '梁文锋',
+      'office.secretaries': '秘书 {count}',
+      'office.secretarySessionHint': '点击打开最近会话：{title}（{time}）',
+      'office.secretaryNoSession': '暂无对应会话',
+      'office.modelsLoading': '正在读取可用模型…',
+      'office.modelsError': '模型列表暂时不可用',
+      'office.modelsEmpty': '暂无可用模型',
+      'office.quickInfo': '快速信息检索',
+      'office.quickInfoShort': '检索',
+      'office.quickInfoHeading': '{target} · 最近 10 条',
+      'office.quickInfoEmpty': '暂无最近信息',
+      'office.quickInfoOpen': '打开会话',
       'trigger.command': '指令',
       'trigger.skill': '技能',
       'trigger.reference': '引用',
@@ -311,13 +325,27 @@ window.__ModuleLoader__.load({
       'office.open': 'Open the 2.5D pixel office',
       'office.button': '2.5D office',
       'office.title': '2.5D pixel office',
-      'office.subtitle': 'Four fixed status columns joined by aisles; every session in the current board view is a pixel worker',
+      'office.subtitle': 'Four fixed status columns joined by aisles, plus the executive office; every session in the current board view is a pixel worker',
       'office.summary': 'Live · {count} workers on duty',
       'office.close': 'Close the pixel office',
       'office.compressed': 'Compressed · {count} more',
       'office.hover.lastActivity': 'Last activity: {time}',
       'office.hover.completedAt': 'Completed: {time}',
       'office.hover.workspace': 'Workspace: {name}',
+      'office.presidentOffice': 'Executive office',
+      'office.presidentRole': 'President',
+      'office.president': 'Liang Wenfeng',
+      'office.secretaries': 'Secretaries {count}',
+      'office.secretarySessionHint': 'Click to open the latest session: {title} ({time})',
+      'office.secretaryNoSession': 'No matching session yet',
+      'office.modelsLoading': 'Loading available models…',
+      'office.modelsError': 'Model list is temporarily unavailable',
+      'office.modelsEmpty': 'No models available',
+      'office.quickInfo': 'Quick info',
+      'office.quickInfoShort': 'Info',
+      'office.quickInfoHeading': '{target} · latest 10',
+      'office.quickInfoEmpty': 'No recent items',
+      'office.quickInfoOpen': 'Open session',
       'trigger.command': 'Commands',
       'trigger.skill': 'Skills',
       'trigger.reference': 'References',
@@ -709,10 +737,12 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-button:hover { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, var(--dsw-alias-bg-base));
         color: var(--dsw-alias-label-primary); }
       .dsh-tb-office-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
-      .dsh-tb-modal.dsh-tb-office { width: min(1520px, 100%); max-height: calc(100dvh - 16px); display: flex; flex-direction: column;
+      .dsh-tb-modal-mask.dsh-tb-office-mask { padding: 4px; }
+      .dsh-tb-modal.dsh-tb-office { width: min(1920px, 100%, calc((100dvh - 268px) * 1.75 + 124px)); max-height: calc(100dvh - 8px);
+        display: flex; flex-direction: column;
         padding: 0; overflow: hidden; background: var(--dsw-alias-bg-layer-2); }
       .dsh-tb-office-head { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-        padding: 16px 18px 12px; box-sizing: border-box; }
+        padding: 10px 16px 8px; box-sizing: border-box; }
       .dsh-tb-office-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
       .dsh-tb-office-logo { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px;
         border-radius: var(--dsw-radius-md); background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent);
@@ -743,13 +773,13 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-tertiary); cursor: pointer; }
       .dsh-tb-office-close:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
       .dsh-tb-office-close:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
-      .dsh-tb-office-floor { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; margin: 0 16px 16px;
-        padding: 12px; box-sizing: border-box; overflow: auto; border-radius: var(--dsw-radius-lg); background: #2f3545; }
-      .dsh-tb-office-labels, .dsh-tb-office-scenes { display: grid; min-width: 720px;
+      .dsh-tb-office-floor { display: flex; flex: 1; flex-direction: column; gap: 6px; min-height: 0; margin: 0 12px 10px;
+        padding: 8px; box-sizing: border-box; overflow: auto; border-radius: var(--dsw-radius-lg); background: #2f3545; }
+      .dsh-tb-office-labels, .dsh-tb-office-scenes { display: grid; min-width: 900px;
         grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr); }
       .dsh-tb-office-labels { align-items: stretch; }
       .dsh-tb-office-scenes { align-items: stretch; }
-      .dsh-tb-office-column-label { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 7px 10px; box-sizing: border-box;
+      .dsh-tb-office-column-label { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 7px 10px; box-sizing: border-box;
         border-radius: var(--dsw-radius-md); background: rgba(255, 255, 255, .08); color: #f4efe6;
         font-size: 13px; line-height: 19px; font-weight: 500; }
       .dsh-tb-office-column-label.is-todo { background: rgba(232, 166, 58, .18); box-shadow: inset 0 -2px 0 #e8a63a; }
@@ -763,10 +793,18 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-column-label.is-doing .dsh-tb-office-zone-icon { color: #8dccff; }
       .dsh-tb-office-column-label.is-done .dsh-tb-office-zone-icon { color: #9ce3b0; }
       .dsh-tb-office-column-label.is-paused .dsh-tb-office-zone-icon { color: #c9b8ef; }
+      .dsh-tb-office-column-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .dsh-tb-office-zone-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px;
         margin-left: auto; padding: 0 6px; box-sizing: border-box; border-radius: var(--dsw-radius-sm);
         background: rgba(255, 255, 255, .12); color: #f4efe6;
         font-size: 12px; line-height: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+      .dsh-tb-office-quick { display: inline-flex; align-items: center; justify-content: center; gap: 3px; flex: none; height: 22px;
+        margin: 0; padding: 0 6px; box-sizing: border-box; border: 1px solid rgba(255, 255, 255, .16);
+        border-radius: var(--dsw-radius-sm); background: rgba(255, 255, 255, .08); color: #f4efe6;
+        font: inherit; font-size: 11px; line-height: 16px; white-space: nowrap; cursor: pointer; }
+      .dsh-tb-office-quick:hover { background: rgba(255, 255, 255, .2); border-color: rgba(255, 255, 255, .32); }
+      .dsh-tb-office-quick:focus-visible { outline: 2px solid #f4efe6; outline-offset: 2px; }
+      .dsh-tb-office-quick-label { pointer-events: none; }
       .dsh-tb-office-column { display: flex; min-width: 0; overflow: hidden; border-radius: var(--dsw-radius-md);
         box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
       .dsh-tb-office-column svg { display: block; width: 100%; height: auto; }
@@ -780,6 +818,96 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-aisle::after { content: ''; position: absolute; left: 50%; top: 10px; bottom: 10px; width: 2px;
         transform: translateX(-1px);
         background: repeating-linear-gradient(180deg, rgba(51, 42, 61, .42) 0 8px, transparent 8px 16px); }
+      .dsh-tb-office-exec { position: relative; flex: none; min-width: 900px; height: 112px; overflow: hidden; border-radius: var(--dsw-radius-md);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); color: #f7eddc; }
+      .dsh-tb-office-exec-bg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+      .dsh-tb-office-exec-head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+        gap: 8px; height: 26px; padding: 4px 10px 0; box-sizing: border-box; }
+      .dsh-tb-office-exec-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .dsh-tb-office-exec-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px;
+        border-radius: 50%; background: rgba(255, 215, 120, .16); color: #ffd166; }
+      .dsh-tb-office-exec-title strong { font-size: 13px; line-height: 18px; font-weight: 500; color: #fff4dc;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, .6); white-space: nowrap; }
+      .dsh-tb-office-exec-pill { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; box-sizing: border-box;
+        border-radius: 999px; background: rgba(255, 215, 120, .14); color: #ffe9b8; font-size: 10px; line-height: 14px; white-space: nowrap; }
+      .dsh-tb-office-exec .dsh-tb-office-quick { background: rgba(20, 16, 15, .55); border-color: rgba(255, 215, 120, .35); color: #f9edcf; }
+      .dsh-tb-office-exec .dsh-tb-office-quick:hover { background: rgba(42, 33, 27, .8); border-color: rgba(255, 215, 120, .68); }
+      .dsh-tb-office-exec-body { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 10px;
+        height: calc(112px - 26px); padding: 0 10px 8px; box-sizing: border-box; }
+      .dsh-tb-office-exec-president { display: flex; align-items: center; gap: 8px; flex: none; height: 100%; padding-bottom: 2px;
+        box-sizing: border-box; }
+      .dsh-tb-office-exec-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 58px; height: 58px;
+        overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #f3d58d, #7a532e 74%);
+        border: 2px solid rgba(255, 215, 120, .65); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+      .dsh-tb-office-exec-avatar svg { display: block; width: 100%; height: 100%; }
+      .dsh-tb-office-exec-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 4px 8px; box-sizing: border-box;
+        border-radius: var(--dsw-radius-sm); background: rgba(22, 17, 16, .58); border: 1px solid rgba(255, 215, 120, .28); }
+      .dsh-tb-office-exec-role { font-size: 10px; line-height: 14px; color: #ffd98a; }
+      .dsh-tb-office-exec-name { font-size: 14px; line-height: 19px; font-weight: 500; color: #fff6e2; white-space: nowrap; }
+      .dsh-tb-office-exec-secretaries { display: flex; align-items: flex-end; gap: 6px; flex: 1; min-width: 0; height: 100%;
+        padding: 0 2px 2px; box-sizing: border-box; overflow-x: auto; overflow-y: hidden;
+        scrollbar-width: thin; scrollbar-color: rgba(255, 215, 120, .35) transparent; }
+      .dsh-tb-office-exec-empty { display: flex; align-items: center; height: 100%; padding: 0 8px; color: #f0dfc0;
+        font-size: 12px; line-height: 18px; opacity: .86; }
+      .dsh-tb-office-secretary { position: relative; display: flex; flex-direction: column; align-items: center;
+        justify-content: flex-end; gap: 2px; flex: none; width: 92px; height: 70px; padding: 5px 4px 4px; box-sizing: border-box;
+        border: 1px solid rgba(255, 215, 120, .28); border-radius: 8px; background: rgba(20, 17, 22, .62);
+        color: #f7f0e2; font: inherit; cursor: pointer; text-shadow: 0 1px 1px rgba(0, 0, 0, .5); }
+      .dsh-tb-office-secretary:hover:not(:disabled) { background: rgba(48, 37, 30, .85); border-color: rgba(255, 215, 120, .68); }
+      .dsh-tb-office-secretary:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+      .dsh-tb-office-secretary:disabled { cursor: default; opacity: .52; }
+      .dsh-tb-office-secretary-avatar { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
+        width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: linear-gradient(180deg, #2c3548, #191f2c);
+        border: 1px solid rgba(255, 255, 255, .28); }
+      .dsh-tb-office-secretary.is-linked .dsh-tb-office-secretary-avatar { border-color: rgba(132, 231, 170, .7);
+        box-shadow: 0 0 0 2px rgba(132, 231, 170, .12); }
+      .dsh-tb-office-secretary-avatar svg { display: block; width: 100%; height: 100%; }
+      .dsh-tb-office-secretary-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font-size: 11px; line-height: 15px; font-weight: 500; }
+      .dsh-tb-office-quickpop { position: fixed; z-index: 1400; width: 332px; max-height: min(560px, calc(100dvh - 16px));
+        overflow-y: auto; box-sizing: border-box; padding: 10px; border: 1px solid var(--dsw-alias-border-l2);
+        border-radius: var(--dsw-radius-md); background: var(--dsw-specific-menu); color: var(--dsw-alias-label-primary);
+        box-shadow: var(--dsw-elevation-prominent); font-size: 12px; line-height: 18px; }
+      .dsh-tb-office-quickpop-head { margin-bottom: 6px; padding: 0 2px; font-size: 12px; line-height: 18px; font-weight: 500; }
+      .dsh-tb-office-quickpop-list { display: flex; flex-direction: column; gap: 2px; }
+      .dsh-tb-office-quickpop-empty { padding: 14px 4px; text-align: center; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-office-quickpop-item { display: flex; align-items: flex-start; gap: 8px; width: 100%; box-sizing: border-box; padding: 6px;
+        border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary);
+        font: inherit; text-align: left; cursor: pointer; }
+      .dsh-tb-office-quickpop-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
+      .dsh-tb-office-quickpop-item:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+      .dsh-tb-office-quickpop-item.is-disabled { cursor: default; opacity: .72; }
+      .dsh-tb-office-quickpop-item.is-disabled:hover { background: transparent; }
+      .dsh-tb-office-quickpop-dot { flex: none; width: 7px; height: 7px; margin-top: 5px; border-radius: 50%;
+        background: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-office-quickpop-dot.is-todo { background: var(--dsw-alias-state-warn-primary); }
+      .dsh-tb-office-quickpop-dot.is-doing { background: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-office-quickpop-dot.is-done { background: var(--dsw-alias-state-success-primary); }
+      .dsh-tb-office-quickpop-dot.is-paused { background: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-office-quickpop-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+      .dsh-tb-office-quickpop-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+      .dsh-tb-office-quickpop-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+        color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
+      .dsh-tb-office-quickpop-ws { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-office-quickpop-tag { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; box-sizing: border-box;
+        border-radius: 999px; background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary);
+        font-size: 10px; line-height: 14px; white-space: nowrap; }
+      .dsh-tb-office-quickpop-tag.is-todo { color: var(--dsw-alias-state-warn-label);
+        background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 13%, transparent); }
+      .dsh-tb-office-quickpop-tag.is-doing { color: var(--dsw-alias-state-business-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 11%, transparent); }
+      .dsh-tb-office-quickpop-tag.is-done { color: var(--dsw-alias-state-success-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }
+      .dsh-tb-office-quickpop-tag.is-paused { color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-office-quickpop-tag.is-pending { color: var(--dsw-alias-state-warn-label);
+        background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 18%, transparent); }
+      .dsh-tb-office-quickpop-tag.is-running { color: var(--dsw-alias-state-business-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent); }
+      .dsh-tb-office-quickpop-tag.is-draft { color: var(--dsw-alias-state-done-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 14%, transparent); }
+      .dsh-tb-office-quickpop-tag.is-unread { color: var(--dsw-alias-state-success-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); }
+      .dsh-tb-office-quickpop-tag.is-archived { color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-office-worker { transform-box: fill-box; transform-origin: 50% 100%; cursor: default; }
       .dsh-tb-office-worker.is-idle { animation: dsh-tb-office-idle 2.8s ease-in-out infinite;
         animation-delay: var(--dsh-office-delay, 0ms); }
@@ -828,6 +956,8 @@ window.__ModuleLoader__.load({
         background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 18%, transparent); }
       .dsh-tb-office-chip.is-running { color: var(--dsw-alias-state-business-primary);
         background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent); }
+      .dsh-tb-office-chip.is-draft { color: var(--dsw-alias-state-done-primary);
+        background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 14%, transparent); }
       .dsh-tb-office-chip.is-unread { color: var(--dsw-alias-state-success-primary);
         background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); }
       .dsh-tb-office-chip.is-archived { color: var(--dsw-alias-label-tertiary); }
@@ -1409,8 +1539,8 @@ window.__ModuleLoader__.load({
     const OFFICE_MONITOR = '#2c3245'
     const OFFICE_MONITOR_DARK = '#1f2535'
     const OFFICE_SCREEN_OFF = '#0e1118'
-    const OFFICE_CAP = 200
-    const OFFICE_MIN_SEATS = 48
+    const OFFICE_CAP = 80
+    const OFFICE_MIN_SEATS = 40
     const OFFICE_THEMES = {
       todo: {
         backdrop: '#6d593d', wall: '#f5d88c', wallLow: '#e8c267', trim: '#c2933f',
@@ -1454,19 +1584,19 @@ window.__ModuleLoader__.load({
     }
 
     function officeWorkerGrid(count) {
-      const area = { x: 14, y: 186, w: 252, h: 450 }
+      const area = { x: 14, y: 196, w: 252, h: 378 }
       const seats = Math.max(OFFICE_MIN_SEATS, Math.min(count, OFFICE_CAP))
       const cols = Math.max(1, Math.round(Math.sqrt(seats * (area.w / area.h) * 1.5)))
       const rows = Math.ceil(seats / cols)
       const cellW = Math.min(area.w / cols, 46)
-      const cellH = Math.min(area.h / rows, 34)
+      const cellH = Math.min(area.h / rows, 42)
       const gridW = cols * cellW
       const gridH = rows * cellH
       return {
         cols, rows, cellW, cellH,
         startX: area.x + (area.w - gridW) / 2,
         startY: area.y + (area.h - gridH) / 2,
-        scale: Math.max(0.55, Math.min(1.75, Math.min(cellW / 12, cellH / 18))),
+        scale: Math.max(0.55, Math.min(2.25, Math.min(cellW / 12, cellH / 18))),
       }
     }
 
@@ -1478,7 +1608,7 @@ window.__ModuleLoader__.load({
       const look = officeWorkerLook(row)
       const pending = row.pendingKind !== undefined
       const motion = pending ? 'is-alert'
-        : row.running === true ? 'is-doing'
+        : (row.running === true || (row.hasDraft === true && row.archived !== true)) ? 'is-doing'
           : row.status === 'done' ? 'is-done'
             : row.status === 'paused' ? 'is-paused' : 'is-idle'
       const delay = -((index * 197) % 2600)
@@ -1901,10 +2031,10 @@ window.__ModuleLoader__.load({
       const scale = grid.scale
       const deskTop = -5 * scale
       const deskHeight = -deskTop
-      const monitorHeight = Math.min(8.5, Math.max(7, 5 * scale))
-      const monitorWidth = Math.min(12.5, Math.max(10, 7.8 * scale))
+      const monitorHeight = Math.min(11, Math.max(7, 5 * scale))
+      const monitorWidth = Math.min(15, Math.max(10, 7.8 * scale))
       const monitorTop = deskTop - 1.5 - monitorHeight
-      const keyboardWidth = Math.min(9.5, Math.max(7, 6 * scale))
+      const keyboardWidth = Math.min(12, Math.max(7, 6 * scale))
       const nodes = [
         h('rect', { key: 'desk-shadow', x: left + 1, y: -0.5, width: width - 2, height: 4, fill: 'rgba(45,32,35,0.2)' }),
         h('rect', { key: 'desk', x: left, y: deskTop, width, height: deskHeight, fill: OFFICE_DESK, stroke: OFFICE_OUTLINE, strokeWidth: 1.2 }),
@@ -1922,8 +2052,10 @@ window.__ModuleLoader__.load({
       for (let column = 0; column < grid.cols; column += 1) {
         const cx = left + (column + 0.5) * grid.cellW
         const worker = rowItems[column]
-        const active = worker !== undefined && worker.running === true
+        const drafting = worker !== undefined && worker.hasDraft === true && worker.archived !== true
+        const processing = worker !== undefined && worker.running === true
           && worker.pendingKind === undefined && worker.unread !== true
+        const active = drafting || processing
         const screenWidth = monitorWidth - 2.4
         const screenHeight = monitorHeight - 1.8
         const screenX = cx - screenWidth / 2
@@ -1938,10 +2070,16 @@ window.__ModuleLoader__.load({
             fill: active ? theme.screen : OFFICE_SCREEN_OFF,
           }))
         if (active) {
-          nodes.push(
-            h('rect', { key: `line-a-${column}`, x: screenX + 1.2, y: screenY + 1.2, width: screenWidth * 0.52, height: 0.7, fill: 'rgba(255,255,255,0.82)' }),
-            h('rect', { key: `line-b-${column}`, x: screenX + 1.2, y: screenY + 2.6, width: screenWidth * 0.34, height: 0.7, fill: 'rgba(255,255,255,0.58)' }),
-            h('rect', { key: `cursor-${column}`, x: screenX + 1.2 + screenWidth * 0.34 + 0.6, y: screenY + 2.5, width: 1, height: 0.9, fill: '#ffffff' }))
+          if (drafting && !processing) {
+            nodes.push(
+              h('rect', { key: `draft-line-${column}`, x: screenX + 1.2, y: screenY + 2.4, width: screenWidth * 0.54, height: 0.8, fill: 'rgba(255,255,255,0.76)' }),
+              h('rect', { key: `draft-cursor-${column}`, x: screenX + 1.2 + screenWidth * 0.54 + 0.7, y: screenY + 1.8, width: 1, height: 2.2, fill: '#ffffff' }))
+          } else {
+            nodes.push(
+              h('rect', { key: `line-a-${column}`, x: screenX + 1.2, y: screenY + 1.2, width: screenWidth * 0.52, height: 0.7, fill: 'rgba(255,255,255,0.82)' }),
+              h('rect', { key: `line-b-${column}`, x: screenX + 1.2, y: screenY + 2.6, width: screenWidth * 0.34, height: 0.7, fill: 'rgba(255,255,255,0.58)' }),
+              h('rect', { key: `cursor-${column}`, x: screenX + 1.2 + screenWidth * 0.34 + 0.6, y: screenY + 2.5, width: 1, height: 0.9, fill: '#ffffff' }))
+          }
         } else {
           nodes.push(
             h('rect', { key: `glare-${column}`, x: screenX + 1.4, y: screenY + 2.6, width: screenWidth * 0.24, height: 0.6, fill: 'rgba(255,255,255,0.08)' }),
@@ -1957,20 +2095,20 @@ window.__ModuleLoader__.load({
 
     function officeCompressedArea(extra, t) {
       const nodes = [
-        h('rect', { key: 'panel', x: 10, y: 644, width: 260, height: 46, rx: 6, fill: '#2d3343', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
-        h('rect', { key: 'panel-inner', x: 14, y: 648, width: 252, height: 38, rx: 4, fill: 'rgba(255,255,255,0.04)' }),
-        h('rect', { key: 'divider', x: 56, y: 656, width: 2, height: 22, fill: 'rgba(255,255,255,0.18)' }),
+        h('rect', { key: 'panel', x: 10, y: 584, width: 260, height: 46, rx: 6, fill: '#2d3343', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
+        h('rect', { key: 'panel-inner', x: 14, y: 588, width: 252, height: 38, rx: 4, fill: 'rgba(255,255,255,0.04)' }),
+        h('rect', { key: 'divider', x: 56, y: 596, width: 2, height: 22, fill: 'rgba(255,255,255,0.18)' }),
       ]
       const shirts = ['#e9776b', '#6aa1d8', '#eab34f', '#7abf89', '#a986d9', '#e58eb4']
       for (let index = 0; index < 9; index += 1) {
         const x = 19 + (index % 3) * 11
-        const y = 651 + Math.floor(index / 3) * 9
+        const y = 591 + Math.floor(index / 3) * 9
         nodes.push(
           h('rect', { key: `mini-body-${index}`, x: x + 1, y: y + 4, width: 7, height: 6, fill: shirts[index % shirts.length] }),
           h('rect', { key: `mini-head-${index}`, x, y, width: 9, height: 7, fill: '#f2c9a0', stroke: OFFICE_OUTLINE, strokeWidth: 0.8 }))
       }
       nodes.push(h('text', {
-        key: 'label', x: 68, y: 673, fill: '#f4efe6', fontSize: 11, fontWeight: 500,
+        key: 'label', x: 68, y: 613, fill: '#f4efe6', fontSize: 11, fontWeight: 500,
         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
       }, t('office.compressed', { count: extra })))
       return h('g', { key: 'compressed' }, nodes)
@@ -1988,11 +2126,11 @@ window.__ModuleLoader__.load({
             h('rect', { width: 32, height: 32, fill: theme.floor }),
             h('rect', { x: 0, y: 0, width: 16, height: 16, fill: theme.floorAlt }),
             h('rect', { x: 16, y: 16, width: 16, height: 16, fill: theme.floorAlt }))),
-        h('rect', { key: 'backdrop', x: 0, y: 0, width: 280, height: 700, fill: theme.backdrop }),
+        h('rect', { key: 'backdrop', x: 0, y: 0, width: 280, height: 640, fill: theme.backdrop }),
         h('rect', { key: 'wall', x: 8, y: 8, width: 264, height: 92, fill: theme.wall, stroke: OFFICE_OUTLINE, strokeWidth: 4 }),
         h('rect', { key: 'wall-low', x: 12, y: 74, width: 256, height: 26, fill: theme.wallLow }),
         h('rect', { key: 'trim', x: 4, y: 94, width: 272, height: 14, fill: theme.trim, stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
-        h('rect', { key: 'floor', x: 0, y: 108, width: 280, height: 586, fill: `url(#${patternId})`, stroke: OFFICE_OUTLINE, strokeWidth: 4 }),
+        h('rect', { key: 'floor', x: 0, y: 108, width: 280, height: 526, fill: `url(#${patternId})`, stroke: OFFICE_OUTLINE, strokeWidth: 4 }),
       ]
       elements.push(...officeColumnDecorNodes(status, theme))
       if (grid !== null) {
@@ -2007,7 +2145,7 @@ window.__ModuleLoader__.load({
       }
       if (extra > 0) elements.push(officeCompressedArea(extra, t))
       return h('svg', {
-        viewBox: '0 0 280 700',
+        viewBox: '0 0 280 640',
         preserveAspectRatio: 'xMidYMid meet',
         shapeRendering: 'crispEdges',
         'aria-hidden': 'true',
@@ -2015,7 +2153,249 @@ window.__ModuleLoader__.load({
       }, elements)
     }
 
-    const TaskBoardOfficeScene = React.memo(function TaskBoardOfficeScene({ groups, t, onHover, onLeave }) {
+    function OfficeQuickIcon() {
+      return h('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' },
+        h('circle', { cx: 10.5, cy: 10.5, r: 5.5, stroke: 'currentColor', strokeWidth: 2 }),
+        h('path', { d: 'M15 15l4.2 4.2', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' }),
+        h('path', { d: 'M8.5 9.5h4M8.5 12h2.5', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' }))
+    }
+
+    function officeAvatarSvg(look, role) {
+      if (role === 'president') {
+        return h('svg', { viewBox: '0 0 48 48', 'aria-hidden': 'true', focusable: 'false' },
+          h('rect', { x: 4, y: 32, width: 40, height: 16, rx: 5, fill: look.shirt }),
+          h('rect', { x: 18, y: 31, width: 12, height: 13, fill: '#f5f2ea' }),
+          h('rect', { x: 22, y: 34, width: 4, height: 3, fill: look.tie }),
+          h('rect', { x: 21, y: 37, width: 6, height: 10, fill: look.tie }),
+          h('rect', { x: 13, y: 32, width: 6, height: 14, fill: '#1b2638' }),
+          h('rect', { x: 29, y: 32, width: 6, height: 14, fill: '#1b2638' }),
+          h('rect', { x: 30, y: 41, width: 4, height: 4, fill: '#ffd166' }),
+          h('rect', { x: 20, y: 26, width: 8, height: 7, fill: look.skin }),
+          h('rect', { x: 12, y: 9, width: 24, height: 21, fill: look.skin }),
+          h('rect', { x: 12, y: 6, width: 24, height: 8, fill: look.hair }),
+          h('rect', { x: 10, y: 12, width: 3, height: 10, fill: look.hair }),
+          h('rect', { x: 35, y: 12, width: 3, height: 10, fill: look.hair }),
+          h('rect', { x: 10, y: 18, width: 3, height: 4, fill: 'rgba(255,255,255,0.28)' }),
+          h('rect', { x: 35, y: 18, width: 3, height: 4, fill: 'rgba(255,255,255,0.28)' }),
+          h('rect', { x: 16, y: 17, width: 4, height: 1, fill: '#3b3b4a', opacity: 0.7 }),
+          h('rect', { x: 28, y: 17, width: 4, height: 1, fill: '#3b3b4a', opacity: 0.7 }),
+          h('rect', { x: 14, y: 19, width: 9, height: 1.5, fill: '#2a2233' }),
+          h('rect', { x: 25, y: 19, width: 9, height: 1.5, fill: '#2a2233' }),
+          h('rect', { x: 23, y: 20, width: 2, height: 1, fill: '#2a2233' }),
+          h('rect', { x: 14, y: 20, width: 1, height: 4, fill: '#2a2233' }),
+          h('rect', { x: 33, y: 20, width: 1, height: 4, fill: '#2a2233' }),
+          h('rect', { x: 17, y: 21, width: 2, height: 2, fill: '#2a2233' }),
+          h('rect', { x: 29, y: 21, width: 2, height: 2, fill: '#2a2233' }),
+          h('rect', { x: 22, y: 26, width: 4, height: 1, fill: '#7b3c36' }))
+      }
+      return h('svg', { viewBox: '0 0 48 48', 'aria-hidden': 'true', focusable: 'false' },
+        h('rect', { x: 6, y: 33, width: 36, height: 15, rx: 5, fill: look.shirt }),
+        h('rect', { x: 20, y: 32, width: 8, height: 8, fill: '#f7f3ea', opacity: 0.88 }),
+        h('rect', { x: 23, y: 36, width: 2, height: 9, fill: '#e8b84a' }),
+        h('rect', { x: 22, y: 42, width: 6, height: 5, rx: 1, fill: '#ffffff' }),
+        h('rect', { x: 23.5, y: 43.5, width: 3, height: 1, fill: '#b8bcc8' }),
+        h('rect', { x: 20, y: 27, width: 8, height: 7, fill: look.skin }),
+        h('rect', { x: 13, y: 11, width: 22, height: 19, fill: look.skin }),
+        h('rect', { x: 13, y: 8, width: 22, height: 8, fill: look.hair }),
+        h('rect', { x: 11, y: 13, width: 3, height: 9, fill: look.hair }),
+        h('rect', { x: 34, y: 13, width: 3, height: 9, fill: look.hair }),
+        h('rect', { x: 9, y: 13, width: 3, height: 10, fill: '#2c3245' }),
+        h('rect', { x: 36, y: 13, width: 3, height: 10, fill: '#2c3245' }),
+        h('rect', { x: 11, y: 10, width: 26, height: 2, fill: '#2c3245' }),
+        h('rect', { x: 33, y: 22, width: 5, height: 2, fill: '#2c3245' }),
+        h('rect', { x: 16, y: 19, width: 2, height: 2, fill: '#2a2233' }),
+        h('rect', { x: 30, y: 19, width: 2, height: 2, fill: '#2a2233' }),
+        h('rect', { x: 22, y: 24, width: 4, height: 1, fill: '#7b3c36' }))
+    }
+
+    function officeExecBackdropNodes() {
+      const nodes = [
+        h('rect', { key: 'wall', x: 0, y: 0, width: 1200, height: 112, fill: '#3a2b27' }),
+        h('rect', { key: 'wall-sheen', x: 0, y: 0, width: 1200, height: 24, fill: 'rgba(255,255,255,0.035)' }),
+        h('rect', { key: 'wall-low', x: 0, y: 58, width: 1200, height: 14, fill: 'rgba(0,0,0,0.16)' }),
+        h('rect', { key: 'window-frame', x: 270, y: 8, width: 900, height: 56, fill: '#1b2740', stroke: '#c9a24b', strokeWidth: 3 }),
+        h('rect', { key: 'window-sky', x: 276, y: 14, width: 888, height: 44, fill: '#1b2740' }),
+        h('rect', { key: 'horizon', x: 276, y: 44, width: 888, height: 14, fill: '#26334d' }),
+        h('rect', { key: 'moon', x: 1098, y: 17, width: 10, height: 10, fill: '#ffe9a8' }),
+        h('rect', { key: 'moon-cut', x: 1102, y: 19, width: 4, height: 4, fill: '#1b2740' }),
+        h('rect', { key: 'star-1', x: 310, y: 22, width: 2, height: 2, fill: '#dfe9ff' }),
+        h('rect', { key: 'star-2', x: 352, y: 28, width: 1.5, height: 1.5, fill: '#dfe9ff' }),
+        h('rect', { key: 'star-3', x: 420, y: 19, width: 2, height: 2, fill: '#dfe9ff' }),
+        h('rect', { key: 'star-4', x: 520, y: 26, width: 1.5, height: 1.5, fill: '#dfe9ff' }),
+        h('rect', { key: 'star-5', x: 640, y: 21, width: 2, height: 2, fill: '#dfe9ff' }),
+        h('rect', { key: 'star-6', x: 760, y: 29, width: 1.5, height: 1.5, fill: '#dfe9ff' }),
+        h('rect', { key: 'star-7', x: 930, y: 20, width: 2, height: 2, fill: '#dfe9ff' }),
+        h('rect', { key: 'star-8', x: 1020, y: 30, width: 1.5, height: 1.5, fill: '#dfe9ff' }),
+        h('rect', { key: 'win-v1', x: 565, y: 14, width: 5, height: 44, fill: '#7a6338' }),
+        h('rect', { key: 'win-v2', x: 855, y: 14, width: 5, height: 44, fill: '#7a6338' }),
+        h('rect', { key: 'win-h', x: 276, y: 34, width: 888, height: 3, fill: '#7a6338' }),
+        h('rect', { key: 'trim', x: 0, y: 70, width: 1200, height: 4, fill: '#c9a24b' }),
+        h('rect', { key: 'trim-dark', x: 0, y: 74, width: 1200, height: 2, fill: 'rgba(0,0,0,0.35)' }),
+        h('rect', { key: 'floor', x: 0, y: 76, width: 1200, height: 36, fill: '#5a3f30' }),
+        h('rect', { key: 'runner', x: 20, y: 86, width: 1160, height: 24, fill: '#7a2f2f', opacity: 0.62 }),
+        h('rect', { key: 'runner-edge-top', x: 20, y: 86, width: 1160, height: 2, fill: '#c9a24b', opacity: 0.6 }),
+        h('rect', { key: 'runner-edge-bottom', x: 20, y: 108, width: 1160, height: 2, fill: '#c9a24b', opacity: 0.6 }),
+      ]
+      for (let index = 0; index < 12; index += 1) {
+        nodes.push(h('rect', { key: `panel-${index}`, x: index * 100, y: 0, width: 2, height: 72, fill: 'rgba(255,255,255,0.035)' }))
+      }
+      const buildings = [
+        { x: 294, w: 34, h: 20, fill: '#2a3852' },
+        { x: 334, w: 22, h: 28, fill: '#31415d' },
+        { x: 362, w: 40, h: 16, fill: '#28354e' },
+        { x: 410, w: 28, h: 24, fill: '#354665' },
+        { x: 446, w: 34, h: 14, fill: '#2a3852' },
+        { x: 492, w: 24, h: 26, fill: '#31415d' },
+        { x: 524, w: 38, h: 18, fill: '#28354e' },
+        { x: 590, w: 30, h: 23, fill: '#354665' },
+        { x: 632, w: 24, h: 15, fill: '#2a3852' },
+        { x: 676, w: 36, h: 27, fill: '#31415d' },
+        { x: 720, w: 28, h: 19, fill: '#28354e' },
+        { x: 770, w: 40, h: 24, fill: '#354665' },
+        { x: 820, w: 26, h: 16, fill: '#2a3852' },
+        { x: 866, w: 32, h: 28, fill: '#31415d' },
+        { x: 908, w: 24, h: 20, fill: '#28354e' },
+        { x: 948, w: 38, h: 17, fill: '#354665' },
+        { x: 1002, w: 28, h: 25, fill: '#2a3852' },
+        { x: 1040, w: 34, h: 14, fill: '#31415d' },
+        { x: 1084, w: 24, h: 21, fill: '#28354e' },
+        { x: 1120, w: 36, h: 26, fill: '#354665' },
+      ]
+      buildings.forEach((building, index) => {
+        nodes.push(h('rect', { key: `bld-${index}`, x: building.x, y: 58 - building.h, width: building.w, height: building.h, fill: building.fill }))
+        nodes.push(h('rect', { key: `bld-light-${index}`, x: building.x + 4, y: 58 - building.h + 4, width: 3, height: 2, fill: '#ffd98a', opacity: 0.75 }))
+        if (building.w > 28) {
+          nodes.push(h('rect', { key: `bld-light2-${index}`, x: building.x + building.w - 8, y: 58 - building.h + 8, width: 3, height: 2, fill: '#ffd98a', opacity: 0.55 }))
+        }
+      })
+      nodes.push(
+        h('rect', { key: 'plant-glow', x: 1124, y: 62, width: 48, height: 46, fill: '#ffe9a8', opacity: 0.08 }),
+        h('rect', { key: 'plant-pot', x: 1138, y: 88, width: 22, height: 20, fill: '#8a5139', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
+        h('rect', { key: 'plant-pot-rim', x: 1136, y: 86, width: 26, height: 4, fill: '#b06f4d', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+        h('rect', { key: 'plant-stem', x: 1147, y: 68, width: 4, height: 20, fill: '#356f49' }),
+        h('rect', { key: 'plant-leaf-0', x: 1132, y: 78, width: 13, height: 8, fill: '#4f9362' }),
+        h('rect', { key: 'plant-leaf-1', x: 1151, y: 72, width: 14, height: 9, fill: '#4f9362' }),
+        h('rect', { key: 'plant-leaf-2', x: 1138, y: 64, width: 11, height: 10, fill: '#356f49' }),
+        h('rect', { key: 'plant-leaf-3', x: 1153, y: 82, width: 12, height: 7, fill: '#356f49' }))
+      return nodes
+    }
+
+    const TaskBoardPresidentOffice = React.memo(function TaskBoardPresidentOffice({
+      rows, models, t, onQuickInfo, onQuickLeave, onOpenSecretary,
+    }) {
+      const modelGroups = Array.isArray(models?.groups) ? models.groups : []
+      const modelsStatus = typeof models?.status === 'string' ? models.status : 'idle'
+      const defaultSelection = models?.default ?? null
+      const fallbackProvider = typeof defaultSelection?.provider === 'string' ? defaultSelection.provider : undefined
+      const fallbackModelId = typeof defaultSelection?.model === 'string' ? defaultSelection.model : undefined
+      const latestByModel = new Map()
+      for (const row of rows ?? []) {
+        if (row.archived === true) continue
+        const hasSelection = typeof row.modelProvider === 'string' && typeof row.modelId === 'string'
+        const provider = hasSelection ? row.modelProvider : fallbackProvider
+        const modelId = hasSelection ? row.modelId : fallbackModelId
+        if (provider === undefined || modelId === undefined) continue
+        const key = `${provider}/${modelId}`
+        const previous = latestByModel.get(key)
+        if (previous === undefined || row.updatedAt > previous.updatedAt) latestByModel.set(key, row)
+      }
+      const seen = new Set()
+      const entries = []
+      for (const group of modelGroups) {
+        if (group === null || typeof group !== 'object') continue
+        const providerId = typeof group.id === 'string' ? group.id : ''
+        if (providerId === '') continue
+        const providerName = typeof group.name === 'string' && group.name !== '' ? group.name : providerId
+        for (const model of Array.isArray(group.models) ? group.models : []) {
+          if (model === null || typeof model !== 'object') continue
+          const modelId = typeof model.id === 'string' ? model.id : ''
+          if (modelId === '') continue
+          const key = `${providerId}/${modelId}`
+          if (seen.has(key)) continue
+          seen.add(key)
+          entries.push({
+            key, providerId, providerName, modelId,
+            name: typeof model.name === 'string' && model.name !== '' ? model.name : modelId,
+            session: latestByModel.get(key),
+          })
+        }
+      }
+      const now = Date.now()
+      let secretaryNodes
+      if (entries.length > 0) {
+        secretaryNodes = entries.map((entry) => {
+          const session = entry.session
+          const hint = session === undefined
+            ? t('office.secretaryNoSession')
+            : t('office.secretarySessionHint', {
+              title: session.title,
+              time: relativeTime(session.updatedAt, now, t, session.status === 'done' && !session.running),
+            })
+          const label = `${entry.providerName} · ${entry.name} · ${hint}`
+          const look = officeWorkerLook({ sessionId: entry.key })
+          return h('button', {
+            key: entry.key,
+            type: 'button',
+            className: `dsh-tb-office-secretary${session === undefined ? '' : ' is-linked'}`,
+            disabled: session === undefined,
+            title: label,
+            'aria-label': label,
+            onClick: session === undefined ? undefined : () => { onOpenSecretary(session.sessionId) },
+          },
+          h('span', { className: 'dsh-tb-office-secretary-avatar', 'aria-hidden': true }, officeAvatarSvg(look, 'secretary')),
+          h('span', { className: 'dsh-tb-office-secretary-name' }, entry.name))
+        })
+      } else {
+        const message = modelsStatus === 'error'
+          ? t('office.modelsError')
+          : modelsStatus === 'loading' || modelsStatus === 'idle'
+            ? t('office.modelsLoading')
+            : t('office.modelsEmpty')
+        secretaryNodes = h('div', { className: 'dsh-tb-office-exec-empty' }, message)
+      }
+      return h('section', { className: 'dsh-tb-office-exec', 'aria-label': t('office.presidentOffice') },
+        h('svg', {
+          className: 'dsh-tb-office-exec-bg',
+          viewBox: '0 0 1200 112',
+          preserveAspectRatio: 'none',
+          'aria-hidden': 'true',
+          focusable: 'false',
+        }, officeExecBackdropNodes()),
+        h('div', { className: 'dsh-tb-office-exec-head' },
+          h('div', { className: 'dsh-tb-office-exec-title' },
+            h('span', { className: 'dsh-tb-office-exec-icon', 'aria-hidden': true },
+              h('svg', { width: 12, height: 12, viewBox: '0 0 24 24', fill: 'none' },
+                h('path', { d: 'M4 17h16l1.5-9-5 3.5L12 5 7.5 11.5 2.5 8 4 17Z', stroke: 'currentColor', strokeWidth: 1.8, strokeLinejoin: 'round' }))),
+            h('strong', null, t('office.presidentOffice')),
+            entries.length > 0 ? h('span', { className: 'dsh-tb-office-exec-pill' }, t('office.secretaries', { count: entries.length })) : null),
+          h('button', {
+            type: 'button',
+            className: 'dsh-tb-office-quick',
+            'aria-label': t('office.quickInfo'),
+            onMouseEnter: (event) => { onQuickInfo(event, 'president') },
+            onMouseLeave: onQuickLeave,
+            onFocus: (event) => { onQuickInfo(event, 'president') },
+            onBlur: onQuickLeave,
+          },
+          h(OfficeQuickIcon),
+          h('span', { className: 'dsh-tb-office-quick-label' }, t('office.quickInfoShort')))),
+        h('div', { className: 'dsh-tb-office-exec-body' },
+          h('div', { className: 'dsh-tb-office-exec-president' },
+            h('div', { className: 'dsh-tb-office-exec-avatar', 'aria-hidden': true },
+              officeAvatarSvg({ skin: '#f2c9a0', hair: '#3b3b4a', shirt: '#243047', tie: '#b33a3a' }, 'president')),
+            h('div', { className: 'dsh-tb-office-exec-meta' },
+              h('span', { className: 'dsh-tb-office-exec-role' }, t('office.presidentRole')),
+              h('strong', { className: 'dsh-tb-office-exec-name' }, t('office.president')))),
+          h('div', {
+            className: 'dsh-tb-office-exec-secretaries',
+            role: 'group',
+            'aria-label': t('office.secretaries', { count: entries.length }),
+          }, secretaryNodes)))
+    })
+
+    const TaskBoardOfficeScene = React.memo(function TaskBoardOfficeScene({
+      groups, t, onHover, onLeave, onQuickInfo, onQuickLeave,
+    }) {
       const labelCells = []
       const sceneCells = []
       STATUSES.forEach((status, index) => {
@@ -2026,8 +2406,19 @@ window.__ModuleLoader__.load({
         },
         h('span', { className: 'dsh-tb-office-zone-icon', 'data-status': status, 'aria-hidden': true },
           h(MenuItemIcon, { kind: status, size: 15 })),
-        h('span', null, t(`status.${status}`)),
-        h('span', { className: 'dsh-tb-office-zone-count' }, String(items.length))))
+        h('span', { className: 'dsh-tb-office-column-name' }, t(`status.${status}`)),
+        h('span', { className: 'dsh-tb-office-zone-count' }, String(items.length)),
+        h('button', {
+          type: 'button',
+          className: 'dsh-tb-office-quick',
+          'aria-label': `${t('office.quickInfo')} · ${t(`status.${status}`)}`,
+          onMouseEnter: (event) => onQuickInfo(event, status),
+          onMouseLeave: onQuickLeave,
+          onFocus: (event) => onQuickInfo(event, status),
+          onBlur: onQuickLeave,
+        },
+        h(OfficeQuickIcon),
+        h('span', { className: 'dsh-tb-office-quick-label' }, t('office.quickInfoShort')))))
         sceneCells.push(h('div', {
           key: `scene-${status}`,
           className: `dsh-tb-office-column is-${status}`,
@@ -2037,20 +2428,67 @@ window.__ModuleLoader__.load({
           sceneCells.push(h('div', { key: `aisle-${status}`, className: 'dsh-tb-office-aisle', 'aria-hidden': true }))
         }
       })
-      return h('div', { className: 'dsh-tb-office-floor' },
+      return h(React.Fragment, null,
         h('div', { className: 'dsh-tb-office-labels' }, labelCells),
         h('div', { className: 'dsh-tb-office-scenes' }, sceneCells))
     })
 
-    const TaskBoardOffice = React.memo(function TaskBoardOffice({ groups, t, Portal, onClose }) {
+    const TaskBoardOffice = React.memo(function TaskBoardOffice({
+      groups, rows, models, t, Portal, onClose, onOpenSession,
+    }) {
       const closeRef = React.useRef(null)
+      const modalRef = React.useRef(null)
+      const quickTimer = React.useRef(null)
       const [hovered, setHovered] = React.useState(null)
+      const [quickInfo, setQuickInfo] = React.useState(null)
+      const hideQuickInfoNow = React.useCallback(() => {
+        if (quickTimer.current !== null) {
+          window.clearTimeout(quickTimer.current)
+          quickTimer.current = null
+        }
+        setQuickInfo(null)
+      }, [])
       const showTooltip = React.useCallback((event, row) => {
+        if (quickTimer.current !== null) {
+          window.clearTimeout(quickTimer.current)
+          quickTimer.current = null
+        }
+        setQuickInfo(null)
         if (event !== null && typeof event === 'object') {
           setHovered({ row, x: event.clientX, y: event.clientY })
         }
       }, [])
       const hideTooltip = React.useCallback(() => { setHovered(null) }, [])
+      const showQuickInfo = React.useCallback((event, key) => {
+        if (event !== null && typeof event === 'object' && event.currentTarget !== null) {
+          const rect = event.currentTarget.getBoundingClientRect()
+          if (quickTimer.current !== null) {
+            window.clearTimeout(quickTimer.current)
+            quickTimer.current = null
+          }
+          setHovered(null)
+          setQuickInfo({ key, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom })
+        }
+      }, [])
+      const holdQuickInfo = React.useCallback(() => {
+        if (quickTimer.current !== null) {
+          window.clearTimeout(quickTimer.current)
+          quickTimer.current = null
+        }
+      }, [])
+      const scheduleQuickInfoHide = React.useCallback(() => {
+        if (quickTimer.current !== null) window.clearTimeout(quickTimer.current)
+        quickTimer.current = window.setTimeout(() => {
+          quickTimer.current = null
+          setQuickInfo(null)
+        }, 160)
+      }, [])
+      const openLinkedSession = React.useCallback((sessionId) => {
+        hideQuickInfoNow()
+        setHovered(null)
+        onClose()
+        if (onOpenSession !== undefined) onOpenSession(sessionId)
+      }, [hideQuickInfoNow, onClose, onOpenSession])
       React.useEffect(() => {
         const restore = document.activeElement instanceof HTMLElement ? document.activeElement : null
         if (closeRef.current !== null) closeRef.current.focus()
@@ -2062,24 +2500,49 @@ window.__ModuleLoader__.load({
             return
           }
           if (event.key === 'Tab') {
-            event.preventDefault()
-            if (closeRef.current !== null) closeRef.current.focus()
+            const modal = modalRef.current
+            if (modal === null) return
+            const focusable = Array.from(modal.querySelectorAll(
+              'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            )).filter((element) => element instanceof HTMLElement)
+            if (focusable.length === 0) {
+              event.preventDefault()
+              return
+            }
+            const first = focusable[0]
+            const last = focusable[focusable.length - 1]
+            const active = document.activeElement
+            const inside = active instanceof Node && modal.contains(active)
+            if (event.shiftKey) {
+              if (!inside || active === first) {
+                event.preventDefault()
+                last.focus()
+              }
+            } else if (!inside || active === last) {
+              event.preventDefault()
+              first.focus()
+            }
           }
         }
         window.addEventListener('keydown', onKeyDown, true)
         return () => {
           window.removeEventListener('keydown', onKeyDown, true)
+          if (quickTimer.current !== null) {
+            window.clearTimeout(quickTimer.current)
+            quickTimer.current = null
+          }
           if (restore !== null) restore.focus()
         }
       }, [onClose])
       const counts = {}
       for (const status of STATUSES) counts[status] = groups[status]?.length ?? 0
       const total = STATUSES.reduce((sum, status) => sum + counts[status], 0)
+      const now = Date.now()
+      const viewportWidth = typeof window === 'undefined' ? 1280 : window.innerWidth
+      const viewportHeight = typeof window === 'undefined' ? 800 : window.innerHeight
       let tooltip = null
       if (hovered !== null) {
         const row = hovered.row
-        const viewportWidth = typeof window === 'undefined' ? 1280 : window.innerWidth
-        const viewportHeight = typeof window === 'undefined' ? 800 : window.innerHeight
         const width = 300
         const height = 150
         let left = hovered.x + 16
@@ -2088,7 +2551,6 @@ window.__ModuleLoader__.load({
         let top = hovered.y + 16
         if (top + height > viewportHeight - 8) top = hovered.y - height - 16
         top = Math.max(8, Math.min(top, viewportHeight - height - 8))
-        const now = Date.now()
         const timeText = row.status === 'done' && !row.running
           ? t('office.hover.completedAt', { time: relativeTime(row.updatedAt, now, t, false) })
           : t('office.hover.lastActivity', { time: relativeTime(row.updatedAt, now, t, false) })
@@ -2100,6 +2562,9 @@ window.__ModuleLoader__.load({
         }
         if (row.running) {
           chips.push(h('span', { key: 'running', className: 'dsh-tb-office-chip is-running' }, t('processingBadge')))
+        }
+        if (row.hasDraft) {
+          chips.push(h('span', { key: 'draft', className: 'dsh-tb-office-chip is-draft' }, t('draftBadge')))
         }
         if (row.unread) {
           chips.push(h('span', { key: 'unread', className: 'dsh-tb-office-chip is-unread' }, t('unreadBadge')))
@@ -2117,12 +2582,83 @@ window.__ModuleLoader__.load({
         h('div', { className: 'dsh-tb-office-tooltip-row' }, t('office.hover.workspace', { name: row.workspaceTitle })),
         h('div', { className: 'dsh-tb-office-tooltip-row' }, timeText))
       }
+      let quickPanel = null
+      if (quickInfo !== null) {
+        const key = quickInfo.key
+        const target = key === 'president' ? t('office.presidentOffice') : t(`status.${key}`)
+        const list = (key === 'president' ? (rows ?? []) : (groups[key] ?? []))
+          .slice()
+          .sort((left, right) => right.updatedAt - left.updatedAt)
+          .slice(0, 10)
+        const width = 332
+        const maxHeight = 560
+        let left = quickInfo.right - width
+        if (left < 8) left = 8
+        if (left + width > viewportWidth - 8) left = viewportWidth - width - 8
+        let top = quickInfo.bottom + 8
+        if (top + maxHeight > viewportHeight - 8) top = quickInfo.top - maxHeight - 8
+        top = Math.max(8, Math.min(top, viewportHeight - maxHeight - 8))
+        const items = list.map((row) => {
+          const canOpen = row.archived !== true
+          const meta = [
+            h('span', { key: 'workspace', className: 'dsh-tb-office-quickpop-ws' }, row.workspaceTitle),
+            h('span', { key: 'sep', 'aria-hidden': true }, '·'),
+            h('span', { key: 'time' }, relativeTime(row.updatedAt, now, t, row.status === 'done' && !row.running)),
+          ]
+          if (key === 'president') {
+            meta.unshift(h('span', { key: 'status', className: `dsh-tb-office-quickpop-tag is-${row.status}` }, t(`status.${row.status}`)))
+          }
+          if (row.pendingKind !== undefined) {
+            meta.push(h('span', { key: 'pending', className: 'dsh-tb-office-quickpop-tag is-pending' }, pendingTextOf(row.pending, t)))
+          }
+          if (row.running) {
+            meta.push(h('span', { key: 'running', className: 'dsh-tb-office-quickpop-tag is-running' }, t('processingBadge')))
+          }
+          if (row.hasDraft) {
+            meta.push(h('span', { key: 'draft', className: 'dsh-tb-office-quickpop-tag is-draft' }, t('draftBadge')))
+          }
+          if (row.unread) {
+            meta.push(h('span', { key: 'unread', className: 'dsh-tb-office-quickpop-tag is-unread' }, t('unreadBadge')))
+          }
+          if (row.archived) {
+            meta.push(h('span', { key: 'archived', className: 'dsh-tb-office-quickpop-tag is-archived' }, t('archived')))
+          }
+          const content = h(React.Fragment, null,
+            h('span', { className: `dsh-tb-office-quickpop-dot is-${row.status}`, 'aria-hidden': true }),
+            h('span', { className: 'dsh-tb-office-quickpop-main' },
+              h('span', { className: 'dsh-tb-office-quickpop-title' }, row.title),
+              h('span', { className: 'dsh-tb-office-quickpop-meta' }, meta)))
+          if (!canOpen) {
+            return h('div', { key: row.sessionId, className: 'dsh-tb-office-quickpop-item is-disabled', title: row.title }, content)
+          }
+          return h('button', {
+            key: row.sessionId,
+            type: 'button',
+            className: 'dsh-tb-office-quickpop-item',
+            title: `${row.title} · ${t('office.quickInfoOpen')}`,
+            onClick: () => { openLinkedSession(row.sessionId) },
+          }, content)
+        })
+        quickPanel = h('div', {
+          className: 'dsh-tb-office-quickpop',
+          role: 'region',
+          'aria-label': t('office.quickInfoHeading', { target }),
+          style: { left: `${left}px`, top: `${top}px` },
+          onMouseEnter: holdQuickInfo,
+          onMouseLeave: hideQuickInfoNow,
+        },
+        h('div', { className: 'dsh-tb-office-quickpop-head' }, t('office.quickInfoHeading', { target })),
+        items.length === 0
+          ? h('div', { className: 'dsh-tb-office-quickpop-empty' }, t('office.quickInfoEmpty'))
+          : h('div', { className: 'dsh-tb-office-quickpop-list' }, items))
+      }
       return h(Portal, null,
         h('div', {
-          className: 'dsh-tb-modal-mask',
+          className: 'dsh-tb-modal-mask dsh-tb-office-mask',
           onMouseDown: (event) => { if (event.target === event.currentTarget) onClose() },
         },
         h('div', {
+          ref: modalRef,
           className: 'dsh-tb-modal dsh-tb-office',
           role: 'dialog',
           'aria-modal': 'true',
@@ -2152,8 +2688,25 @@ window.__ModuleLoader__.load({
             }, h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' },
               h('path', { d: 'M6 6l12 12', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' }),
               h('path', { d: 'M18 6L6 18', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' }))))),
-        h(TaskBoardOfficeScene, { groups, t, onHover: showTooltip, onLeave: hideTooltip }))),
-        tooltip)
+        h('div', { className: 'dsh-tb-office-floor' },
+          h(TaskBoardPresidentOffice, {
+            rows: rows ?? [],
+            models,
+            t,
+            onQuickInfo: showQuickInfo,
+            onQuickLeave: scheduleQuickInfoHide,
+            onOpenSecretary: openLinkedSession,
+          }),
+          h(TaskBoardOfficeScene, {
+            groups,
+            t,
+            onHover: showTooltip,
+            onLeave: hideTooltip,
+            onQuickInfo: showQuickInfo,
+            onQuickLeave: scheduleQuickInfoHide,
+          })))),
+        tooltip,
+        quickPanel)
     })
     return {
       inject: ['slots', 'locale'],
@@ -2222,6 +2775,31 @@ window.__ModuleLoader__.load({
           const [hostApi, setHostApi] = React.useState(undefined)
           const [worktreeAvailable, setWorktreeAvailable] = React.useState(false)
           const [officeOpen, setOfficeOpen] = React.useState(false)
+          const [modelsState, setModelsState] = React.useState({ status: 'idle', groups: [], default: null })
+          const modelRequestRef = React.useRef(0)
+          const loadModels = React.useCallback(async () => {
+            const request = ++modelRequestRef.current
+            setModelsState(previous => ({ ...previous, status: 'loading' }))
+            try {
+              const remote = ctx.get('remote')
+              if (remote === undefined || remote.models === undefined || typeof remote.models.catalog !== 'function') {
+                throw new Error('model catalog unavailable')
+              }
+              const response = await remote.models.catalog()
+              if (request !== modelRequestRef.current) return
+              const value = response !== null && typeof response === 'object' && response.ok === true ? response.value : response
+              if (value === null || typeof value !== 'object' || !Array.isArray(value.groups)) {
+                throw new Error('invalid model catalog')
+              }
+              setModelsState({ status: 'ready', groups: value.groups, default: value.default ?? null })
+            } catch {
+              if (request !== modelRequestRef.current) return
+              setModelsState(previous => ({ ...previous, status: 'error' }))
+            }
+          }, [])
+          React.useEffect(() => {
+            if (officeOpen) void loadModels()
+          }, [officeOpen, loadModels])
           const hostOutdated = hostApi !== undefined && hostApi !== HOST_API_REVISION
           const closeOffice = React.useCallback(() => { setOfficeOpen(false) }, [])
           const quickPreviews = React.useRef(new Set())
@@ -2398,6 +2976,9 @@ window.__ModuleLoader__.load({
               if (summary.origin === 'subagent' || summary.origin === 'side') continue
               if (hidden[sessionId] === true) continue
               const workspace = workspaceBySession.get(sessionId)
+              const modelProjection = summary.projectionValues?.modelSelection
+                ?? sessions.projectionsBySession?.[sessionId]?.values?.modelSelection
+              const modelSelection = modelProjection?.next ?? modelProjection?.lastUsed ?? null
               const stored = tasks[sessionId]?.status
               const archived = archivedSet.has(sessionId)
               const live = sessionStatuses?.get(sessionId)
@@ -2424,6 +3005,8 @@ window.__ModuleLoader__.load({
                 pinned,
                 pending,
                 pendingKind,
+                modelProvider: typeof modelSelection?.provider === 'string' ? modelSelection.provider : undefined,
+                modelId: typeof modelSelection?.model === 'string' ? modelSelection.model : undefined,
                 status,
               })
             }
@@ -4461,7 +5044,15 @@ window.__ModuleLoader__.load({
             : null
 
           const officeDialog = officeOpen
-            ? h(TaskBoardOffice, { groups: columns, t, Portal, onClose: closeOffice })
+            ? h(TaskBoardOffice, {
+              groups: columns,
+              rows: allRows,
+              models: modelsState,
+              t,
+              Portal,
+              onClose: closeOffice,
+              onOpenSession: openSession,
+            })
             : null
 
           return h(React.Fragment, null,
