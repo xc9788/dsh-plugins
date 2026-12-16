@@ -13,6 +13,7 @@ export const ROUTE_PATH = '/local-plugin/task-board'
 const MAX_BODY_BYTES = 64 * 1024
 const MAX_SESSION_ID_LENGTH = 200
 const STATUSES = new Set(['todo', 'doing', 'done', 'paused'])
+const API_REVISION = '2'
 
 let writeTail = Promise.resolve()
 
@@ -320,6 +321,7 @@ function sendJson(res, status, payload) {
   res.statusCode = status
   res.setHeader('content-type', 'application/json; charset=utf-8')
   res.setHeader('cache-control', 'no-store')
+  res.setHeader('x-task-board-api', API_REVISION)
   res.end(JSON.stringify(payload))
 }
 
@@ -335,8 +337,8 @@ async function readJsonBody(req) {
   return JSON.parse(Buffer.concat(chunks, size).toString('utf8'))
 }
 
-/** @param {import('@deepseek-ai/cordis').Context} ctx - Host context. @param {unknown} body - Request body. @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean>, hidden: Record<string, boolean> }>} Updated state. */
-async function mutate(ctx, body) {
+/** @param {unknown} body - Request body. @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean>, hidden: Record<string, boolean> }>} Updated state. */
+async function mutate(body) {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
     throw Object.assign(new Error('invalid request'), { status: 400, code: 'invalid-request' })
   }
@@ -346,13 +348,8 @@ async function mutate(ctx, body) {
       || sessionIds.some(id => typeof id !== 'string' || id.length === 0 || id.length > MAX_SESSION_ID_LENGTH)) {
       throw Object.assign(new Error('invalid session ids'), { status: 400, code: 'invalid-session-ids' })
     }
-    const registry = ctx.get('workspaceRegistry')
-    if (registry !== undefined) {
-      const archived = new Set(registry.archivedSessionIds)
-      if (sessionIds.some(id => !archived.has(id))) {
-        throw Object.assign(new Error('only archived sessions can be deleted'), { status: 409, code: 'session-not-archived' })
-      }
-    }
+    // The Client only enables deletion for archived cards; hiding a card does not remove Session logs,
+    // so a Host registry mismatch (for example an unavailable or stale archive projection) must not block it.
     return await serialized(async () => {
       const state = await readState()
       for (const id of sessionIds) {
@@ -420,7 +417,7 @@ export function apply(ctx) {
           return
         }
         if (req.method === 'POST') {
-          sendJson(res, 200, await mutate(ctx, await readJsonBody(req)))
+          sendJson(res, 200, await mutate(await readJsonBody(req)))
           return
         }
         res.setHeader('allow', 'GET, POST')

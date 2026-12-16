@@ -6,6 +6,7 @@ window.__ModuleLoader__.load({
     const NS = 'taskBoard'
     const PANEL_ID = 'task-board'
     const ROUTE_PATH = '/local-plugin/task-board'
+    const HOST_API_HEADER = 'x-task-board-api'
     const STATUSES = ['todo', 'doing', 'done', 'paused']
 
     const zh = {
@@ -24,6 +25,7 @@ window.__ModuleLoader__.load({
       'archiveAction': '归档',
       'deleteAction': '删除',
       'deleteError': '删除失败，请重试',
+      'deleteHostOutdated': '删除失败：任务看板后台尚未更新，请完全退出并重新打开客户端后重试',
       'draftBadge': '输入中',
       'draftActionHint': '点击继续会话',
       'processingBadge': '处理中',
@@ -173,6 +175,7 @@ window.__ModuleLoader__.load({
       'archiveAction': 'Archive',
       'deleteAction': 'Delete',
       'deleteError': 'Could not delete the session. Try again.',
+      'deleteHostOutdated': 'Could not delete: the task board host is outdated. Quit and reopen the app, then try again.',
       'draftBadge': 'Draft',
       'draftActionHint': 'Continue conversation',
       'processingBadge': 'Working',
@@ -2461,6 +2464,12 @@ window.__ModuleLoader__.load({
             }
           }
 
+          const deleteFailureKey = (response, fallback) => {
+            const hostApi = response.headers.get(HOST_API_HEADER)
+            console.warn('task-board: delete failed', response.status, hostApi === null ? 'host-outdated' : `api-${hostApi}`)
+            return hostApi === null ? 'deleteHostOutdated' : fallback
+          }
+
           const deleteArchivedRow = async (row) => {
             if (!row.archived || deletingId !== null || archivingId !== null) return
             setDeletingId(row.sessionId)
@@ -2472,7 +2481,10 @@ window.__ModuleLoader__.load({
                 headers: { 'content-type': 'application/json', accept: 'application/json' },
                 body: JSON.stringify({ action: 'delete', sessionIds: [row.sessionId] }),
               })
-              if (!response.ok) throw new Error(`task board delete failed: ${response.status}`)
+              if (!response.ok) {
+                setActionError(deleteFailureKey(response, 'deleteError'))
+                return
+              }
               const data = await response.json()
               setTasks(normalizeTasks(data))
               setPins(normalizePins(data))
@@ -2541,7 +2553,10 @@ window.__ModuleLoader__.load({
                 headers: { 'content-type': 'application/json', accept: 'application/json' },
                 body: JSON.stringify({ action: 'delete', sessionIds: targets.map(row => row.sessionId) }),
               })
-              if (!response.ok) throw new Error(`task board delete failed: ${response.status}`)
+              if (!response.ok) {
+                setActionError(deleteFailureKey(response, 'batchDeleteError'))
+                return
+              }
               const data = await response.json()
               setTasks(normalizeTasks(data))
               setPins(normalizePins(data))
