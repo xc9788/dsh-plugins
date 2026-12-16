@@ -178,7 +178,7 @@ window.__ModuleLoader__.load({
       'office.quickInfoEmpty': '暂无最近信息',
       'office.quickInfoOpen': '打开会话',
       'office.spotlightKicker': '对应会话',
-      'office.spotlightCompressed': '该会话在压缩区，未显示在当前 30 个工位中',
+      'office.spotlightCompressed': '该会话在压缩区，未显示在当前 {count} 个工位中',
       'office.spotlightHidden': '当前看板筛选未显示该会话',
       'office.quotes': '深度求索中，勿扰|让我先捋一捋|这个 bug 有点意思|正在翻代码…|先跑个测试看看|灵感正在加载中|咖啡续命中…|键盘都快冒烟了|再检查一遍边界情况|需求我懂了…大概|这波应该稳了|别急，马上就好|又发现一个新问题…|方案 A 还是方案 B？|今天也要努力搬砖|摸鱼？不存在的|脑子转得飞快|让我查查日志|嗯…有点意思|再给我十秒钟|这次一定行|稳扎稳打，逐步推进|灵感 + 咖啡 = 代码|正在和编译器谈心|代码能跑，先别动|好像快找到原因了|认真思考中…|马上就有结果了|交给我，放心吧|让我先深呼吸一下',
       'office.walkMove.todo': '先去待办区排个队，马上回来～',
@@ -370,7 +370,7 @@ window.__ModuleLoader__.load({
       'office.quickInfoEmpty': 'No recent items',
       'office.quickInfoOpen': 'Open session',
       'office.spotlightKicker': 'Matching session',
-      'office.spotlightCompressed': 'In the compressed area, outside the 30 shown workstations',
+      'office.spotlightCompressed': 'In the compressed area, outside the {count} shown workstations',
       'office.spotlightHidden': 'The current board filter hides this session',
       'office.quotes': 'Deep in thought…|Let me trace this…|This bug is interesting|Reading the code…|Let us run the tests|Inspiration loading…|Coffee refill in progress…|Keys are on fire|Checking edge cases again|I think I get it… mostly|This should work|Almost there, hold on|Found another issue…|Plan A or plan B?|Another day, another task|Slacking? Never|Brain at full speed|Let me check the logs|Hmm, interesting|Give me ten seconds|This time for sure|Steady steps forward|Coffee plus code|Talking to the compiler|It runs, do not touch it|I think I am close|Thinking hard…|Result coming up|Leave it to me|Deep breath first',
       'office.walkMove.todo': 'Off to To do to queue up — back soon!',
@@ -866,7 +866,7 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-primary); }
       .dsh-tb-office-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
       .dsh-tb-modal-mask.dsh-tb-office-mask { z-index: 1290; padding: 4px; }
-      /* Size by viewport height: on tall screens fit the full scene; on short screens keep all 30 seats visible and let the floor scroll to the compressed strip. */
+      /* Size by viewport height: on tall screens fit the full scene; on short screens keep every seat of the active layout visible and let the floor scroll to the compressed strip. */
       .dsh-tb-modal.dsh-tb-office { width: min(1920px, 100%, max(calc((100dvh - 230px) * 1.75 + 124px), min(1240px, calc((100dvh - 230px) * 2.05 + 124px)))); max-height: calc(100dvh - 8px);
         display: flex; flex-direction: column;
         padding: 0; overflow: hidden; background: var(--dsw-alias-bg-layer-2); }
@@ -2714,13 +2714,16 @@ window.__ModuleLoader__.load({
     const OFFICE_MONITOR = '#2c3245'
     const OFFICE_MONITOR_DARK = '#1f2535'
     const OFFICE_SCREEN_OFF = '#0e1118'
-    const OFFICE_CAP = 30
-    const OFFICE_COLUMNS = 5
-    const OFFICE_ROWS = 6
-    const OFFICE_ROW_H = 54
-    const OFFICE_WALKWAY_H = 18
-    const OFFICE_ROW_PAIR_GAP = 2
-    const OFFICE_SCALE = 2.35
+    /* Large viewports keep the original 5x6 / 30-seat offices; smaller viewports use a roomier 4x4 / 16-seat layout. */
+    const OFFICE_LARGE_SCREEN_MEDIA = '(min-width: 1500px) and (min-height: 900px)'
+    const OFFICE_LAYOUT_WIDE = {
+      id: 'wide', columns: 5, rows: 6, cap: 30, rowH: 54, walkwayH: 18, rowPairGap: 2, scale: 2.35,
+      name: { limit: 12, tagWidth: 48, fontSize: 10.2, tagHeight: 12.8, tagTop: -12.6 },
+    }
+    const OFFICE_LAYOUT_COMPACT = {
+      id: 'compact', columns: 4, rows: 4, cap: 16, rowH: 94, walkwayH: 24, rowPairGap: 2, scale: 3.4,
+      name: { limit: 12, tagWidth: 60, fontSize: 14, tagHeight: 16.8, tagTop: -16.4 },
+    }
     const OFFICE_THEMES = {
       todo: {
         backdrop: '#6d593d', wall: '#f5d88c', wallLow: '#e8c267', trim: '#c2933f',
@@ -2743,28 +2746,50 @@ window.__ModuleLoader__.load({
     const OFFICE_HAIRS = ['#2f2630', '#4a2e24', '#1e1b2b', '#7b4a2b', '#9b6a3d', '#d3c0a6']
     const OFFICE_SHIRTS = ['#e9776b', '#6aa1d8', '#eab34f', '#7abf89', '#a986d9', '#e58eb4', '#60b8b2', '#c98a5a']
     const OFFICE_PANTS = ['#3d4560', '#4b3a52', '#2e3e4a', '#5b4334']
-    const OFFICE_NAME_LIMIT = 12
-    const OFFICE_NAME_TAG_WIDTH = 48
-    const OFFICE_NAME_FONT_SIZE = 10.2
-    const OFFICE_NAME_TAG_HEIGHT = 12.8
-    const OFFICE_NAME_TAG_TOP = -12.6
+    function officeLayoutForScreen() {
+      if (typeof window === 'undefined') return OFFICE_LAYOUT_WIDE
+      if (typeof window.matchMedia === 'function') {
+        return window.matchMedia(OFFICE_LARGE_SCREEN_MEDIA).matches ? OFFICE_LAYOUT_WIDE : OFFICE_LAYOUT_COMPACT
+      }
+      return window.innerWidth >= 1500 && window.innerHeight >= 900 ? OFFICE_LAYOUT_WIDE : OFFICE_LAYOUT_COMPACT
+    }
+
+    function useOfficeLayout() {
+      const [layout, setLayout] = React.useState(officeLayoutForScreen)
+      React.useEffect(() => {
+        const update = () => { setLayout(officeLayoutForScreen()) }
+        if (typeof window === 'undefined') return undefined
+        if (typeof window.matchMedia !== 'function') {
+          window.addEventListener('resize', update)
+          return () => { window.removeEventListener('resize', update) }
+        }
+        const media = window.matchMedia(OFFICE_LARGE_SCREEN_MEDIA)
+        if (typeof media.addEventListener === 'function') {
+          media.addEventListener('change', update)
+          return () => { media.removeEventListener('change', update) }
+        }
+        media.addListener(update)
+        return () => { media.removeListener(update) }
+      }, [])
+      return layout
+    }
 
     function officeCharUnits(char) {
       return /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u{20000}-\u{3fffd}]|[\u{1f000}-\u{1faff}]/u.test(char) ? 2 : 1
     }
 
-    function officeShortName(title) {
+    function officeShortName(title, limit) {
       const text = typeof title === 'string' ? title.trim().replace(/\s+/g, ' ') : ''
       if (text === '') return ''
       const chars = Array.from(text)
       let total = 0
       for (const char of chars) total += officeCharUnits(char)
-      if (total <= OFFICE_NAME_LIMIT) return text
+      if (total <= limit) return text
       let out = ''
       let used = 0
       for (const char of chars) {
         const units = officeCharUnits(char)
-        if (used + units > OFFICE_NAME_LIMIT) break
+        if (used + units > limit) break
         out += char
         used += units
       }
@@ -2785,11 +2810,11 @@ window.__ModuleLoader__.load({
       return em * fontSize
     }
 
-    function officeNamePlate(title) {
-      let label = officeShortName(title)
+    function officeNamePlate(title, metrics = OFFICE_LAYOUT_WIDE.name) {
+      let label = officeShortName(title, metrics.limit)
       if (label === '') return null
-      const fontSize = OFFICE_NAME_FONT_SIZE
-      const maxWidth = OFFICE_NAME_TAG_WIDTH
+      const fontSize = metrics.fontSize
+      const maxWidth = metrics.tagWidth
       const maxEstimate = (maxWidth - 3) / 0.72
       let estimate = officeNameWidth(label, fontSize)
       if (estimate > maxEstimate) {
@@ -2824,33 +2849,39 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function officeWorkerGrid() {
+    function officeWorkerGrid(layout = OFFICE_LAYOUT_WIDE) {
       const area = { x: 14, y: 196, w: 252, h: 378 }
-      const workerHeight = 19.5 * OFFICE_SCALE
-      const cellW = area.w / OFFICE_COLUMNS
-      const columns = Array.from({ length: OFFICE_COLUMNS }, (_, column) => area.x + (column + 0.5) * cellW)
+      const cols = layout.columns
+      const rows = layout.rows
+      const workerHeight = 19.5 * layout.scale
+      const cellW = area.w / cols
+      const columns = Array.from({ length: cols }, (_, column) => area.x + (column + 0.5) * cellW)
       const rowCenters = []
       let feet = 200 + workerHeight
-      for (let row = 0; row < OFFICE_ROWS; row += 1) {
+      for (let row = 0; row < rows; row += 1) {
         rowCenters.push(feet)
         const lastInPair = row % 2 === 1
-        feet += lastInPair && row < OFFICE_ROWS - 1
-          ? OFFICE_WALKWAY_H + OFFICE_ROW_PAIR_GAP + workerHeight
-          : OFFICE_ROW_H
+        feet += lastInPair && row < rows - 1
+          ? layout.walkwayH + layout.rowPairGap + workerHeight
+          : layout.rowH
       }
-      const groups = [{ startColumn: 0, columns: OFFICE_COLUMNS, x: area.x, width: area.w }]
-      const walkways = [1, 3].map(index => ({ y: rowCenters[index], height: OFFICE_WALKWAY_H }))
-      const pairDividers = [0, 1, 2].map(block => ({
-        y: rowCenters[block * 2] + (OFFICE_ROW_H - workerHeight) / 2,
+      const groups = [{ startColumn: 0, columns: cols, x: area.x, width: area.w }]
+      const walkways = []
+      for (let index = 1; index < rows - 1; index += 2) {
+        walkways.push({ y: rowCenters[index], height: layout.walkwayH })
+      }
+      const pairDividers = Array.from({ length: rows / 2 }, (_, block) => ({
+        y: rowCenters[block * 2] + (layout.rowH - workerHeight) / 2,
       }))
       return {
-        cols: OFFICE_COLUMNS,
-        rows: OFFICE_ROWS,
+        cols,
+        rows,
         cellW,
-        cellH: OFFICE_ROW_H,
+        cellH: layout.rowH,
         startX: area.x,
         startY: 200,
-        scale: OFFICE_SCALE,
+        scale: layout.scale,
+        name: layout.name,
         columns,
         rowCenters,
         groups,
@@ -3403,11 +3434,11 @@ window.__ModuleLoader__.load({
           x: cx - keyboardWidth / 2, y: deskTop + 1.8, width: keyboardWidth, height: 1.7, fill: '#d9d2c4',
         }))
         if (worker !== undefined) {
-          const plate = officeNamePlate(worker.title)
+          const plate = officeNamePlate(worker.title, grid.name)
           if (plate !== null) {
             const { label, fontSize, width: tagWidth, estimate } = plate
-            const tagHeight = OFFICE_NAME_TAG_HEIGHT
-            const tagTop = OFFICE_NAME_TAG_TOP
+            const tagHeight = grid.name.tagHeight
+            const tagTop = grid.name.tagTop
             const innerWidth = tagWidth - 3
             const textOptions = {
               key: `name-text-${column}`,
@@ -3532,11 +3563,11 @@ window.__ModuleLoader__.load({
       }, nodes)
     }
 
-    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag) {
+    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag, layout = OFFICE_LAYOUT_WIDE) {
       const theme = OFFICE_THEMES[status]
-      const displayed = items.slice(0, OFFICE_CAP)
+      const displayed = items.slice(0, layout.cap)
       const extra = Math.max(0, items.length - displayed.length)
-      const grid = officeWorkerGrid()
+      const grid = officeWorkerGrid(layout)
       const patternId = `dsh-tb-office-floor-${status}`
       const elements = [
         h('defs', { key: 'defs' },
@@ -3820,7 +3851,7 @@ window.__ModuleLoader__.load({
     const TaskBoardOfficeScene = React.memo(function TaskBoardOfficeScene({
       groups, t, onHover, onLeave, onQuickInfo, onQuickLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick,
       dragEnabled = false, draggingId = null, dragOver = null, onWorkerDragStart,
-      walkingId = null, arrivedId = null, walkTarget = null,
+      walkingId = null, arrivedId = null, walkTarget = null, layout = OFFICE_LAYOUT_WIDE,
     }) {
       const labelCells = []
       const sceneCells = []
@@ -3836,12 +3867,12 @@ window.__ModuleLoader__.load({
           h(MenuItemIcon, { kind: status, size: 15 })),
         h('span', { className: 'dsh-tb-office-column-name' }, t(`status.${status}`)),
         h('span', { className: 'dsh-tb-office-zone-count' }, String(items.length)),
-        items.length > OFFICE_CAP
+        items.length > layout.cap
           ? h('span', {
             className: 'dsh-tb-office-zone-overflow',
-            title: t('office.compressed', { count: items.length - OFFICE_CAP }),
-            'aria-label': t('office.compressed', { count: items.length - OFFICE_CAP }),
-          }, `+${items.length - OFFICE_CAP}`)
+            title: t('office.compressed', { count: items.length - layout.cap }),
+            'aria-label': t('office.compressed', { count: items.length - layout.cap }),
+          }, `+${items.length - layout.cap}`)
           : null,
         h('button', {
           type: 'button',
@@ -3858,7 +3889,7 @@ window.__ModuleLoader__.load({
           key: `scene-${status}`,
           className: `dsh-tb-office-column is-${status}${dragOver === status ? ' is-drag-over' : ''}${walkTarget === status ? ' is-walk-target' : ''}`,
           'data-office-drop': status,
-        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag)))
+        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag, layout)))
         if (index < STATUSES.length - 1) {
           labelCells.push(h('div', { key: `label-aisle-${status}`, className: 'dsh-tb-office-label-aisle', 'aria-hidden': true }))
           sceneCells.push(h('div', { key: `aisle-${status}`, className: 'dsh-tb-office-aisle', 'aria-hidden': true }))
@@ -3922,6 +3953,10 @@ window.__ModuleLoader__.load({
       const [drag, setDrag] = React.useState(null)
       const [walking, setWalking] = React.useState(null)
       const [arrived, setArrived] = React.useState(null)
+      const layout = useOfficeLayout()
+      const layoutRef = React.useRef(layout)
+      const appliedLayoutRef = React.useRef(layout)
+      layoutRef.current = layout
       const dragEnabled = suspended !== true && dragDisabled !== true && typeof onWorkerDrop === 'function' && walking === null
       dragEnabledRef.current = dragEnabled
       const clearQuotes = React.useCallback(() => {
@@ -4036,14 +4071,14 @@ window.__ModuleLoader__.load({
         let anchor = 'worker'
         let target = null
         if (modal !== null && status !== undefined) {
-          if (index >= 0 && index < OFFICE_CAP) {
+          if (index >= 0 && index < layout.cap) {
             for (const worker of modal.querySelectorAll('[data-office-session]')) {
               if (worker.getAttribute('data-office-session') === sessionId) {
                 target = worker
                 break
               }
             }
-          } else if (index >= OFFICE_CAP) {
+          } else if (index >= layout.cap) {
             anchor = 'compressed'
             for (const block of modal.querySelectorAll('[data-office-compressed]')) {
               if (block.getAttribute('data-office-compressed') === status) {
@@ -4111,7 +4146,7 @@ window.__ModuleLoader__.load({
           spotlightTimer.current = null
           setSpotlight(null)
         }, 3000)
-      }, [clearQuotes, groups, hideQuickInfoNow])
+      }, [clearQuotes, groups, hideQuickInfoNow, layout])
       const startWorkerDrop = React.useCallback((draggedRow, targetStatus) => {
         const drop = onWorkerDropRef.current
         if (typeof drop !== 'function' || targetStatus === null || targetStatus === undefined) return
@@ -4146,10 +4181,11 @@ window.__ModuleLoader__.load({
         const targetRect = (targetSvg !== null ? targetSvg : targetColumn).getBoundingClientRect()
         if (targetRect.width <= 0) { void drop(row.sessionId, targetStatus); return }
         const scale = targetRect.width / 280
-        const grid = officeWorkerGrid()
+        const targetLayout = layoutRef.current
+        const grid = officeWorkerGrid(targetLayout)
         let targetX = 140
         let targetY = 606
-        const visibleTarget = index < OFFICE_CAP
+        const visibleTarget = index < targetLayout.cap
         if (visibleTarget) {
           targetX = grid.columns[index % grid.cols]
           targetY = grid.rowCenters[Math.floor(index / grid.cols)]
@@ -4415,6 +4451,26 @@ window.__ModuleLoader__.load({
         setWalking(null)
         setArrived(null)
       }, [suspended, hideQuickInfoNow, clearSpotlight, clearQuotes])
+      React.useEffect(() => {
+        if (appliedLayoutRef.current === layout) return
+        appliedLayoutRef.current = layout
+        const handle = dragHandleRef.current
+        if (handle !== null && typeof handle.cancel === 'function') handle.cancel()
+        const state = walkRef.current
+        walkRef.current = null
+        if (state !== null && state.raf !== null) window.cancelAnimationFrame(state.raf)
+        if (arrivedTimerRef.current !== null) {
+          window.clearTimeout(arrivedTimerRef.current)
+          arrivedTimerRef.current = null
+        }
+        setDrag(null)
+        setHovered(null)
+        hideQuickInfoNow()
+        clearSpotlight()
+        clearQuotes()
+        setWalking(null)
+        setArrived(null)
+      }, [layout, hideQuickInfoNow, clearSpotlight, clearQuotes])
       React.useEffect(() => {
         if (suspended) return undefined
         const findWorker = (modal, sessionId) => {
@@ -4706,7 +4762,7 @@ window.__ModuleLoader__.load({
       if (spotlight !== null) {
         const tagStatus = spotlight.status ?? 'done'
         const note = spotlight.note === 'compressed'
-          ? t('office.spotlightCompressed')
+          ? t('office.spotlightCompressed', { count: layoutRef.current.cap })
           : spotlight.note === 'hidden' ? t('office.spotlightHidden') : null
         spotlightBubble = h('div', {
           className: `dsh-tb-office-spotlight${spotlight.placement === 'below' ? ' is-below' : ''}`,
@@ -4800,10 +4856,12 @@ window.__ModuleLoader__.load({
         },
         h('div', {
           ref: modalRef,
-          className: `dsh-tb-modal dsh-tb-office${drag !== null ? ' is-dragging' : ''}`,
+          className: `dsh-tb-modal dsh-tb-office is-${layout.id}${drag !== null ? ' is-dragging' : ''}`,
           role: 'dialog',
           'aria-modal': 'true',
           'aria-label': t('office.title'),
+          'data-office-layout': layout.id,
+          'data-office-capacity': String(layout.cap),
         },
         h('div', { className: 'dsh-tb-office-head' },
           h('div', { className: 'dsh-tb-office-heading' },
@@ -4865,6 +4923,7 @@ window.__ModuleLoader__.load({
             walkingId: walking === null ? null : walking.sessionId,
             arrivedId: arrived === null ? null : arrived.sessionId,
             walkTarget: walking === null ? null : walking.targetStatus,
+            layout,
           })))),
         tooltip,
         quickPanel,
