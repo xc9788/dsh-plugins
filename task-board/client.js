@@ -154,7 +154,7 @@ window.__ModuleLoader__.load({
       'office.open': '打开 2.5D 像素办公室',
       'office.button': '2.5D 办公室',
       'office.title': '2.5D 像素办公室',
-      'office.subtitle': '按任务状态固定四列办公区与总裁办公室；当前看板会话对应像素员工；点击秘书让对应会话冒泡，右击员工或秘书打开菜单；点击空工位快速创建会话',
+      'office.subtitle': '按任务状态固定四列办公区与总裁办公室；当前看板会话对应像素员工；拖拽员工到其它办公区可切换状态；点击秘书让对应会话冒泡，右击员工或秘书打开菜单；点击空工位快速创建会话',
       'office.summary': '实时 · {count} 位员工在岗',
       'office.close': '关闭像素办公室',
       'office.compressed': '压缩区 · 还有 {count} 位',
@@ -339,7 +339,7 @@ window.__ModuleLoader__.load({
       'office.open': 'Open the 2.5D pixel office',
       'office.button': '2.5D office',
       'office.title': '2.5D pixel office',
-      'office.subtitle': 'Four fixed status columns plus the executive office; every board session is a pixel worker; click a secretary to bubble its session, right-click for actions, or click an empty workstation to create a session',
+      'office.subtitle': 'Four fixed status columns plus the executive office; every board session is a pixel worker; drag a worker to another zone to change its status; click a secretary to bubble its session, right-click for actions, or click an empty workstation to create a session',
       'office.summary': 'Live · {count} workers on duty',
       'office.close': 'Close the pixel office',
       'office.compressed': 'Compressed · {count} more',
@@ -933,6 +933,13 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-quick-label { pointer-events: none; }
       .dsh-tb-office-column { display: flex; min-width: 0; overflow: hidden; border-radius: var(--dsw-radius-md);
         box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
+      .dsh-tb-office-column-label.is-drag-over, .dsh-tb-office-column.is-drag-over {
+        outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+      .dsh-tb-office.is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+      .dsh-tb-office.is-dragging .dsh-tb-office-worker, .dsh-tb-office.is-dragging .dsh-tb-office-column-label,
+      .dsh-tb-office.is-dragging .dsh-tb-office-workstations, .dsh-tb-office.is-dragging .dsh-tb-office-empty {
+        cursor: grabbing; }
+      .dsh-tb-office-workstations.is-draggable { cursor: grab; }
       .dsh-tb-office-column svg { display: block; width: 100%; height: auto; }
       .dsh-tb-office-aisle { position: relative; min-width: 0; margin: 4px 0; overflow: hidden; border-radius: 6px;
         background-color: #e9e2d2;
@@ -1034,7 +1041,10 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-quickpop-tag.is-unread { color: var(--dsw-alias-state-success-primary);
         background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); }
       .dsh-tb-office-quickpop-tag.is-archived { color: var(--dsw-alias-label-tertiary); }
-      .dsh-tb-office-worker { transform-box: fill-box; transform-origin: 50% 100%; cursor: default; }
+      .dsh-tb-office-worker { transform-box: fill-box; transform-origin: 50% 100%; cursor: default;
+        user-select: none; -webkit-user-select: none; }
+      .dsh-tb-office-worker.is-draggable { cursor: grab; }
+      .dsh-tb-office-worker.is-dragging { opacity: .42; animation-play-state: paused; }
       .dsh-tb-office-worker.is-idle { animation: dsh-tb-office-idle 2.8s ease-in-out infinite;
         animation-delay: var(--dsh-office-delay, 0ms); }
       .dsh-tb-office-worker.is-doing { animation: dsh-tb-office-bob .9s ease-in-out infinite;
@@ -1049,7 +1059,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-compressed.is-spotlight { filter: drop-shadow(0 0 4px rgba(255, 209, 102, .95)); }
       .dsh-tb-office-nameplate-shadow { fill: rgba(24, 18, 28, 0.28); }
       .dsh-tb-office-nameplate-bg { fill: #332a3d; stroke: rgba(255, 220, 160, 0.6); stroke-width: 0.9; }
-      .dsh-tb-office-nameplate-text { fill: #ffedc9; font-family: inherit; font-weight: 600; }
+      .dsh-tb-office-nameplate-text { fill: #ffedc9; font-family: inherit; font-weight: 600; user-select: none; -webkit-user-select: none; }
       .dsh-tb-office-empty { cursor: pointer; }
       .dsh-tb-office-empty-hit { fill: transparent; stroke: transparent; stroke-width: 0.8;
         transition: fill 120ms ease, stroke 120ms ease; }
@@ -1101,6 +1111,28 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-quote::after { content: ''; position: absolute; left: var(--dsh-quote-tail, 50%); bottom: -6px;
         transform: translateX(-50%); width: 0; height: 0; border-left: 5px solid transparent;
         border-right: 5px solid transparent; border-top: 6px solid var(--dsw-specific-menu); }
+      .dsh-tb-office-drag-ghost { position: fixed; z-index: 1500; display: inline-flex; align-items: center; gap: 8px;
+        max-width: min(260px, calc(100vw - 24px)); padding: 6px 10px; box-sizing: border-box; border-radius: 6px;
+        background: #332a3d; border: 1px solid rgba(255, 220, 160, .68); box-shadow: 0 8px 22px rgba(0, 0, 0, .38);
+        color: #ffedc9; font-size: 12px; line-height: 18px; font-weight: 500; pointer-events: none; }
+      .dsh-tb-office-drag-ghost-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-office-drag-ghost-target { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 18px;
+        padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: rgba(255, 255, 255, .12);
+        font-size: 11px; line-height: 16px; color: #f4efe6; white-space: nowrap; }
+      .dsh-tb-office-drag-ghost-target::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+      .dsh-tb-office-drag-ghost-target.is-todo { color: #ffd166; }
+      .dsh-tb-office-drag-ghost-target.is-doing { color: #8dccff; }
+      .dsh-tb-office-drag-ghost-target.is-done { color: #9ce3b0; }
+      .dsh-tb-office-drag-ghost-target.is-paused { color: #c9b8ef; }
+      .dsh-tb-office-notice { display: flex; flex: none; align-items: center; gap: 8px; margin: 0 12px 4px; padding: 6px 10px;
+        box-sizing: border-box; border-radius: var(--dsw-radius-md); font-size: 12px; line-height: 18px;
+        background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, var(--dsw-alias-bg-layer-2));
+        color: var(--dsw-alias-state-error-primary); }
+      .dsh-tb-office-notice-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .dsh-tb-office-notice-dismiss { flex: none; height: 24px; padding: 0 8px; box-sizing: border-box; border: 1px solid currentColor;
+        border-radius: var(--dsw-radius-sm); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+      .dsh-tb-office-notice-dismiss:hover { background: var(--dsw-alias-interactive-bg-hover); }
+      .dsh-tb-office-notice-dismiss:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
       .dsh-tb-office-tooltip { position: fixed; z-index: 1400; box-sizing: border-box; pointer-events: none; padding: 10px 12px;
         border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
         background: var(--dsw-specific-menu); box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary);
@@ -2638,7 +2670,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function officeWorkerNode(row, index, grid, onHover, onLeave, onWorkerMenu, spotlight, onWorkerClick) {
+    function officeWorkerNode(row, index, grid, onHover, onLeave, onWorkerMenu, spotlight, onWorkerClick, drag) {
       const column = index % grid.cols
       const rowIndex = Math.floor(index / grid.cols)
       const x = grid.columns[column]
@@ -2662,16 +2694,20 @@ window.__ModuleLoader__.load({
         event.stopPropagation()
         onWorkerClick(row)
       }
+      const dragEnabled = drag !== undefined && drag !== null && drag.enabled === true
+        && typeof drag.onWorkerDragStart === 'function'
+      const handlePointerDown = dragEnabled ? (event) => { drag.onWorkerDragStart(event, row) } : undefined
       return h('g', {
         key: row.sessionId,
         transform: `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${grid.scale.toFixed(3)})`,
       },
       h('g', {
-        className: `dsh-tb-office-worker ${motion}${spotlight?.sessionId === row.sessionId ? ' is-spotlight' : ''}`,
+        className: `dsh-tb-office-worker ${motion}${spotlight?.sessionId === row.sessionId ? ' is-spotlight' : ''}${dragEnabled ? ' is-draggable' : ''}${drag !== undefined && drag !== null && drag.draggingId === row.sessionId ? ' is-dragging' : ''}`,
         'data-office-session': row.sessionId,
         style: { '--dsh-office-delay': `${delay}ms` },
         onMouseEnter: handleEnter,
         onMouseLeave: handleLeave,
+        onPointerDown: handlePointerDown,
         onClick: handleClick,
         onContextMenu: handleMenu,
       },
@@ -3100,7 +3136,7 @@ window.__ModuleLoader__.load({
       return nodes
     }
 
-    function officeWorkstationRow(rowIndex, grid, status, theme, rowItems, onEmptySeat, onWorkerClick) {
+    function officeWorkstationRow(rowIndex, grid, status, theme, rowItems, onEmptySeat, onWorkerClick, drag) {
       const y = grid.rowCenters[rowIndex]
       const scale = grid.scale
       const deskTop = -5 * scale
@@ -3241,17 +3277,20 @@ window.__ModuleLoader__.load({
           })))
         }
       }
+      const columnAtEvent = (event) => {
+        const svg = event.currentTarget.ownerSVGElement
+        const matrix = event.currentTarget.getScreenCTM?.()
+        if (svg === null || svg === undefined || matrix === null || matrix === undefined) return -1
+        const point = svg.createSVGPoint()
+        point.x = event.clientX
+        point.y = event.clientY
+        const local = point.matrixTransform(matrix.inverse())
+        return Math.floor((local.x - 14) / grid.cellW)
+      }
       const handleRowClick = onWorkerClick === undefined && onEmptySeat === undefined
         ? undefined
         : (event) => {
-          const svg = event.currentTarget.ownerSVGElement
-          const matrix = event.currentTarget.getScreenCTM?.()
-          if (svg === null || svg === undefined || matrix === null || matrix === undefined) return
-          const point = svg.createSVGPoint()
-          point.x = event.clientX
-          point.y = event.clientY
-          const local = point.matrixTransform(matrix.inverse())
-          const column = Math.floor((local.x - 14) / grid.cellW)
+          const column = columnAtEvent(event)
           if (column < 0 || column >= grid.cols) return
           const worker = rowItems[column]
           if (worker !== undefined) {
@@ -3260,11 +3299,22 @@ window.__ModuleLoader__.load({
             onEmptySeat(event, { status, rowIndex, column })
           }
         }
+      const dragEnabled = drag !== undefined && drag !== null && drag.enabled === true
+        && typeof drag.onWorkerDragStart === 'function'
+      const handleRowPointerDown = dragEnabled
+        ? (event) => {
+          const column = columnAtEvent(event)
+          if (column < 0 || column >= grid.cols) return
+          const worker = rowItems[column]
+          if (worker !== undefined) drag.onWorkerDragStart(event, worker)
+        }
+        : undefined
       return h('g', {
         key: `workstations-${rowIndex}`,
-        className: 'dsh-tb-office-workstations',
+        className: `dsh-tb-office-workstations${dragEnabled ? ' is-draggable' : ''}`,
         transform: `translate(0 ${y.toFixed(2)})`,
         onClick: handleRowClick,
+        onPointerDown: handleRowPointerDown,
       }, nodes)
     }
 
@@ -3293,7 +3343,7 @@ window.__ModuleLoader__.load({
       }, nodes)
     }
 
-    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick) {
+    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag) {
       const theme = OFFICE_THEMES[status]
       const displayed = items.slice(0, OFFICE_CAP)
       const extra = Math.max(0, items.length - displayed.length)
@@ -3317,9 +3367,9 @@ window.__ModuleLoader__.load({
         const rowStart = rowIndex * grid.cols
         const rowItems = displayed.slice(rowStart, rowStart + grid.cols)
         rowItems.forEach((row, columnIndex) => {
-          elements.push(officeWorkerNode(row, rowStart + columnIndex, grid, onHover, onLeave, onWorkerMenu, spotlight, onWorkerClick))
+          elements.push(officeWorkerNode(row, rowStart + columnIndex, grid, onHover, onLeave, onWorkerMenu, spotlight, onWorkerClick, drag))
         })
-        elements.push(officeWorkstationRow(rowIndex, grid, status, theme, rowItems, onEmptySeat, onWorkerClick))
+        elements.push(officeWorkstationRow(rowIndex, grid, status, theme, rowItems, onEmptySeat, onWorkerClick, drag))
       }
       if (extra > 0) {
         elements.push(officeCompressedArea(extra, t, status, spotlight?.anchor === 'compressed' && spotlight?.status === status))
@@ -3580,14 +3630,17 @@ window.__ModuleLoader__.load({
 
     const TaskBoardOfficeScene = React.memo(function TaskBoardOfficeScene({
       groups, t, onHover, onLeave, onQuickInfo, onQuickLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick,
+      dragEnabled = false, draggingId = null, dragOver = null, onWorkerDragStart,
     }) {
       const labelCells = []
       const sceneCells = []
+      const drag = { enabled: dragEnabled === true, draggingId, overStatus: dragOver, onWorkerDragStart }
       STATUSES.forEach((status, index) => {
         const items = groups[status] ?? []
         labelCells.push(h('div', {
           key: `label-${status}`,
-          className: `dsh-tb-office-column-label is-${status}`,
+          className: `dsh-tb-office-column-label is-${status}${dragOver === status ? ' is-drag-over' : ''}`,
+          'data-office-drop': status,
         },
         h('span', { className: 'dsh-tb-office-zone-icon', 'data-status': status, 'aria-hidden': true },
           h(MenuItemIcon, { kind: status, size: 15 })),
@@ -3613,8 +3666,9 @@ window.__ModuleLoader__.load({
         h('span', { className: 'dsh-tb-office-quick-label' }, t('office.quickInfoShort')))))
         sceneCells.push(h('div', {
           key: `scene-${status}`,
-          className: `dsh-tb-office-column is-${status}`,
-        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick)))
+          className: `dsh-tb-office-column is-${status}${dragOver === status ? ' is-drag-over' : ''}`,
+          'data-office-drop': status,
+        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag)))
         if (index < STATUSES.length - 1) {
           labelCells.push(h('div', { key: `label-aisle-${status}`, className: 'dsh-tb-office-label-aisle', 'aria-hidden': true }))
           sceneCells.push(h('div', { key: `aisle-${status}`, className: 'dsh-tb-office-aisle', 'aria-hidden': true }))
@@ -3626,21 +3680,32 @@ window.__ModuleLoader__.load({
     })
 
     const TaskBoardOffice = React.memo(function TaskBoardOffice({
-      groups, rows, models, t, Portal, onClose, onOpenSession, onWorkerMenu, onEmptySeat, onWorkerClick, suspendKeys = false, suspended = false,
+      groups, rows, models, t, Portal, onClose, onOpenSession, onWorkerMenu, onEmptySeat, onWorkerClick,
+      suspendKeys = false, suspended = false, dragDisabled = false, onWorkerDrop, actionError = null, onDismissActionError,
     }) {
       const closeRef = React.useRef(null)
       const modalRef = React.useRef(null)
       const quickTimer = React.useRef(null)
       const spotlightTimer = React.useRef(null)
       const quoteHideTimer = React.useRef(null)
+      const dragHandleRef = React.useRef(null)
+      const suppressClickRef = React.useRef(false)
+      const suppressHoldRef = React.useRef(false)
+      const suppressClickTimerRef = React.useRef(null)
+      const onWorkerDropRef = React.useRef(onWorkerDrop)
+      const dragEnabledRef = React.useRef(false)
       const groupsRef = React.useRef(groups)
       const tRef = React.useRef(t)
       groupsRef.current = groups
       tRef.current = t
+      onWorkerDropRef.current = onWorkerDrop
+      const dragEnabled = suspended !== true && dragDisabled !== true && typeof onWorkerDrop === 'function'
+      dragEnabledRef.current = dragEnabled
       const [hovered, setHovered] = React.useState(null)
       const [quickInfo, setQuickInfo] = React.useState(null)
       const [spotlight, setSpotlight] = React.useState(null)
       const [quotes, setQuotes] = React.useState([])
+      const [drag, setDrag] = React.useState(null)
       const clearQuotes = React.useCallback(() => {
         if (quoteHideTimer.current !== null) {
           window.clearTimeout(quoteHideTimer.current)
@@ -3663,6 +3728,7 @@ window.__ModuleLoader__.load({
         setQuickInfo(null)
       }, [])
       const showTooltip = React.useCallback((event, row) => {
+        if (dragHandleRef.current !== null) return
         clearSpotlight()
         clearQuotes()
         if (quickTimer.current !== null) {
@@ -3828,6 +3894,144 @@ window.__ModuleLoader__.load({
           setSpotlight(null)
         }, 3000)
       }, [clearQuotes, groups, hideQuickInfoNow])
+      const beginWorkerDrag = React.useCallback((event, row) => {
+        if (!dragEnabledRef.current) return
+        if (event === null || event === undefined || event.button !== 0 || event.isPrimary === false) return
+        if (event.ctrlKey === true || event.metaKey === true) return
+        if (row === null || row === undefined || typeof row.sessionId !== 'string') return
+        if (dragHandleRef.current !== null) return
+        const modal = modalRef.current
+        if (modal === null) return
+        const pointerId = event.pointerId
+        const startX = event.clientX
+        const startY = event.clientY
+        const sessionId = row.sessionId
+        const title = typeof row.title === 'string' ? row.title : ''
+        let active = false
+        let captured = false
+        const handle = { cleanup: null, cancel: null }
+        const computeDropStatus = (x, y) => {
+          for (const element of modal.querySelectorAll('[data-office-drop]')) {
+            const rect = element.getBoundingClientRect()
+            if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+              return element.getAttribute('data-office-drop')
+            }
+          }
+          return null
+        }
+        function cleanup() {
+          window.removeEventListener('pointermove', onMove)
+          window.removeEventListener('pointerup', onUp)
+          window.removeEventListener('pointercancel', onCancel)
+          if (captured) {
+            captured = false
+            try { modal.releasePointerCapture?.(pointerId) } catch { /* pointer capture already released */ }
+          }
+          if (dragHandleRef.current === handle) dragHandleRef.current = null
+        }
+        function suppressNextClick() {
+          suppressClickRef.current = true
+          if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current)
+          suppressClickTimerRef.current = window.setTimeout(() => {
+            suppressClickTimerRef.current = null
+            suppressClickRef.current = false
+          }, 120)
+        }
+        function onMove(moveEvent) {
+          if (moveEvent.pointerId !== pointerId) return
+          if (!active) {
+            const distance = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY)
+            if (distance < 5) return
+            active = true
+            try {
+              modal.setPointerCapture?.(pointerId)
+              captured = true
+            } catch {
+              captured = false
+            }
+            clearSpotlight()
+            clearQuotes()
+            hideQuickInfoNow()
+            setHovered(null)
+          }
+          if (typeof moveEvent.preventDefault === 'function') moveEvent.preventDefault()
+          const overStatus = computeDropStatus(moveEvent.clientX, moveEvent.clientY)
+          setDrag({ sessionId, title, x: moveEvent.clientX, y: moveEvent.clientY, overStatus })
+        }
+        function finish(endEvent, cancelled) {
+          if (endEvent !== undefined && endEvent !== null && endEvent.pointerId !== undefined && endEvent.pointerId !== pointerId) return
+          cleanup()
+          if (!active && cancelled !== true) return
+          setHovered(null)
+          suppressNextClick()
+          const dropStatus = cancelled === true || endEvent === undefined || endEvent === null
+            ? null
+            : computeDropStatus(endEvent.clientX, endEvent.clientY)
+          setDrag(null)
+          if (dropStatus !== null && typeof onWorkerDropRef.current === 'function') {
+            void onWorkerDropRef.current(sessionId, dropStatus)
+          }
+        }
+        function onUp(upEvent) { finish(upEvent, false) }
+        function onCancel(cancelEvent) { finish(cancelEvent, true) }
+        handle.cleanup = cleanup
+        handle.cancel = () => {
+          suppressHoldRef.current = true
+          finish(undefined, true)
+        }
+        dragHandleRef.current = handle
+        window.addEventListener('pointermove', onMove, { passive: false })
+        window.addEventListener('pointerup', onUp)
+        window.addEventListener('pointercancel', onCancel)
+      }, [clearQuotes, clearSpotlight, hideQuickInfoNow])
+      React.useEffect(() => {
+        const releaseHold = () => {
+          if (!suppressHoldRef.current) return
+          suppressHoldRef.current = false
+          suppressClickRef.current = true
+          if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current)
+          suppressClickTimerRef.current = window.setTimeout(() => {
+            suppressClickTimerRef.current = null
+            suppressClickRef.current = false
+          }, 250)
+        }
+        const suppressClick = (event) => {
+          if (!suppressClickRef.current && !suppressHoldRef.current) return
+          suppressClickRef.current = false
+          suppressHoldRef.current = false
+          if (suppressClickTimerRef.current !== null) {
+            window.clearTimeout(suppressClickTimerRef.current)
+            suppressClickTimerRef.current = null
+          }
+          event.preventDefault()
+          event.stopPropagation()
+        }
+        window.addEventListener('pointerup', releaseHold, true)
+        window.addEventListener('click', suppressClick, true)
+        return () => {
+          window.removeEventListener('pointerup', releaseHold, true)
+          window.removeEventListener('click', suppressClick, true)
+          if (suppressClickTimerRef.current !== null) {
+            window.clearTimeout(suppressClickTimerRef.current)
+            suppressClickTimerRef.current = null
+          }
+          suppressClickRef.current = false
+          suppressHoldRef.current = false
+        }
+      }, [])
+      React.useEffect(() => () => {
+        const handle = dragHandleRef.current
+        dragHandleRef.current = null
+        if (handle !== null && typeof handle.cleanup === 'function') handle.cleanup()
+      }, [])
+      React.useEffect(() => {
+        if (!suspended && dragDisabled !== true) return undefined
+        const handle = dragHandleRef.current
+        dragHandleRef.current = null
+        if (handle !== null && typeof handle.cleanup === 'function') handle.cleanup()
+        if (drag !== null) setDrag(null)
+        return undefined
+      }, [suspended, dragDisabled, drag])
       React.useEffect(() => {
         if (!suspended) return
         setHovered(null)
@@ -3846,6 +4050,7 @@ window.__ModuleLoader__.load({
         const popQuotes = () => {
           const modal = modalRef.current
           if (modal === null) return
+          if (dragHandleRef.current !== null) return
           if (document.querySelector('.dsh-tb-office-spotlight, .dsh-tb-office-quickpop, .dsh-tb-office-tooltip, .dsh-tb-context-menu') !== null) return
           const pool = String(tRef.current('office.quotes') ?? '')
             .split('|')
@@ -3962,6 +4167,13 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         if (suspendKeys || suspended) return undefined
         const onKeyDown = (event) => {
+          if (event.key === 'Escape' && dragHandleRef.current !== null) {
+            event.preventDefault()
+            event.stopPropagation()
+            const handle = dragHandleRef.current
+            if (handle !== null && typeof handle.cancel === 'function') handle.cancel()
+            return
+          }
           if (event.key === 'Escape') {
             event.preventDefault()
             event.stopPropagation()
@@ -4152,6 +4364,26 @@ window.__ModuleLoader__.load({
           },
         }, quote.text))
       }
+      let dragGhost = null
+      if (drag !== null) {
+        const viewportWidth = typeof window === 'undefined' ? 1280 : window.innerWidth
+        const viewportHeight = typeof window === 'undefined' ? 800 : window.innerHeight
+        const left = Math.max(8, Math.min(drag.x + 14, viewportWidth - 270))
+        const top = Math.max(8, Math.min(drag.y + 16, viewportHeight - 44))
+        dragGhost = h('div', {
+          className: 'dsh-tb-office-drag-ghost',
+          'data-office-drag-ghost': '',
+          'aria-hidden': true,
+          style: { left: `${Math.round(left)}px`, top: `${Math.round(top)}px` },
+        },
+        h('span', { className: 'dsh-tb-office-drag-ghost-name' }, drag.title || t('unnamed')),
+        drag.overStatus !== null && drag.overStatus !== undefined
+          ? h('span', {
+            className: `dsh-tb-office-drag-ghost-target is-${drag.overStatus}`,
+            'data-office-drag-target': drag.overStatus,
+          }, t(`status.${drag.overStatus}`))
+          : null)
+      }
       return h(Portal, null,
         h('div', {
           className: 'dsh-tb-modal-mask dsh-tb-office-mask',
@@ -4159,7 +4391,7 @@ window.__ModuleLoader__.load({
         },
         h('div', {
           ref: modalRef,
-          className: 'dsh-tb-modal dsh-tb-office',
+          className: `dsh-tb-modal dsh-tb-office${drag !== null ? ' is-dragging' : ''}`,
           role: 'dialog',
           'aria-modal': 'true',
           'aria-label': t('office.title'),
@@ -4188,6 +4420,14 @@ window.__ModuleLoader__.load({
             }, h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' },
               h('path', { d: 'M6 6l12 12', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' }),
               h('path', { d: 'M18 6L6 18', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' }))))),
+        actionError !== null && actionError !== undefined
+          ? h('div', { className: 'dsh-tb-office-notice', role: 'alert' },
+            h('span', { className: 'dsh-tb-office-notice-text' }, t(actionError)),
+            h('button', {
+              type: 'button', className: 'dsh-tb-office-notice-dismiss',
+              onClick: () => { if (typeof onDismissActionError === 'function') onDismissActionError() },
+            }, t('dismiss')))
+          : null,
         h('div', { className: 'dsh-tb-office-floor' },
           h(TaskBoardPresidentOffice, {
             rows: rows ?? [],
@@ -4209,11 +4449,16 @@ window.__ModuleLoader__.load({
             spotlight,
             onEmptySeat,
             onWorkerClick,
+            dragEnabled,
+            draggingId: drag === null ? null : drag.sessionId,
+            dragOver: drag === null ? null : drag.overStatus,
+            onWorkerDragStart: beginWorkerDrag,
           })))),
         tooltip,
         quickPanel,
         spotlightBubble,
-        quoteBubbles)
+        quoteBubbles,
+        dragGhost)
     })
     return {
       inject: ['slots', 'locale'],
@@ -7078,6 +7323,10 @@ window.__ModuleLoader__.load({
               },
               suspendKeys: taskMenu !== null,
               suspended: boardOverlayOpen,
+              dragDisabled: savingId !== null || batchMode,
+              onWorkerDrop: updateStatus,
+              actionError,
+              onDismissActionError: () => { setActionError(null) },
             })
             : null
 
