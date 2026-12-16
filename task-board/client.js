@@ -5179,6 +5179,11 @@ window.__ModuleLoader__.load({
           const boardModelMenuRef = React.useRef(null)
           const quickModelSelectionRef = React.useRef(null)
           const continueSessionId = continueDialog === null ? null : continueDialog.row.sessionId
+          const continueFollowUpRef = React.useRef(null)
+          const continueRunningLive = continueSessionId !== null && (
+            sessionStatuses?.get?.(continueSessionId)?.running === true
+            || sessions?.byId?.[continueSessionId]?.running === true
+          )
           const continueHistory = React.useMemo(
             () => mergeContinueHistorySources(continueHistoryLocal, continueHistoryServer),
             [continueHistoryLocal, continueHistoryServer],
@@ -5256,7 +5261,18 @@ window.__ModuleLoader__.load({
               fetchFullOutput(continueSessionId).then((data) => {
                 if (cancelled) return
                 setContinueOutput({ status: 'ready', ...data })
+                const followUp = continueFollowUpRef.current
+                if (followUp !== null && followUp !== undefined) {
+                  const currentSeq = data.lastUser !== null && typeof data.lastUser === 'object'
+                    && typeof data.lastUser.seq === 'number' ? data.lastUser.seq : null
+                  const appeared = currentSeq !== null
+                    && (followUp.baselineSeq === null || currentSeq !== followUp.baselineSeq)
+                  if (appeared || Date.now() >= followUp.until) continueFollowUpRef.current = null
+                }
                 if (data.running === true) timer = setTimeout(load, 1000)
+                else if (continueFollowUpRef.current !== null && continueFollowUpRef.current !== undefined) {
+                  timer = setTimeout(load, 500)
+                }
               }).catch(() => {
                 if (cancelled) return
                 setContinueOutput(previous => previous.status === 'ready'
@@ -5269,7 +5285,7 @@ window.__ModuleLoader__.load({
               cancelled = true
               if (timer !== null) clearTimeout(timer)
             }
-          }, [continueSessionId, continueRefreshToken])
+          }, [continueSessionId, continueRefreshToken, continueRunningLive])
 
           React.useEffect(() => {
             if (continueOutput.status !== 'ready' || continueOutput.running !== true) return
@@ -5943,6 +5959,7 @@ window.__ModuleLoader__.load({
             setContinueFiles([])
             setContinueError(null)
             setContinuePendingDone(null)
+            continueFollowUpRef.current = null
             setContinueBusy(false)
             setContinueOutput({ status: 'loading', text: '', process: [], lastUser: null, userHistory: [] })
             setOutputCopied(false)
@@ -6015,6 +6032,7 @@ window.__ModuleLoader__.load({
             setContinueFiles([])
             setContinueError(null)
             setContinuePendingDone(null)
+            continueFollowUpRef.current = null
             setContinueOutput({ status: 'idle', text: '', process: [], lastUser: null, userHistory: [] })
             setOutputCopied(false)
             if (copyTimer.current !== null) {
@@ -6177,6 +6195,10 @@ window.__ModuleLoader__.load({
               setContinueError(t('continueEmpty'))
               return
             }
+            const baselineSeq = continueOutput.status === 'ready'
+              && continueOutput.lastUser !== null && typeof continueOutput.lastUser === 'object'
+              && typeof continueOutput.lastUser.seq === 'number'
+              ? continueOutput.lastUser.seq : null
             setContinueBusy(true)
             setContinueError(null)
             try {
@@ -6270,6 +6292,7 @@ window.__ModuleLoader__.load({
                 }
                 writeDraftTextToStorage(sessionId, '')
                 setActionError(null)
+                continueFollowUpRef.current = { baselineSeq, until: Date.now() + 10000 }
                 setContinueRefreshToken(value => value + 1)
                 if (textareaRef.current !== null) textareaRef.current.focus()
               } else {
