@@ -179,6 +179,11 @@ window.__ModuleLoader__.load({
       'office.spotlightCompressed': '该会话在压缩区，未显示在当前 30 个工位中',
       'office.spotlightHidden': '当前看板筛选未显示该会话',
       'office.quotes': '深度求索中，勿扰|让我先捋一捋|这个 bug 有点意思|正在翻代码…|先跑个测试看看|灵感正在加载中|咖啡续命中…|键盘都快冒烟了|再检查一遍边界情况|需求我懂了…大概|这波应该稳了|别急，马上就好|又发现一个新问题…|方案 A 还是方案 B？|今天也要努力搬砖|摸鱼？不存在的|脑子转得飞快|让我查查日志|嗯…有点意思|再给我十秒钟|这次一定行|稳扎稳打，逐步推进|灵感 + 咖啡 = 代码|正在和编译器谈心|代码能跑，先别动|好像快找到原因了|认真思考中…|马上就有结果了|交给我，放心吧|让我先深呼吸一下',
+      'office.walkMove.todo': '先去待办区排个队，马上回来～',
+      'office.walkMove.doing': '开工啦，让一让～',
+      'office.walkMove.done': '收工！去完成区领个小奖章～',
+      'office.walkMove.paused': '去暂停区喝口茶，摸会儿鱼～',
+      'office.walkQuotes': '借过借过，搬工位啦～|新办公室，我来啦！|带着我的小键盘一起搬家～|让一让，别踩到我的桌角！|换了个工位，灵感会不会变多？|搬家中，请勿投喂～|工位千千万，换个地方接着干！|抱紧显示器，出发！|走快点，新工位的咖啡要凉了～|这次搬家，能涨薪吗？|老板看不到，我先溜达两步～|工位搬家，全程带薪！|新环境，新气象，新 bug～|路过一下，顺便看看大家在忙啥～|搬个家而已，气场不能输！|我的绿植和键盘，一个都不能少～',
       'trigger.command': '指令',
       'trigger.skill': '技能',
       'trigger.reference': '引用',
@@ -364,6 +369,11 @@ window.__ModuleLoader__.load({
       'office.spotlightCompressed': 'In the compressed area, outside the 30 shown workstations',
       'office.spotlightHidden': 'The current board filter hides this session',
       'office.quotes': 'Deep in thought…|Let me trace this…|This bug is interesting|Reading the code…|Let us run the tests|Inspiration loading…|Coffee refill in progress…|Keys are on fire|Checking edge cases again|I think I get it… mostly|This should work|Almost there, hold on|Found another issue…|Plan A or plan B?|Another day, another task|Slacking? Never|Brain at full speed|Let me check the logs|Hmm, interesting|Give me ten seconds|This time for sure|Steady steps forward|Coffee plus code|Talking to the compiler|It runs, do not touch it|I think I am close|Thinking hard…|Result coming up|Leave it to me|Deep breath first',
+      'office.walkMove.todo': 'Off to To do to queue up — back soon!',
+      'office.walkMove.doing': 'Starting work — make way!',
+      'office.walkMove.done': 'Done! Off to the Finished zone for a little trophy.',
+      'office.walkMove.paused': 'Off to Paused for tea and a short break.',
+      'office.walkQuotes': 'Coming through — desk move in progress!|New desk, who dis?|Moving my keyboard and my dreams.|Make way — don’t trip over my desk!|A change of seat, a change of ideas?|Moving desks. Please do not feed the worker.|So many desks, so little time.|Hugging my monitor, heading out!|Hurry, the coffee at the new desk is getting cold.|Maybe this move comes with a raise?|Just a little stretch — nobody tell the boss.|Desk relocation, fully paid!|New desk, new vibe, new bugs.|Passing by to see what everyone’s working on.|It is just a desk move — keep the swagger.|My plant and keyboard come with me.',
       'trigger.command': 'Commands',
       'trigger.skill': 'Skills',
       'trigger.reference': 'References',
@@ -1130,18 +1140,16 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-quote::after { content: ''; position: absolute; left: var(--dsh-quote-tail, 50%); bottom: -6px;
         transform: translateX(-50%); width: 0; height: 0; border-left: 5px solid transparent;
         border-right: 5px solid transparent; border-top: 6px solid var(--dsw-specific-menu); }
-      .dsh-tb-office-drag-ghost { position: fixed; z-index: 1500; left: 0; top: 0; display: inline-flex; align-items: center; gap: 8px;
-        max-width: min(280px, calc(100vw - 24px)); padding: 5px 10px 5px 5px; box-sizing: border-box; border-radius: 10px;
-        background: #332a3d; border: 1px solid rgba(255, 220, 160, .68);
-        box-shadow: 0 10px 26px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 220, 160, .16);
-        color: #ffedc9; font-size: 12px; line-height: 18px; font-weight: 500; pointer-events: none;
-        transition: transform 90ms cubic-bezier(.2, .75, .3, 1), box-shadow 180ms ease; will-change: transform;
-        animation: dsh-tb-office-ghost-in 160ms ease-out; }
+      .dsh-tb-office-drag-ghost { position: fixed; z-index: 1500; left: 0; top: 0; display: flex; flex-direction: column; align-items: center;
+        gap: 4px; max-width: min(280px, calc(100vw - 24px)); pointer-events: none; transform-origin: 50% 100%;
+        transition: transform 90ms cubic-bezier(.2, .75, .3, 1); will-change: transform; animation: dsh-tb-office-ghost-in 160ms ease-out; }
       @keyframes dsh-tb-office-ghost-in { from { opacity: 0; } to { opacity: 1; } }
-      .dsh-tb-office-drag-ghost-avatar { flex: none; display: inline-flex; width: 26px; height: 26px; overflow: hidden; border-radius: 50%;
-        background: radial-gradient(circle at 50% 35%, #f3d58d, #7a532e 74%); border: 1px solid rgba(255, 220, 160, .62); }
-      .dsh-tb-office-drag-ghost-avatar svg { display: block; width: 100%; height: 100%; }
-      .dsh-tb-office-drag-ghost-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-office-drag-ghost .dsh-tb-office-drag-ghost-tag { max-width: min(280px, calc(100vw - 24px)); padding: 6px 11px; gap: 8px;
+        font-size: 14px; line-height: 21px; border-radius: 9px; }
+      .dsh-tb-office-drag-ghost .dsh-tb-office-drag-ghost-tag .dsh-tb-office-target-chip { height: 24px; padding: 0 9px;
+        font-size: 13px; line-height: 20px; }
+      .dsh-tb-office-drag-ghost .dsh-tb-office-walker-figure { width: 66px; height: 86px;
+        filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .35)); }
       .dsh-tb-office-target-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 20px;
         padding: 0 7px; box-sizing: border-box; border-radius: 999px; background: rgba(255, 255, 255, .12);
         font-size: 11px; line-height: 16px; color: #f4efe6; white-space: nowrap; }
@@ -1153,16 +1161,26 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-walker { position: fixed; z-index: 1500; display: flex; flex-direction: column; align-items: center; gap: 3px;
         pointer-events: none; transform: translate(-50%, -100%); will-change: left, top; }
       .dsh-tb-office-walker-figure { display: block; width: 46px; height: 60px; overflow: visible;
-        animation: dsh-tb-office-walk-bob .32s ease-in-out infinite; transform-origin: 50% 100%; }
+        animation: dsh-tb-office-walk-bob .96s ease-in-out infinite; transform-origin: 50% 100%; }
       .dsh-tb-office-walker-leg, .dsh-tb-office-walker-arm { transform-box: fill-box; transform-origin: 50% 0%; }
-      .dsh-tb-office-walker-leg.is-left { animation: dsh-tb-office-walk-leg-left .32s ease-in-out infinite; }
-      .dsh-tb-office-walker-leg.is-right { animation: dsh-tb-office-walk-leg-right .32s ease-in-out infinite; }
-      .dsh-tb-office-walker-arm.is-left { animation: dsh-tb-office-walk-arm-left .32s ease-in-out infinite; }
-      .dsh-tb-office-walker-arm.is-right { animation: dsh-tb-office-walk-arm-right .32s ease-in-out infinite; }
+      .dsh-tb-office-walker-leg.is-left { animation: dsh-tb-office-walk-leg-left .96s ease-in-out infinite; }
+      .dsh-tb-office-walker-leg.is-right { animation: dsh-tb-office-walk-leg-right .96s ease-in-out infinite; }
+      .dsh-tb-office-walker-arm.is-left { animation: dsh-tb-office-walk-arm-left .96s ease-in-out infinite; }
+      .dsh-tb-office-walker-arm.is-right { animation: dsh-tb-office-walk-arm-right .96s ease-in-out infinite; }
       .dsh-tb-office-walker-tag { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; padding: 4px 8px;
         box-sizing: border-box; border-radius: 7px; background: #332a3d; border: 1px solid rgba(255, 220, 160, .68);
         box-shadow: 0 8px 22px rgba(0, 0, 0, .38); color: #ffedc9; font-size: 12px; line-height: 18px; font-weight: 500; white-space: nowrap; }
       .dsh-tb-office-walker-tag-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-office-walker-bubble { position: relative; max-width: 240px; padding: 6px 10px; box-sizing: border-box; border-radius: 11px;
+        background: #fff7e6; border: 1px solid rgba(255, 220, 160, .88); color: #3a2f2a;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, .32); font-size: 12px; line-height: 17px; font-weight: 500; text-align: center;
+        animation: dsh-tb-office-walk-bubble-in 220ms cubic-bezier(.2, .8, .3, 1); }
+      .dsh-tb-office-walker-bubble::after { content: ''; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
+        width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 6px solid #fff7e6; }
+      @keyframes dsh-tb-office-walk-bubble-in {
+        0% { opacity: 0; transform: translateY(4px) scale(.9); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
+      }
       .dsh-tb-office-walk-marker { position: fixed; z-index: 1490; width: 34px; height: 34px; margin: -17px 0 0 -17px; box-sizing: border-box;
         border: 2px solid var(--dsw-alias-state-business-primary); border-radius: 50%; pointer-events: none;
         background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent);
@@ -1180,7 +1198,7 @@ window.__ModuleLoader__.load({
       @media (prefers-reduced-motion: reduce) {
         .dsh-tb-office-column-label.is-drag-over, .dsh-tb-office-column.is-drag-over, .dsh-tb-office-drag-ghost,
         .dsh-tb-office-walker-figure, .dsh-tb-office-walker-leg, .dsh-tb-office-walker-arm,
-        .dsh-tb-office-walk-marker, .dsh-tb-office-worker.is-arriving, .dsh-tb-office-nameplate.is-arriving { animation: none; }
+        .dsh-tb-office-walk-marker, .dsh-tb-office-walker-bubble, .dsh-tb-office-worker.is-arriving, .dsh-tb-office-nameplate.is-arriving { animation: none; }
         .dsh-tb-office-drag-ghost { transition: none; }
       }
       .dsh-tb-office-notice { display: flex; flex: none; align-items: center; gap: 8px; margin: 0 12px 4px; padding: 6px 10px;
@@ -4034,10 +4052,26 @@ window.__ModuleLoader__.load({
         const fromX = sourceRect.left + sourceRect.width / 2
         const fromY = sourceRect.bottom
         const distance = Math.hypot(toX - fromX, toY - fromY)
-        const duration = Math.min(920, Math.max(520, 460 + distance * 0.55))
+        const duration = Math.min(2760, Math.max(1560, 1380 + distance * 1.65))
         const look = officeWorkerLook(row)
         const title = typeof row.title === 'string' && row.title !== '' ? row.title : tRef.current('unnamed')
-        const plan = { sessionId: row.sessionId, title, look, targetStatus, fromX, fromY, toX, toY, duration, visibleTarget }
+        const quotePool = String(tRef.current('office.walkQuotes') ?? '')
+          .split('|').map(item => item.trim()).filter(item => item.length > 0)
+        const targetQuote = String(tRef.current(`office.walkMove.${targetStatus}`) ?? '').trim()
+        const bubbleLines = []
+        if (targetQuote !== '') bubbleLines.push(targetQuote)
+        const shuffledQuotes = quotePool.filter(item => item !== targetQuote)
+        for (let index = shuffledQuotes.length - 1; index > 0; index -= 1) {
+          const swapIndex = Math.floor(Math.random() * (index + 1))
+          const temp = shuffledQuotes[index]
+          shuffledQuotes[index] = shuffledQuotes[swapIndex]
+          shuffledQuotes[swapIndex] = temp
+        }
+        for (const line of shuffledQuotes) {
+          if (bubbleLines.length >= 3) break
+          if (!bubbleLines.includes(line)) bubbleLines.push(line)
+        }
+        const plan = { sessionId: row.sessionId, title, look, targetStatus, fromX, fromY, toX, toY, duration, visibleTarget, bubbles: bubbleLines }
         if (arrivedTimerRef.current !== null) {
           window.clearTimeout(arrivedTimerRef.current)
           arrivedTimerRef.current = null
@@ -4045,7 +4079,7 @@ window.__ModuleLoader__.load({
         setArrived(null)
         const state = { plan, raf: null, result: null, atEnd: false, finished: false }
         walkRef.current = state
-        setWalking({ ...plan, x: fromX, y: fromY })
+        setWalking({ ...plan, x: fromX, y: fromY, bubble: bubbleLines[0] ?? null, bubbleKey: 0 })
         const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function'
           ? performance.now() : Date.now())
         const startedAt = nowMs()
@@ -4069,11 +4103,20 @@ window.__ModuleLoader__.load({
         }
         function step(timestamp) {
           if (walkRef.current !== state || state.finished) return
-          const t = Math.min(1, Math.max(0, (timestamp - startedAt) / plan.duration))
+          const elapsed = Math.max(0, timestamp - startedAt)
+          const t = Math.min(1, Math.max(0, elapsed / plan.duration))
           const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
           const x = plan.fromX + (plan.toX - plan.fromX) * eased
           const y = plan.fromY + (plan.toY - plan.fromY) * eased - Math.sin(t * Math.PI) * 9
-          setWalking({ ...plan, x, y })
+          let bubble = null
+          let bubbleKey = 0
+          if (t < 1 && plan.bubbles.length > 0) {
+            const bubbleCycle = 1150
+            bubbleKey = Math.floor(elapsed / bubbleCycle)
+            const within = elapsed - bubbleKey * bubbleCycle
+            if (bubbleKey < plan.bubbles.length && within < 900) bubble = plan.bubbles[bubbleKey]
+          }
+          setWalking({ ...plan, x, y, bubble, bubbleKey })
           if (t >= 1) {
             state.atEnd = true
             state.raf = null
@@ -4589,23 +4632,23 @@ window.__ModuleLoader__.load({
       if (drag !== null) {
         const viewportWidth = typeof window === 'undefined' ? 1280 : window.innerWidth
         const viewportHeight = typeof window === 'undefined' ? 800 : window.innerHeight
-        const left = Math.max(8, Math.min(drag.x + 14, viewportWidth - 300))
-        const top = Math.max(8, Math.min(drag.y + 16, viewportHeight - 56))
+        const anchorX = Math.max(140, Math.min(drag.x, viewportWidth - 140))
+        const anchorY = Math.max(132, Math.min(drag.y, viewportHeight - 8))
         dragGhost = h('div', {
           className: 'dsh-tb-office-drag-ghost',
           'data-office-drag-ghost': '',
           'aria-hidden': true,
-          style: { transform: `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0) rotate(-1.2deg)` },
+          style: { transform: `translate3d(${Math.round(anchorX)}px, ${Math.round(anchorY)}px, 0) translate(-50%, -100%) rotate(-2deg)` },
         },
-        h('span', { className: 'dsh-tb-office-drag-ghost-avatar', 'aria-hidden': true },
-          officeAvatarSvg(drag.look !== undefined && drag.look !== null ? drag.look : officeWorkerLook({ sessionId: drag.sessionId }))),
-        h('span', { className: 'dsh-tb-office-drag-ghost-name' }, drag.title || t('unnamed')),
-        drag.overStatus !== null && drag.overStatus !== undefined
-          ? h('span', {
-            className: `dsh-tb-office-target-chip is-${drag.overStatus}`,
-            'data-office-drag-target': drag.overStatus,
-          }, t(`status.${drag.overStatus}`))
-          : null)
+        h('div', { className: 'dsh-tb-office-walker-tag dsh-tb-office-drag-ghost-tag' },
+          h('span', { className: 'dsh-tb-office-walker-tag-name' }, drag.title || t('unnamed')),
+          drag.overStatus !== null && drag.overStatus !== undefined
+            ? h('span', {
+              className: `dsh-tb-office-target-chip is-${drag.overStatus}`,
+              'data-office-drag-target': drag.overStatus,
+            }, t(`status.${drag.overStatus}`))
+            : null),
+        h(OfficeWalkingWorker, { look: drag.look !== undefined && drag.look !== null ? drag.look : officeWorkerLook({ sessionId: drag.sessionId }) }))
       }
       let walkMarker = null
       let walker = null
@@ -4622,6 +4665,14 @@ window.__ModuleLoader__.load({
           'aria-hidden': true,
           style: { left: `${Math.round(walking.x)}px`, top: `${Math.round(walking.y)}px` },
         },
+        walking.bubble !== null && walking.bubble !== undefined
+          ? h('div', {
+            key: `walk-bubble-${walking.bubbleKey}`,
+            className: 'dsh-tb-office-walker-bubble',
+            'data-office-walk-bubble': '',
+            'aria-hidden': true,
+          }, walking.bubble)
+          : null,
         h('div', { className: 'dsh-tb-office-walker-tag' },
           h('span', { className: 'dsh-tb-office-walker-tag-name' }, walking.title),
           h('span', {
