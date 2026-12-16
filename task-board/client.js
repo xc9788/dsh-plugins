@@ -588,6 +588,75 @@ window.__ModuleLoader__.load({
       .dsh-tb-continue .dsh-tb-textarea { min-height: 170px; }
       .dsh-tb-continue .dsh-tb-output-main { flex: 1 1 auto; min-height: 160px; }
       .dsh-tb-continue .dsh-tb-output-main .dsh-tb-output-box { flex: 1 1 auto; min-height: 100px; max-height: none; }
+      .dsh-tb-continue .dsh-tb-modal-actions { align-items: center; flex-wrap: wrap; row-gap: 8px; }
+      .dsh-tb-continue-model { position: relative; flex: 0 1 auto; min-width: 0; margin-right: auto; max-width: min(360px, 55vw); }
+      .dsh-tb-model-trigger { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; height: 28px;
+        box-sizing: border-box; padding: 0 4px 0 8px; border: none; border-radius: var(--dsw-radius-sm); outline: none;
+        background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 13px; line-height: 20px;
+        font-weight: 400; cursor: pointer; }
+      .dsh-tb-model-trigger:hover:not(:disabled), .dsh-tb-model-trigger[aria-expanded="true"] {
+        background: var(--dsw-alias-interactive-bg-hover); }
+      .dsh-tb-model-trigger:focus-visible { box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); }
+      .dsh-tb-model-trigger:disabled { color: var(--dsw-alias-label-dimmed, var(--dsw-alias-label-tertiary)); cursor: default; }
+      .dsh-tb-model-trigger-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-model-trigger-effort { flex-shrink: 1000; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        color: var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary)); }
+      .dsh-tb-model-trigger-chevron { flex: none; display: inline-flex; color: var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary));
+        transition: transform 120ms ease; }
+      .dsh-tb-model-trigger-chevron.is-open { transform: rotate(180deg); }
+      .dsh-tb-model-spinner { flex: none; display: inline-block; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%;
+        border: 2px solid color-mix(in srgb, var(--dsw-alias-label-tertiary) 35%, transparent);
+        border-top-color: var(--dsw-alias-label-secondary); animation: dsh-tb-model-spin 0.8s linear infinite; }
+      .dsh-tb-model-menu { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 30; display: flex; flex-direction: column;
+        box-sizing: border-box; width: 260px; max-width: calc(100vw - 56px); max-height: min(380px, calc(100dvh - 90px));
+        overflow: hidden; padding: 4px; border-radius: var(--dsw-radius-lg); background: var(--dsw-specific-menu);
+        backdrop-filter: var(--dsw-menu-backdrop-filter, none); --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+        box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 20px;
+        outline: none; }
+      .dsh-tb-model-menu.is-model { width: 320px; }
+      .dsh-tb-model-menu.is-effort { width: 240px; }
+      .dsh-tb-model-menu-status { padding: 8px; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px; }
+      .dsh-tb-model-menu-error, .dsh-tb-model-menu-warning { display: flex; align-items: flex-start; justify-content: space-between;
+        gap: 6px; flex: none; margin-bottom: 3px; padding: 6px 7px; border-radius: var(--dsw-radius-md);
+        font-size: 11px; line-height: 16px; overflow-wrap: anywhere; }
+      .dsh-tb-model-menu-error { background: var(--dsw-alias-interactive-bg-hover-danger, var(--dsw-alias-interactive-bg-hover));
+        color: var(--dsw-alias-state-error-primary); }
+      .dsh-tb-model-menu-warning { background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-state-warn-label); }
+      .dsh-tb-model-retry { flex: none; padding: 0; border: none; background: transparent; color: inherit; font: inherit;
+        font-weight: 500; cursor: pointer; }
+      .dsh-tb-model-search { flex: none; margin: 2px 0 3px; }
+      .dsh-tb-model-search-input { width: 100%; height: 30px; box-sizing: border-box; padding: 0 8px; border: 0;
+        border-radius: var(--dsw-radius-md); background: transparent; color: var(--dsw-alias-label-primary); font: inherit;
+        font-size: 13px; line-height: 20px; outline: none; }
+      .dsh-tb-model-search-input:focus { background: var(--dsw-alias-interactive-bg-hover); }
+      .dsh-tb-model-search-input::placeholder { color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-model-menu-list { display: flex; flex-direction: column; gap: 1px; min-height: 0; flex: 1 1 auto; overflow-y: auto; }
+      .dsh-tb-model-group-label { flex: none; padding: 6px 8px 2px; font-size: 11px; line-height: 16px;
+        color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-model-row, .dsh-tb-model-root-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px;
+        flex: none; box-sizing: border-box; padding: 6px 8px; border: none; border-radius: var(--dsw-radius-md);
+        background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 20px;
+        text-align: left; cursor: pointer; }
+      .dsh-tb-model-row:hover:not(:disabled), .dsh-tb-model-row:focus-visible:not(:disabled),
+      .dsh-tb-model-root-row:hover:not(:disabled), .dsh-tb-model-root-row:focus-visible:not(:disabled) {
+        background: var(--dsw-alias-interactive-bg-hover); outline: none; }
+      .dsh-tb-model-row:focus-visible:not(:disabled), .dsh-tb-model-root-row:focus-visible:not(:disabled) {
+        box-shadow: inset 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); }
+      .dsh-tb-model-row:disabled, .dsh-tb-model-root-row:disabled { opacity: 0.45; cursor: default; }
+      .dsh-tb-model-row-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+      .dsh-tb-model-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-model-row-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px;
+        height: 16px; color: var(--dsw-alias-label-secondary); }
+      .dsh-tb-model-root-label { flex: none; }
+      .dsh-tb-model-root-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        color: var(--dsw-alias-label-tertiary); text-align: right; }
+      .dsh-tb-model-root-chevron { flex: none; display: inline-flex; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-model-menu-empty { padding: 8px; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px; }
+      @keyframes dsh-tb-model-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .dsh-tb-model-spinner { animation: none; }
+        .dsh-tb-model-trigger-chevron { transition: none; }
+      }
       .dsh-tb-modal-session { margin: -8px 0 12px; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px;
         overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .dsh-tb-last-sent-box { box-sizing: border-box; max-height: 90px; overflow-y: auto; padding: 8px 12px;
@@ -1189,6 +1258,15 @@ window.__ModuleLoader__.load({
           h('path', { d: 'M6 3h8l4 4v14H6z' }),
           h('path', { d: 'M14 3v4h4' }))
       }
+      if (kind === 'check') {
+        return h('svg', common, h('path', { d: 'M5 12.5l4.5 4.5L19 7' }))
+      }
+      if (kind === 'chevronDown') {
+        return h('svg', common, h('path', { d: 'M6 9l6 6 6-6' }))
+      }
+      if (kind === 'chevronRight') {
+        return h('svg', common, h('path', { d: 'M9 6l6 6-6 6' }))
+      }
       return h('svg', common,
         h('rect', { x: 9, y: 9, width: 10, height: 10, rx: 1.5 }),
         h('path', { d: 'M5 15V5h10v4' }))
@@ -1599,6 +1677,610 @@ window.__ModuleLoader__.load({
         key += 1
       }
       return blocks
+    }
+
+    const MODEL_MENU_OFF_HIDDEN_PROVIDERS = new Set(['deepseek-account', 'deepseek-official'])
+
+    function orderModelProviderGroups(groups) {
+      const rank = (id) => id === 'deepseek-account' ? 0 : id === 'deepseek-official' ? 1 : 2
+      return groups.slice().sort((left, right) => rank(left?.id) - rank(right?.id))
+    }
+
+    function TaskBoardContinueModelPicker(props) {
+      const { sessionId, modelDirectories, available, tModel, menuControlRef } = props
+      const [directory, setDirectory] = React.useState(null)
+      React.useEffect(() => {
+        setDirectory(null)
+        if (available !== true || modelDirectories === null || modelDirectories === undefined
+          || typeof modelDirectories.directoryFor !== 'function') return undefined
+        let cancelled = false
+        let timer = null
+        let attempts = 0
+        const resolve = () => {
+          try {
+            const next = modelDirectories.directoryFor(sessionId)
+            if (next === null || next === undefined || next.store === null || next.store === undefined) return false
+            if (typeof next.store.getSnapshot !== 'function' || typeof next.store.subscribe !== 'function') return false
+            if (!cancelled) setDirectory(next)
+            return true
+          } catch {
+            return false
+          }
+        }
+        if (!resolve()) {
+          timer = setInterval(() => {
+            attempts += 1
+            if (resolve() || attempts >= 20) {
+              if (timer !== null) clearInterval(timer)
+              timer = null
+            }
+          }, 150)
+        }
+        return () => {
+          cancelled = true
+          if (timer !== null) clearInterval(timer)
+        }
+      }, [available, modelDirectories, sessionId])
+      if (directory === null) return null
+      return h(TaskBoardContinueModelControl, { ...props, directory })
+    }
+
+    function TaskBoardContinueModelControl(props) {
+      const {
+        directory, disabled = false, blocked = false, tModel, menuControlRef,
+      } = props
+      const store = directory.store
+      const state = React.useSyncExternalStore(
+        listener => store.subscribe(listener),
+        () => store.getSnapshot(),
+        () => store.getSnapshot(),
+      )
+      const id = React.useId()
+      const menuId = `${id}-model-menu`
+      const [open, setOpen] = React.useState(false)
+      const [pane, setPane] = React.useState('root')
+      const [query, setQuery] = React.useState('')
+      const [selecting, setSelecting] = React.useState(false)
+      const [localError, setLocalError] = React.useState(null)
+      const rootRef = React.useRef(null)
+      const triggerRef = React.useRef(null)
+      const menuRef = React.useRef(null)
+      const searchRef = React.useRef(null)
+      const openRef = React.useRef(false)
+      const lastActionRef = React.useRef('load')
+      const rootFocusRef = React.useRef(null)
+      const escapeRef = React.useRef(null)
+      const dismissRef = React.useRef(null)
+
+      const groupsSource = Array.isArray(state?.groups) ? state.groups : []
+      const failures = Array.isArray(state?.failures) ? state.failures : []
+      const groups = orderModelProviderGroups(groupsSource)
+      const providerNameOf = (group) => group.id === 'deepseek-account' ? tModel('provider.account') : (group.name || group.id)
+      const choices = []
+      for (const group of groups) {
+        for (const model of Array.isArray(group.models) ? group.models : []) choices.push({ group, model })
+      }
+      const current = state?.current ?? null
+      const currentChoice = current === null
+        ? undefined
+        : choices.find(choice => choice.group.id === current.provider && choice.model.id === current.model)
+      const reasoning = currentChoice?.model?.reasoning
+      const effortLevels = reasoning !== undefined && Array.isArray(reasoning.efforts) ? reasoning.efforts : []
+      const effectiveEffort = current?.reasoningEffort ?? reasoning?.defaultEffort
+      const effortLabel = currentChoice === undefined
+        ? undefined
+        : reasoning === undefined
+          ? state?.retainedEffort
+          : effectiveEffort === undefined
+            ? tModel('effort.providerDefault')
+            : (effortLevels.find(level => level.id === effectiveEffort)?.name ?? effectiveEffort)
+      const waiting = currentChoice === undefined && (state?.status === 'loading' || state?.status === 'idle')
+      const modelLabel = waiting ? tModel('trigger.loading') : (currentChoice?.model?.name ?? tModel('trigger.fallback'))
+      const triggerLabel = effortLabel === undefined ? modelLabel : `${modelLabel} ${effortLabel}`
+      const triggerAria = waiting
+        ? tModel('trigger.loading')
+        : currentChoice === undefined
+          ? tModel('trigger.selectAria')
+          : effortLabel === undefined
+            ? tModel('trigger.aria', { model: modelLabel })
+            : tModel('trigger.ariaEffort', { model: modelLabel, effort: effortLabel })
+      const busy = selecting || (state?.pending !== null && state?.pending !== undefined) || state?.status === 'selecting'
+      const pendingSelection = state?.pending ?? null
+      const hidesOff = currentChoice !== undefined && currentChoice.group !== undefined
+        && MODEL_MENU_OFF_HIDDEN_PROVIDERS.has(currentChoice.group.id)
+      const effortChoices = reasoning === undefined
+        ? []
+        : [
+          ...reasoning.defaultEffort === undefined
+            ? [{ key: 'provider-default', effort: undefined, label: tModel('effort.providerDefault') }]
+            : [],
+          ...effortLevels
+            .filter(level => !hidesOff || level.id !== 'off' || level.id === reasoning.defaultEffort)
+            .map(level => ({ key: `effort:${level.id}`, effort: level.id, label: level.name ?? level.id })),
+        ]
+      const totalModels = choices.length
+      const showSearch = totalModels > 4
+      const trimmedQuery = query.trim()
+      const compactNeedle = trimmedQuery.toLowerCase().replace(/\s+/g, '')
+      const matchesNeedle = (text) => {
+        if (compactNeedle === '') return true
+        const compactText = String(text ?? '').toLowerCase().replace(/\s+/g, '')
+        let matched = 0
+        for (let index = 0; index < compactText.length && matched < compactNeedle.length; index += 1) {
+          if (compactText[index] === compactNeedle[matched]) matched += 1
+        }
+        return matched === compactNeedle.length
+      }
+      const modelMatches = (model) => {
+        if (compactNeedle === '') return true
+        if (matchesNeedle(model?.name) || matchesNeedle(model?.id)) return true
+        return String(model?.description ?? '').toLowerCase().includes(trimmedQuery.toLowerCase())
+      }
+      const filteredGroups = groups
+        .map(group => ({
+          ...group,
+          models: (Array.isArray(group.models) ? group.models : []).filter(model => !showSearch || modelMatches(model)),
+        }))
+        .filter(group => group.models.length > 0)
+      const loading = state?.status === 'loading' || state?.status === 'idle'
+      const errorMessage = localError !== null ? localError : (state?.error ?? null)
+      const errorFromLoad = lastActionRef.current !== 'select'
+      const errorText = errorMessage === null || errorMessage === undefined || errorMessage === ''
+        ? null
+        : String(errorMessage).includes('session/writer-held')
+          ? tModel('error.sessionInUse')
+          : tModel('error.action', { message: String(errorMessage) })
+      const emptyModelMessage = state?.status === 'ready' && filteredGroups.length === 0
+        ? tModel(choices.length === 0 ? 'empty.models' : 'search.empty')
+        : null
+      const triggerDisabled = disabled === true || busy
+
+      const focusPaneTarget = () => {
+        const menu = menuRef.current
+        if (menu === null) return
+        if (pane === 'model' && showSearch && searchRef.current !== null) {
+          searchRef.current.focus()
+          return
+        }
+        let target = null
+        if (pane === 'root') {
+          const which = rootFocusRef.current === 'effort' ? 'effort' : 'model'
+          target = menu.querySelector(`[data-model-root-row="${which}"]:not([disabled])`)
+        } else if (pane === 'model') {
+          target = menu.querySelector('[data-model-row][aria-checked="true"]:not([disabled])')
+        } else if (pane === 'effort') {
+          target = menu.querySelector('[data-model-effort-row][aria-checked="true"]:not([disabled])')
+        }
+        if (!(target instanceof HTMLElement)) {
+          const fallback = pane === 'model' ? '[data-model-row]:not([disabled])'
+            : pane === 'effort' ? '[data-model-effort-row]:not([disabled])'
+              : '[data-model-root-row]:not([disabled])'
+          target = menu.querySelector(fallback)
+        }
+        if (target instanceof HTMLElement) {
+          target.focus()
+          target.scrollIntoView?.({ block: 'nearest' })
+        } else {
+          menu.focus()
+        }
+      }
+
+      const reload = () => {
+        lastActionRef.current = 'load'
+        setLocalError(null)
+        try {
+          const result = directory.load()
+          if (result !== null && result !== undefined && typeof result.catch === 'function') result.catch(() => {})
+        } catch (error) {
+          setLocalError(error instanceof Error ? error.message : String(error))
+        }
+      }
+
+      const dismissMenu = (focusTrigger) => {
+        openRef.current = false
+        setOpen(false)
+        setPane('root')
+        setQuery('')
+        setLocalError(null)
+        if (focusTrigger === true) {
+          window.setTimeout(() => {
+            if (triggerRef.current !== null && triggerRef.current.isConnected) triggerRef.current.focus()
+          }, 0)
+        }
+      }
+
+      const openMenu = () => {
+        if (disabled === true || busy || openRef.current) return
+        rootFocusRef.current = null
+        setPane('root')
+        setQuery('')
+        setLocalError(null)
+        openRef.current = true
+        setOpen(true)
+        lastActionRef.current = 'load'
+        try {
+          const result = directory.load()
+          if (result !== null && result !== undefined && typeof result.catch === 'function') result.catch(() => {})
+        } catch (error) {
+          setLocalError(error instanceof Error ? error.message : String(error))
+        }
+      }
+
+      const drill = (nextPane) => {
+        rootFocusRef.current = null
+        setQuery('')
+        setLocalError(null)
+        setPane(nextPane)
+      }
+
+      const goBack = (fromPane) => {
+        rootFocusRef.current = fromPane === 'effort' ? 'effort' : 'model'
+        setQuery('')
+        setLocalError(null)
+        setPane('root')
+      }
+
+      const handleEscape = () => {
+        if (!openRef.current) return
+        if (pane === 'model' && query !== '') {
+          setQuery('')
+          window.setTimeout(() => { searchRef.current?.focus() }, 0)
+          return
+        }
+        if (pane !== 'root') {
+          goBack(pane)
+          return
+        }
+        dismissMenu(true)
+      }
+
+      const submitSelection = async (selection) => {
+        if (busy || disabled === true) return
+        lastActionRef.current = 'select'
+        setLocalError(null)
+        setSelecting(true)
+        try {
+          const result = await directory.select(selection)
+          if (result !== null && result !== undefined && result.ok === true) dismissMenu(true)
+        } catch (error) {
+          setLocalError(error instanceof Error ? error.message : String(error))
+        } finally {
+          setSelecting(false)
+        }
+      }
+
+      const selectModel = (group, model) => {
+        if (busy || disabled === true) return
+        if (current !== null && current.provider === group.id && current.model === model.id) {
+          dismissMenu(true)
+          return
+        }
+        const effort = model?.reasoning?.defaultEffort
+        void submitSelection({
+          provider: group.id,
+          model: model.id,
+          ...(effort === undefined ? {} : { reasoningEffort: effort }),
+        })
+      }
+
+      const selectEffort = (effort) => {
+        if (busy || disabled === true || current === null) return
+        if (effectiveEffort === effort) {
+          dismissMenu(true)
+          return
+        }
+        void submitSelection({
+          provider: current.provider,
+          model: current.model,
+          ...(effort === undefined ? {} : { reasoningEffort: effort }),
+        })
+      }
+
+      const onMenuKeyDown = (event) => {
+        if (event.nativeEvent?.isComposing === true) return
+        const key = event.key
+        if (key === 'Escape') {
+          event.preventDefault()
+          event.stopPropagation()
+          handleEscape()
+          return
+        }
+        if (key === 'Tab') {
+          event.preventDefault()
+          event.stopPropagation()
+          dismissMenu(true)
+          return
+        }
+        if (key === 'Enter' && pane === 'model' && event.target === searchRef.current) {
+          const rows = Array.from(menuRef.current?.querySelectorAll('[data-model-row]:not([disabled])') ?? [])
+          if (rows.length > 0) {
+            event.preventDefault()
+            const checked = rows.find(row => row.getAttribute('aria-checked') === 'true')
+            ;(checked ?? rows[0]).click()
+          }
+          return
+        }
+        if (key !== 'ArrowUp' && key !== 'ArrowDown') return
+        const selector = pane === 'root'
+          ? '[data-model-root-row]:not([disabled])'
+          : pane === 'model'
+            ? '[data-model-row]:not([disabled])'
+            : '[data-model-effort-row]:not([disabled])'
+        const rows = Array.from(menuRef.current?.querySelectorAll(selector) ?? [])
+        if (rows.length === 0) return
+        event.preventDefault()
+        const activeIndex = rows.indexOf(document.activeElement)
+        let target
+        if (activeIndex === -1) {
+          const checkedIndex = rows.findIndex(row => row.getAttribute('aria-checked') === 'true')
+          if (key === 'ArrowDown') target = rows[checkedIndex >= 0 ? checkedIndex : 0]
+          else target = rows[checkedIndex >= 0 ? checkedIndex : rows.length - 1]
+        } else {
+          const offset = key === 'ArrowDown' ? 1 : -1
+          target = rows[(activeIndex + offset + rows.length) % rows.length]
+        }
+        if (target instanceof HTMLElement) {
+          target.focus()
+          target.scrollIntoView?.({ block: 'nearest' })
+        }
+      }
+
+      const onTriggerKeyDown = (event) => {
+        if (event.nativeEvent?.isComposing === true) return
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+        event.preventDefault()
+        if (openRef.current) focusPaneTarget()
+        else openMenu()
+      }
+
+      escapeRef.current = handleEscape
+      dismissRef.current = dismissMenu
+
+      React.useEffect(() => {
+        lastActionRef.current = 'load'
+        try {
+          const result = directory.load()
+          if (result !== null && result !== undefined && typeof result.catch === 'function') result.catch(() => {})
+        } catch (error) {
+          setLocalError(error instanceof Error ? error.message : String(error))
+        }
+      }, [directory])
+
+      React.useEffect(() => {
+        if (menuControlRef === null || menuControlRef === undefined) return undefined
+        const controller = {
+          isOpen: () => openRef.current,
+          escape: () => { if (typeof escapeRef.current === 'function') escapeRef.current() },
+          dismiss: (focusTrigger) => { if (typeof dismissRef.current === 'function') dismissRef.current(focusTrigger === true) },
+        }
+        menuControlRef.current = controller
+        return () => {
+          if (menuControlRef.current === controller) menuControlRef.current = null
+        }
+      }, [menuControlRef])
+
+      React.useEffect(() => {
+        if (!open) return undefined
+        const closeOnPointerDown = (event) => {
+          const target = event.target
+          if (target instanceof Element && target.matches('[data-task-board-modal="continue"]')) return
+          if (target instanceof Node) {
+            if (rootRef.current?.contains(target) === true) return
+            if (menuRef.current?.contains(target) === true) return
+          }
+          dismissMenu(false)
+        }
+        const closeOnScroll = (event) => {
+          if (event.target instanceof Node && menuRef.current?.contains(event.target) === true) return
+          dismissMenu(false)
+        }
+        const closeOnResize = () => { dismissMenu(false) }
+        document.addEventListener('pointerdown', closeOnPointerDown, true)
+        document.addEventListener('scroll', closeOnScroll, true)
+        window.addEventListener('resize', closeOnResize)
+        return () => {
+          document.removeEventListener('pointerdown', closeOnPointerDown, true)
+          document.removeEventListener('scroll', closeOnScroll, true)
+          window.removeEventListener('resize', closeOnResize)
+        }
+      }, [open])
+
+      React.useEffect(() => {
+        if ((blocked === true || disabled === true) && openRef.current) dismissMenu(false)
+      }, [blocked, disabled])
+
+      React.useEffect(() => {
+        if (!open || busy) return
+        const menu = menuRef.current
+        if (menu === null) return
+        const active = document.activeElement
+        if (active instanceof Node && menu.contains(active) && active !== menu) return
+        focusPaneTarget()
+      }, [open, pane, busy, state?.status, state?.groups, state?.failures])
+
+      const errorView = errorText === null
+        ? null
+        : h('div', { className: 'dsh-tb-model-menu-error', role: 'alert' },
+          h('span', { className: 'dsh-tb-model-menu-error-text' }, errorText),
+          errorFromLoad
+            ? h('button', {
+              type: 'button', className: 'dsh-tb-model-retry', tabIndex: -1,
+              onMouseDown: (event) => { event.preventDefault() },
+              onClick: reload,
+            }, tModel('retry'))
+            : null)
+      const warningViews = pane === 'model'
+        ? failures.map(failure => h('div', { className: 'dsh-tb-model-menu-warning', key: `model-failure-${failure.id}` },
+          h('span', null, tModel('warning.groupLoad', {
+            name: failure.id === 'deepseek-account' ? tModel('provider.account') : (failure.name || failure.id),
+            message: failure.message ?? '',
+          })),
+          h('button', {
+            type: 'button', className: 'dsh-tb-model-retry', tabIndex: -1,
+            onMouseDown: (event) => { event.preventDefault() },
+            onClick: reload,
+          }, tModel('retry'))))
+        : []
+
+      let paneContent = null
+      if (pane === 'root') {
+        paneContent = [
+          h('button', {
+            key: 'root-model', type: 'button', role: 'menuitem', className: 'dsh-tb-model-root-row',
+            'data-model-root-row': 'model', disabled: busy || disabled === true,
+            onClick: () => drill('model'),
+          },
+          h('span', { className: 'dsh-tb-model-root-label' }, tModel('menu.model')),
+          h('span', { className: 'dsh-tb-model-root-value' }, modelLabel),
+          h('span', { className: 'dsh-tb-model-root-chevron', 'aria-hidden': true }, h(MenuItemIcon, { kind: 'chevronRight', size: 14 }))),
+          reasoning !== undefined
+            ? h('button', {
+              key: 'root-effort', type: 'button', role: 'menuitem', className: 'dsh-tb-model-root-row',
+              'data-model-root-row': 'effort', disabled: busy || disabled === true,
+              onClick: () => drill('effort'),
+            },
+            h('span', { className: 'dsh-tb-model-root-label' }, tModel('menu.effort')),
+            h('span', { className: 'dsh-tb-model-root-value' }, effortLabel ?? ''),
+            h('span', { className: 'dsh-tb-model-root-chevron', 'aria-hidden': true }, h(MenuItemIcon, { kind: 'chevronRight', size: 14 })))
+            : null,
+        ]
+      } else if (pane === 'model') {
+        paneContent = [
+          showSearch
+            ? h('div', { key: 'search', className: 'dsh-tb-model-search' },
+              h('input', {
+                ref: searchRef,
+                type: 'text',
+                role: 'searchbox',
+                className: 'dsh-tb-model-search-input',
+                placeholder: tModel('search.placeholder'),
+                'aria-label': tModel('search.placeholder'),
+                'aria-controls': `${menuId}-models`,
+                autoComplete: 'off',
+                spellCheck: false,
+                value: query,
+                readOnly: busy || disabled === true,
+                onChange: (event) => { setQuery(event.target.value) },
+              }))
+            : null,
+          loading ? h('div', { key: 'loading', className: 'dsh-tb-model-menu-status' }, tModel('status.loading')) : null,
+          ...warningViews,
+          h('div', {
+            key: 'models',
+            id: `${menuId}-models`,
+            className: 'dsh-tb-model-menu-list',
+            role: 'group',
+            'aria-label': tModel('menu.model'),
+          },
+          filteredGroups.map(group => h(React.Fragment, { key: `group-${group.id}` },
+            h('div', { className: 'dsh-tb-model-group-label' }, providerNameOf(group)),
+            group.models.map(model => {
+              const selected = current?.provider === group.id && current?.model === model.id
+              const pendingRow = pendingSelection !== null && pendingSelection !== undefined
+                && pendingSelection.provider === group.id && pendingSelection.model === model.id
+              return h('button', {
+                key: `${group.id}:${model.id}`,
+                type: 'button',
+                role: 'menuitemradio',
+                'aria-checked': selected,
+                'data-model-row': '',
+                'data-model-id': model.id,
+                'data-provider-id': group.id,
+                className: `dsh-tb-model-row${selected ? ' is-selected' : ''}`,
+                title: model.name,
+                tabIndex: -1,
+                disabled: busy || disabled === true,
+                onClick: () => selectModel(group, model),
+              },
+              h('span', { className: 'dsh-tb-model-row-copy' },
+                h('span', { className: 'dsh-tb-model-row-name' }, model.name)),
+              h('span', { className: 'dsh-tb-model-row-check', 'aria-hidden': true },
+                pendingRow
+                  ? h('span', { className: 'dsh-tb-model-spinner' })
+                  : selected ? h(MenuItemIcon, { kind: 'check', size: 14 }) : null))
+            }))),
+          emptyModelMessage !== null
+            ? h('div', { key: 'empty', className: 'dsh-tb-model-menu-empty', role: 'status' }, emptyModelMessage)
+            : null),
+        ]
+      } else {
+        paneContent = [
+          loading ? h('div', { key: 'loading', className: 'dsh-tb-model-menu-status' }, tModel('status.loading')) : null,
+          h('div', { key: 'efforts', className: 'dsh-tb-model-menu-list' },
+            effortChoices.length === 0
+              ? h('div', { className: 'dsh-tb-model-menu-empty' }, tModel('empty.efforts'))
+              : effortChoices.map(level => {
+                const selected = effectiveEffort === level.effort
+                const pendingRow = pendingSelection !== null && pendingSelection !== undefined
+                  && current !== null && pendingSelection.provider === current.provider
+                  && pendingSelection.model === current.model
+                  && pendingSelection.reasoningEffort === level.effort
+                return h('button', {
+                  key: level.key,
+                  type: 'button',
+                  role: 'menuitemradio',
+                  'aria-checked': selected,
+                  'data-model-effort-row': '',
+                  'data-effort': level.effort ?? '',
+                  className: `dsh-tb-model-row${selected ? ' is-selected' : ''}`,
+                  tabIndex: -1,
+                  disabled: busy || disabled === true,
+                  onClick: () => selectEffort(level.effort),
+                },
+                h('span', { className: 'dsh-tb-model-row-copy' },
+                  h('span', { className: 'dsh-tb-model-row-name' }, level.label)),
+                h('span', { className: 'dsh-tb-model-row-check', 'aria-hidden': true },
+                  pendingRow
+                    ? h('span', { className: 'dsh-tb-model-spinner' })
+                    : selected ? h(MenuItemIcon, { kind: 'check', size: 14 }) : null))
+              }))
+        ]
+      }
+
+      return h('div', { ref: rootRef, className: 'dsh-tb-continue-model' },
+        h('button', {
+          ref: triggerRef,
+          type: 'button',
+          className: 'dsh-tb-model-trigger',
+          'data-task-board-model-trigger': '',
+          'aria-haspopup': 'menu',
+          'aria-expanded': open,
+          'aria-controls': open ? menuId : undefined,
+          'aria-label': triggerAria,
+          'aria-busy': busy,
+          title: triggerLabel,
+          disabled: triggerDisabled,
+          onClick: () => {
+            if (openRef.current) dismissMenu(false)
+            else openMenu()
+          },
+          onKeyDown: onTriggerKeyDown,
+        },
+        h('span', { className: 'dsh-tb-model-trigger-label' }, modelLabel),
+        effortLabel !== undefined ? h('span', { className: 'dsh-tb-model-trigger-effort' }, effortLabel) : null,
+        busy
+          ? h('span', { className: 'dsh-tb-model-spinner', 'aria-hidden': true })
+          : h('span', { className: `dsh-tb-model-trigger-chevron${open ? ' is-open' : ''}`, 'aria-hidden': true },
+            h(MenuItemIcon, { kind: 'chevronDown', size: 12 }))),
+        open
+          ? h('div', {
+            ref: menuRef,
+            id: menuId,
+            className: `dsh-tb-model-menu is-${pane}`,
+            'data-task-board-model-menu': pane,
+            role: pane === 'model' ? 'group' : 'menu',
+            'aria-label': pane === 'model' ? tModel('menu.model') : pane === 'effort' ? tModel('menu.effort') : tModel('menu.aria'),
+            'aria-busy': busy || loading,
+            tabIndex: -1,
+            onKeyDown: onMenuKeyDown,
+            onMouseDown: (event) => {
+              const target = event.target
+              if (target instanceof Element && target.closest('button, input') === null) event.preventDefault()
+            },
+          },
+          errorView,
+          paneContent)
+          : null)
     }
 
     function TaskBoardImageLightbox({ src, alt, Portal, dialogLabel, closeLabel, onClose }) {
@@ -3391,6 +4073,7 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale'],
       apply(ctx) {
         const t = ctx.locale.bind(NS)
+        const tModel = ctx.locale.bind('model')
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'task-board: locale')
         const openSession = (sessionId) => {
           const uiWorkspace = ctx.get('uiWorkspace')
@@ -3611,6 +4294,7 @@ window.__ModuleLoader__.load({
           const previewRequests = React.useRef(new Set())
           const menuRef = React.useRef(null)
           const savingRef = React.useRef(null)
+          const continueModelMenuRef = React.useRef(null)
           const continueSessionId = continueDialog === null ? null : continueDialog.row.sessionId
           const continueHistory = React.useMemo(
             () => mergeContinueHistorySources(continueHistoryLocal, continueHistoryServer),
@@ -4779,6 +5463,20 @@ window.__ModuleLoader__.load({
                     : continueDialog !== null ? 'continue' : null
               if (top === null) return
               if (continueDialog !== null && continueTriggerController.current?.menu?.getSnapshot?.()?.open === true) return
+              if (continueDialog !== null && continueModelMenuRef.current?.isOpen?.() === true) {
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  continueModelMenuRef.current.escape?.()
+                  return
+                }
+                if (event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  continueModelMenuRef.current.dismiss?.(true)
+                  return
+                }
+              }
               if (event.key === 'Escape') {
                 if (top === 'quick') {
                   if (quickBusy) return
@@ -5543,6 +6241,16 @@ window.__ModuleLoader__.load({
             const runningNow = allRows.some(row => row.sessionId === continueDialog.row.sessionId && row.running)
             const canSubmit = continueText.trim().length > 0 || continueFiles.length > 0
               || continueDialog.existingAttachments.length > 0
+            const continueModelAvailable = (() => {
+              const sessionsService = ctx.get('sessions')
+              if (typeof sessionsService?.subagentAddress !== 'function') return true
+              try {
+                const address = sessionsService.subagentAddress(continueDialog.row.sessionId)
+                return address === undefined || address === null || address.mode === 'continuable'
+              } catch {
+                return true
+              }
+            })()
             const readyOutput = continueOutput.status === 'ready'
             const lastUser = readyOutput ? continueOutput.lastUser : null
             const hasLastUser = lastUser !== null && lastUser !== undefined
@@ -5785,7 +6493,12 @@ window.__ModuleLoader__.load({
               className: 'dsh-tb-modal-mask',
               'data-task-board-modal': 'continue',
               onMouseDown: (event) => {
-                if (event.target === event.currentTarget && !continueBusy) closeContinue()
+                if (event.target !== event.currentTarget) return
+                if (continueModelMenuRef.current?.isOpen?.() === true) {
+                  continueModelMenuRef.current.dismiss?.(false)
+                  return
+                }
+                if (!continueBusy) closeContinue()
               },
               onKeyDown: (event) => {
                 if (event.key === 'Escape' && !continueBusy) {
@@ -5965,6 +6678,16 @@ window.__ModuleLoader__.load({
                 : t('continueHint'))),
             continueError !== null ? h('div', { className: 'dsh-tb-modal-error', role: 'alert' }, continueError) : null,
             h('div', { className: 'dsh-tb-modal-actions' },
+              h(TaskBoardContinueModelPicker, {
+                key: continueDialog.row.sessionId,
+                sessionId: continueDialog.row.sessionId,
+                modelDirectories: ctx.get('modelDirectories'),
+                available: continueModelAvailable,
+                disabled: continueBusy,
+                blocked: imagePreview !== null,
+                tModel,
+                menuControlRef: continueModelMenuRef,
+              }),
               h('button', {
                 type: 'button', className: 'dsh-tb-modal-button secondary', disabled: continueBusy,
                 onClick: () => { void clearContinueContent() },
