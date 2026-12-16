@@ -174,6 +174,7 @@ window.__ModuleLoader__.load({
       'office.spotlightKicker': '对应会话',
       'office.spotlightCompressed': '该会话在压缩区，未显示在当前 30 个工位中',
       'office.spotlightHidden': '当前看板筛选未显示该会话',
+      'office.quotes': '深度求索中，勿扰|让我先捋一捋|这个 bug 有点意思|正在翻代码…|先跑个测试看看|灵感正在加载中|咖啡续命中…|键盘都快冒烟了|再检查一遍边界情况|需求我懂了…大概|这波应该稳了|别急，马上就好|又发现一个新问题…|方案 A 还是方案 B？|今天也要努力搬砖|摸鱼？不存在的|脑子转得飞快|让我查查日志|嗯…有点意思|再给我十秒钟|这次一定行|稳扎稳打，逐步推进|灵感 + 咖啡 = 代码|正在和编译器谈心|代码能跑，先别动|好像快找到原因了|认真思考中…|马上就有结果了|交给我，放心吧|让我先深呼吸一下',
       'trigger.command': '指令',
       'trigger.skill': '技能',
       'trigger.reference': '引用',
@@ -354,6 +355,7 @@ window.__ModuleLoader__.load({
       'office.spotlightKicker': 'Matching session',
       'office.spotlightCompressed': 'In the compressed area, outside the 30 shown workstations',
       'office.spotlightHidden': 'The current board filter hides this session',
+      'office.quotes': 'Deep in thought…|Let me trace this…|This bug is interesting|Reading the code…|Let us run the tests|Inspiration loading…|Coffee refill in progress…|Keys are on fire|Checking edge cases again|I think I get it… mostly|This should work|Almost there, hold on|Found another issue…|Plan A or plan B?|Another day, another task|Slacking? Never|Brain at full speed|Let me check the logs|Hmm, interesting|Give me ten seconds|This time for sure|Steady steps forward|Coffee plus code|Talking to the compiler|It runs, do not touch it|I think I am close|Thinking hard…|Result coming up|Leave it to me|Deep breath first',
       'trigger.command': 'Commands',
       'trigger.skill': 'Skills',
       'trigger.reference': 'References',
@@ -964,6 +966,14 @@ window.__ModuleLoader__.load({
         overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .dsh-tb-office-spotlight-note { margin-top: 3px; color: var(--dsw-alias-label-tertiary); font-size: 11px;
         line-height: 16px; }
+      .dsh-tb-office-quote { position: fixed; z-index: 1390; box-sizing: border-box; width: 178px; min-height: 44px;
+        display: flex; align-items: center; padding: 6px 10px; border: 1px solid var(--dsw-alias-border-l2);
+        border-radius: 11px; background: var(--dsw-specific-menu); color: var(--dsw-alias-label-primary);
+        box-shadow: var(--dsw-elevation-prominent); font-size: 11px; line-height: 16px; font-weight: 500;
+        pointer-events: none; animation: dsh-tb-office-spotlight-in 160ms ease-out; }
+      .dsh-tb-office-quote::after { content: ''; position: absolute; left: var(--dsh-quote-tail, 50%); bottom: -6px;
+        transform: translateX(-50%); width: 0; height: 0; border-left: 5px solid transparent;
+        border-right: 5px solid transparent; border-top: 6px solid var(--dsw-specific-menu); }
       .dsh-tb-office-tooltip { position: fixed; z-index: 1400; box-sizing: border-box; pointer-events: none; padding: 10px 12px;
         border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
         background: var(--dsw-specific-menu); box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary);
@@ -1008,7 +1018,7 @@ window.__ModuleLoader__.load({
       @media (prefers-reduced-motion: reduce) {
         .dsh-tb-office-worker, .dsh-tb-office-arm, .dsh-tb-office-bubble, .dsh-tb-office-zzz,
         .dsh-tb-office-screen, .dsh-tb-office-led, .dsh-tb-office-live-dot,
-        .dsh-tb-office-spotlight { animation: none !important; }
+        .dsh-tb-office-spotlight, .dsh-tb-office-quote { animation: none !important; }
       }
       @media (max-width: 1180px) { .dsh-tb-board { grid-template-columns: repeat(4, minmax(260px, 1fr)); } }
       @media (max-width: 767px) { .dsh-tb-content { padding-inline: 20px; }
@@ -2554,9 +2564,22 @@ window.__ModuleLoader__.load({
       const modalRef = React.useRef(null)
       const quickTimer = React.useRef(null)
       const spotlightTimer = React.useRef(null)
+      const quoteHideTimer = React.useRef(null)
+      const groupsRef = React.useRef(groups)
+      const tRef = React.useRef(t)
+      groupsRef.current = groups
+      tRef.current = t
       const [hovered, setHovered] = React.useState(null)
       const [quickInfo, setQuickInfo] = React.useState(null)
       const [spotlight, setSpotlight] = React.useState(null)
+      const [quotes, setQuotes] = React.useState([])
+      const clearQuotes = React.useCallback(() => {
+        if (quoteHideTimer.current !== null) {
+          window.clearTimeout(quoteHideTimer.current)
+          quoteHideTimer.current = null
+        }
+        setQuotes([])
+      }, [])
       const clearSpotlight = React.useCallback(() => {
         if (spotlightTimer.current !== null) {
           window.clearTimeout(spotlightTimer.current)
@@ -2573,6 +2596,7 @@ window.__ModuleLoader__.load({
       }, [])
       const showTooltip = React.useCallback((event, row) => {
         clearSpotlight()
+        clearQuotes()
         if (quickTimer.current !== null) {
           window.clearTimeout(quickTimer.current)
           quickTimer.current = null
@@ -2581,11 +2605,12 @@ window.__ModuleLoader__.load({
         if (event !== null && typeof event === 'object') {
           setHovered({ row, x: event.clientX, y: event.clientY })
         }
-      }, [clearSpotlight])
+      }, [clearQuotes, clearSpotlight])
       const hideTooltip = React.useCallback(() => { setHovered(null) }, [])
       const showQuickInfo = React.useCallback((event, key) => {
         if (event !== null && typeof event === 'object' && event.currentTarget !== null) {
           clearSpotlight()
+          clearQuotes()
           const rect = event.currentTarget.getBoundingClientRect()
           if (quickTimer.current !== null) {
             window.clearTimeout(quickTimer.current)
@@ -2594,7 +2619,7 @@ window.__ModuleLoader__.load({
           setHovered(null)
           setQuickInfo({ key, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom })
         }
-      }, [clearSpotlight])
+      }, [clearQuotes, clearSpotlight])
       const holdQuickInfo = React.useCallback(() => {
         if (quickTimer.current !== null) {
           window.clearTimeout(quickTimer.current)
@@ -2610,19 +2635,22 @@ window.__ModuleLoader__.load({
       }, [])
       const openLinkedSession = React.useCallback((sessionId) => {
         clearSpotlight()
+        clearQuotes()
         hideQuickInfoNow()
         setHovered(null)
         onClose()
         if (onOpenSession !== undefined) onOpenSession(sessionId)
-      }, [clearSpotlight, hideQuickInfoNow, onClose, onOpenSession])
+      }, [clearQuotes, clearSpotlight, hideQuickInfoNow, onClose, onOpenSession])
       const handleWorkerMenu = React.useCallback((event, row) => {
         clearSpotlight()
+        clearQuotes()
         hideQuickInfoNow()
         setHovered(null)
         if (onWorkerMenu !== undefined) onWorkerMenu(event, row)
-      }, [clearSpotlight, hideQuickInfoNow, onWorkerMenu])
+      }, [clearQuotes, clearSpotlight, hideQuickInfoNow, onWorkerMenu])
       const showSecretarySpotlight = React.useCallback((session, event) => {
         hideQuickInfoNow()
+        clearQuotes()
         setHovered(null)
         if (spotlightTimer.current !== null) {
           window.clearTimeout(spotlightTimer.current)
@@ -2729,7 +2757,111 @@ window.__ModuleLoader__.load({
           spotlightTimer.current = null
           setSpotlight(null)
         }, 3000)
-      }, [groups, hideQuickInfoNow])
+      }, [clearQuotes, groups, hideQuickInfoNow])
+      React.useEffect(() => {
+        const findWorker = (modal, sessionId) => {
+          for (const worker of modal.querySelectorAll('[data-office-session]')) {
+            if (worker.getAttribute('data-office-session') === sessionId) return worker
+          }
+          return null
+        }
+        const popQuotes = () => {
+          const modal = modalRef.current
+          if (modal === null) return
+          if (document.querySelector('.dsh-tb-office-spotlight, .dsh-tb-office-quickpop, .dsh-tb-office-tooltip, .dsh-tb-context-menu') !== null) return
+          const pool = String(tRef.current('office.quotes') ?? '')
+            .split('|')
+            .map(item => item.trim())
+            .filter(item => item.length > 0)
+          if (pool.length === 0) return
+          const doing = groupsRef.current?.doing ?? []
+          const candidates = []
+          const viewportWidth = typeof window === 'undefined' ? 1280 : window.innerWidth
+          for (const row of doing) {
+            if (row.archived === true || row.running !== true || row.pendingKind !== undefined || row.unread === true) continue
+            const worker = findWorker(modal, row.sessionId)
+            if (worker === null) continue
+            const rect = worker.getBoundingClientRect()
+            const centerX = rect.left + rect.width / 2
+            if (centerX < 8 || centerX > viewportWidth - 8) continue
+            candidates.push({ row, rect })
+          }
+          if (candidates.length === 0) return
+          for (let index = candidates.length - 1; index > 0; index -= 1) {
+            const swap = Math.floor(Math.random() * (index + 1))
+            const temp = candidates[index]
+            candidates[index] = candidates[swap]
+            candidates[swap] = temp
+          }
+          const picked = candidates.slice(0, 2)
+          const quotePool = [...pool]
+          for (let index = quotePool.length - 1; index > 0; index -= 1) {
+            const swap = Math.floor(Math.random() * (index + 1))
+            const temp = quotePool[index]
+            quotePool[index] = quotePool[swap]
+            quotePool[swap] = temp
+          }
+          const width = 178
+          const height = 56
+          const placed = []
+          const next = []
+          picked.forEach((candidate, index) => {
+            const centerX = candidate.rect.left + candidate.rect.width / 2
+            let left = centerX - width / 2
+            left = Math.max(8, Math.min(left, viewportWidth - width - 8))
+            let top = candidate.rect.top - height - 8
+            let guard = 0
+            const overlaps = () => placed.some(item => left < item.left + width + 6
+              && left + width + 6 > item.left
+              && top < item.top + height + 6
+              && top + height + 6 > item.top)
+            while (guard < 5 && overlaps()) {
+              top -= height + 6
+              guard += 1
+            }
+            top = Math.max(8, top)
+            const tail = Math.max(18, Math.min(width - 18, centerX - left))
+            placed.push({ left, top })
+            next.push({
+              key: `${candidate.row.sessionId}-${Date.now()}-${index}`,
+              sessionId: candidate.row.sessionId,
+              text: quotePool[index % quotePool.length],
+              left,
+              top,
+              tail,
+            })
+          })
+          if (quoteHideTimer.current !== null) {
+            window.clearTimeout(quoteHideTimer.current)
+            quoteHideTimer.current = null
+          }
+          setQuotes(next)
+          quoteHideTimer.current = window.setTimeout(() => {
+            quoteHideTimer.current = null
+            setQuotes([])
+          }, 3000)
+        }
+        const initial = window.setTimeout(popQuotes, 1100)
+        const interval = window.setInterval(popQuotes, 10000)
+        return () => {
+          window.clearTimeout(initial)
+          window.clearInterval(interval)
+          if (quoteHideTimer.current !== null) {
+            window.clearTimeout(quoteHideTimer.current)
+            quoteHideTimer.current = null
+          }
+        }
+      }, [])
+      React.useEffect(() => {
+        if (quotes.length === 0) return undefined
+        const clear = () => { clearQuotes() }
+        window.addEventListener('resize', clear)
+        window.addEventListener('scroll', clear, true)
+        return () => {
+          window.removeEventListener('resize', clear)
+          window.removeEventListener('scroll', clear, true)
+        }
+      }, [quotes.length, clearQuotes])
       React.useEffect(() => {
         const restore = document.activeElement instanceof HTMLElement ? document.activeElement : null
         const modal = modalRef.current
@@ -2928,6 +3060,20 @@ window.__ModuleLoader__.load({
           t('office.hover.workspace', { name: spotlight.workspaceTitle ?? '' })),
         note !== null ? h('div', { className: 'dsh-tb-office-spotlight-note' }, note) : null)
       }
+      let quoteBubbles = null
+      if (quotes.length > 0) {
+        quoteBubbles = quotes.map(quote => h('div', {
+          key: quote.key,
+          className: 'dsh-tb-office-quote',
+          'aria-hidden': 'true',
+          'data-office-quote-session': quote.sessionId,
+          style: {
+            left: `${Math.round(quote.left)}px`,
+            top: `${Math.round(quote.top)}px`,
+            '--dsh-quote-tail': `${Math.round(quote.tail)}px`,
+          },
+        }, quote.text))
+      }
       return h(Portal, null,
         h('div', {
           className: 'dsh-tb-modal-mask dsh-tb-office-mask',
@@ -2986,7 +3132,8 @@ window.__ModuleLoader__.load({
           })))),
         tooltip,
         quickPanel,
-        spotlightBubble)
+        spotlightBubble,
+        quoteBubbles)
     })
     return {
       inject: ['slots', 'locale'],
@@ -3780,6 +3927,44 @@ window.__ModuleLoader__.load({
             })
           }
 
+          const markContinueRead = (row) => {
+            if (row === null || typeof row !== 'object') return
+            if (row.archived === true || row.unread !== true) return
+            clearLocalUnread(row.sessionId)
+            if (sessionStatusService?.mark === undefined) {
+              setActionError('markError')
+              return
+            }
+            const clearOverride = () => {
+              setReadOverrides((previous) => {
+                if (previous[row.sessionId] === undefined) return previous
+                const next = { ...previous }
+                delete next[row.sessionId]
+                return next
+              })
+            }
+            const reading = readingStore?.getSnapshot?.()
+            const record = reading !== null && typeof reading === 'object' && reading.items !== undefined
+              ? reading.items[row.sessionId]
+              : undefined
+            const completedTurn = record !== undefined && typeof record.completedTurn === 'number'
+              ? record.completedTurn
+              : null
+            setReadOverrides(previous => ({
+              ...previous,
+              [row.sessionId]: { completedTurn, runningAtClick: row.running === true },
+            }))
+            try {
+              void Promise.resolve(sessionStatusService.mark(row.sessionId, false)).catch(() => {
+                clearOverride()
+                setActionError('markError')
+              })
+            } catch {
+              clearOverride()
+              setActionError('markError')
+            }
+          }
+
           const openContinue = (row, focusInput = true) => {
             setHovered(null)
             setTaskMenu(null)
@@ -3787,6 +3972,7 @@ window.__ModuleLoader__.load({
             setImagePreview(null)
             releaseContinuePreviews()
             releaseContinueTrigger()
+            markContinueRead(row)
             const original = readDraftText(row.sessionId)
             continueTextRef.current = original
             setContinueDialog({ row, original, existingAttachments: [], removedIds: [], clearAll: false, focusInput })
@@ -3884,40 +4070,6 @@ window.__ModuleLoader__.load({
           const openUnread = (row) => {
             if (row.archived) return
             openContinue(row, false)
-            if (!row.unread) return
-            clearLocalUnread(row.sessionId)
-            if (sessionStatusService?.mark === undefined) {
-              setActionError('markError')
-              return
-            }
-            const clearOverride = () => {
-              setReadOverrides(previous => {
-                if (previous[row.sessionId] === undefined) return previous
-                const next = { ...previous }
-                delete next[row.sessionId]
-                return next
-              })
-            }
-            const reading = readingStore?.getSnapshot?.()
-            const record = reading !== null && typeof reading === 'object' && reading.items !== undefined
-              ? reading.items[row.sessionId]
-              : undefined
-            const completedTurn = record !== undefined && typeof record.completedTurn === 'number'
-              ? record.completedTurn
-              : null
-            setReadOverrides(previous => ({
-              ...previous,
-              [row.sessionId]: { completedTurn, runningAtClick: row.running === true },
-            }))
-            try {
-              void Promise.resolve(sessionStatusService.mark(row.sessionId, false)).catch(() => {
-                clearOverride()
-                setActionError('markError')
-              })
-            } catch {
-              clearOverride()
-              setActionError('markError')
-            }
           }
 
           const copyOutput = async () => {
