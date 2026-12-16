@@ -150,7 +150,7 @@ window.__ModuleLoader__.load({
       'office.open': '打开 2.5D 像素办公室',
       'office.button': '2.5D 办公室',
       'office.title': '2.5D 像素办公室',
-      'office.subtitle': '按任务状态固定四列办公区与总裁办公室；当前看板视图中的每个会话都对应一位像素员工；右击员工或秘书可打开操作菜单',
+      'office.subtitle': '按任务状态固定四列办公区与总裁办公室；当前看板视图中的每个会话都对应一位像素员工；点击秘书可让对应会话冒泡，右击员工或秘书可打开操作菜单',
       'office.summary': '实时 · {count} 位员工在岗',
       'office.close': '关闭像素办公室',
       'office.compressed': '压缩区 · 还有 {count} 位',
@@ -161,7 +161,7 @@ window.__ModuleLoader__.load({
       'office.presidentRole': '总裁',
       'office.president': '梁文锋',
       'office.secretaries': '秘书 {count}',
-      'office.secretarySessionHint': '点击打开最近会话：{title}（{time}）',
+      'office.secretarySessionHint': '点击让对应会话冒泡：{title}（{time}）',
       'office.secretaryNoSession': '暂无对应会话',
       'office.modelsLoading': '正在读取可用模型…',
       'office.modelsError': '模型列表暂时不可用',
@@ -171,6 +171,9 @@ window.__ModuleLoader__.load({
       'office.quickInfoHeading': '{target} · 最近 10 条',
       'office.quickInfoEmpty': '暂无最近信息',
       'office.quickInfoOpen': '打开会话',
+      'office.spotlightKicker': '对应会话',
+      'office.spotlightCompressed': '该会话在压缩区，未显示在当前 30 个工位中',
+      'office.spotlightHidden': '当前看板筛选未显示该会话',
       'trigger.command': '指令',
       'trigger.skill': '技能',
       'trigger.reference': '引用',
@@ -327,7 +330,7 @@ window.__ModuleLoader__.load({
       'office.open': 'Open the 2.5D pixel office',
       'office.button': '2.5D office',
       'office.title': '2.5D pixel office',
-      'office.subtitle': 'Four fixed status columns joined by aisles, plus the executive office; every session in the current board view is a pixel worker; right-click a worker or secretary for actions',
+      'office.subtitle': 'Four fixed status columns joined by aisles, plus the executive office; every session in the current board view is a pixel worker; click a secretary to bubble its session, right-click a worker or secretary for actions',
       'office.summary': 'Live · {count} workers on duty',
       'office.close': 'Close the pixel office',
       'office.compressed': 'Compressed · {count} more',
@@ -338,7 +341,7 @@ window.__ModuleLoader__.load({
       'office.presidentRole': 'President',
       'office.president': 'Liang Wenfeng',
       'office.secretaries': 'Secretaries {count}',
-      'office.secretarySessionHint': 'Click to open the latest session: {title} ({time})',
+      'office.secretarySessionHint': 'Click to bubble the matching session: {title} ({time})',
       'office.secretaryNoSession': 'No matching session yet',
       'office.modelsLoading': 'Loading available models…',
       'office.modelsError': 'Model list is temporarily unavailable',
@@ -348,6 +351,9 @@ window.__ModuleLoader__.load({
       'office.quickInfoHeading': '{target} · latest 10',
       'office.quickInfoEmpty': 'No recent items',
       'office.quickInfoOpen': 'Open session',
+      'office.spotlightKicker': 'Matching session',
+      'office.spotlightCompressed': 'In the compressed area, outside the 30 shown workstations',
+      'office.spotlightHidden': 'The current board filter hides this session',
       'trigger.command': 'Commands',
       'trigger.skill': 'Skills',
       'trigger.reference': 'References',
@@ -921,6 +927,8 @@ window.__ModuleLoader__.load({
         animation-delay: var(--dsh-office-delay, 0ms); }
       .dsh-tb-office-worker.is-alert { animation: dsh-tb-office-alert .72s steps(2, end) infinite;
         animation-delay: var(--dsh-office-delay, 0ms); }
+      .dsh-tb-office-worker.is-spotlight { filter: drop-shadow(0 0 4px rgba(255, 209, 102, .95)); }
+      .dsh-tb-office-compressed.is-spotlight { filter: drop-shadow(0 0 4px rgba(255, 209, 102, .95)); }
       .dsh-tb-office-arm { transform-box: fill-box; transform-origin: 50% 0%; }
       .dsh-tb-office-worker.is-doing .dsh-tb-office-arm.is-left { animation: dsh-tb-office-type .44s steps(2, end) infinite alternate;
         animation-delay: var(--dsh-office-delay, 0ms); }
@@ -938,6 +946,24 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-screen.is-lit { animation: dsh-tb-office-flicker 2.6s steps(2, end) infinite; }
       .dsh-tb-office-led { animation: dsh-tb-office-blink 1.4s steps(2, end) infinite; }
       .dsh-tb-office-live-dot { animation: dsh-tb-office-pulse 1.8s ease-in-out infinite; }
+      .dsh-tb-office-spotlight { position: fixed; z-index: 1400; box-sizing: border-box; width: 276px; padding: 9px 11px;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-specific-menu); box-shadow: var(--dsw-elevation-prominent);
+        color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 18px; pointer-events: none;
+        animation: dsh-tb-office-spotlight-in 160ms ease-out; }
+      .dsh-tb-office-spotlight.is-below::after { top: -6px; bottom: auto; border-top: none;
+        border-bottom: 6px solid var(--dsw-specific-menu); }
+      .dsh-tb-office-spotlight::after { content: ''; position: absolute; left: var(--dsh-spotlight-tail, 50%); bottom: -6px;
+        transform: translateX(-50%); width: 0; height: 0; border-left: 6px solid transparent;
+        border-right: 6px solid transparent; border-top: 6px solid var(--dsw-specific-menu); }
+      .dsh-tb-office-spotlight-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+      .dsh-tb-office-spotlight-kicker { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
+      .dsh-tb-office-spotlight-title { margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis;
+        white-space: nowrap; font-weight: 500; font-size: 13px; line-height: 19px; }
+      .dsh-tb-office-spotlight-meta { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-office-spotlight-note { margin-top: 3px; color: var(--dsw-alias-label-tertiary); font-size: 11px;
+        line-height: 16px; }
       .dsh-tb-office-tooltip { position: fixed; z-index: 1400; box-sizing: border-box; pointer-events: none; padding: 10px 12px;
         border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
         background: var(--dsw-specific-menu); box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary);
@@ -978,9 +1004,11 @@ window.__ModuleLoader__.load({
       @keyframes dsh-tb-office-blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: .25; } }
       @keyframes dsh-tb-office-flicker { 0%, 70% { opacity: 1; } 71%, 80% { opacity: .55; } 81%, 100% { opacity: 1; } }
       @keyframes dsh-tb-office-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.75); } }
+      @keyframes dsh-tb-office-spotlight-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
       @media (prefers-reduced-motion: reduce) {
         .dsh-tb-office-worker, .dsh-tb-office-arm, .dsh-tb-office-bubble, .dsh-tb-office-zzz,
-        .dsh-tb-office-screen, .dsh-tb-office-led, .dsh-tb-office-live-dot { animation: none !important; }
+        .dsh-tb-office-screen, .dsh-tb-office-led, .dsh-tb-office-live-dot,
+        .dsh-tb-office-spotlight { animation: none !important; }
       }
       @media (max-width: 1180px) { .dsh-tb-board { grid-template-columns: repeat(4, minmax(260px, 1fr)); } }
       @media (max-width: 767px) { .dsh-tb-content { padding-inline: 20px; }
@@ -1550,9 +1578,10 @@ window.__ModuleLoader__.load({
     const OFFICE_CAP = 30
     const OFFICE_COLUMNS = 5
     const OFFICE_ROWS = 6
-    const OFFICE_CELL_W = 40
-    const OFFICE_CELL_H = 56
-    const OFFICE_AISLE_W = 16
+    const OFFICE_ROW_H = 54
+    const OFFICE_WALKWAY_H = 18
+    const OFFICE_ROW_PAIR_GAP = 2
+    const OFFICE_SCALE = 2.35
     const OFFICE_THEMES = {
       todo: {
         backdrop: '#6d593d', wall: '#f5d88c', wallLow: '#e8c267', trim: '#c2933f',
@@ -1597,46 +1626,44 @@ window.__ModuleLoader__.load({
 
     function officeWorkerGrid() {
       const area = { x: 14, y: 196, w: 252, h: 378 }
-      const groups = []
-      const columns = []
-      const aisles = []
-      const totalWidth = OFFICE_COLUMNS * OFFICE_CELL_W + 2 * OFFICE_AISLE_W
-      let cursorX = area.x + (area.w - totalWidth) / 2
-      const layout = [{ columns: 2 }, { columns: 2 }, { columns: 1 }]
-      let startColumn = 0
-      layout.forEach((group, index) => {
-        const width = group.columns * OFFICE_CELL_W
-        groups.push({ startColumn, columns: group.columns, x: cursorX, width })
-        for (let local = 0; local < group.columns; local += 1) {
-          columns.push(cursorX + (local + 0.5) * OFFICE_CELL_W)
-        }
-        startColumn += group.columns
-        cursorX += width
-        if (index < layout.length - 1) {
-          aisles.push({ x: cursorX, width: OFFICE_AISLE_W })
-          cursorX += OFFICE_AISLE_W
-        }
-      })
-      const gridH = OFFICE_ROWS * OFFICE_CELL_H
+      const workerHeight = 19.5 * OFFICE_SCALE
+      const cellW = area.w / OFFICE_COLUMNS
+      const columns = Array.from({ length: OFFICE_COLUMNS }, (_, column) => area.x + (column + 0.5) * cellW)
+      const rowCenters = []
+      let feet = 200 + workerHeight
+      for (let row = 0; row < OFFICE_ROWS; row += 1) {
+        rowCenters.push(feet)
+        const lastInPair = row % 2 === 1
+        feet += lastInPair && row < OFFICE_ROWS - 1
+          ? OFFICE_WALKWAY_H + OFFICE_ROW_PAIR_GAP + workerHeight
+          : OFFICE_ROW_H
+      }
+      const groups = [{ startColumn: 0, columns: OFFICE_COLUMNS, x: area.x, width: area.w }]
+      const walkways = [1, 3].map(index => ({ y: rowCenters[index], height: OFFICE_WALKWAY_H }))
+      const pairDividers = [0, 1, 2].map(block => ({
+        y: rowCenters[block * 2] + (OFFICE_ROW_H - workerHeight) / 2,
+      }))
       return {
         cols: OFFICE_COLUMNS,
         rows: OFFICE_ROWS,
-        cellW: OFFICE_CELL_W,
-        cellH: OFFICE_CELL_H,
-        startX: groups[0].x,
-        startY: area.y + (area.h - gridH) / 2,
-        scale: 2.35,
+        cellW,
+        cellH: OFFICE_ROW_H,
+        startX: area.x,
+        startY: 200,
+        scale: OFFICE_SCALE,
         columns,
+        rowCenters,
         groups,
-        aisles,
+        walkways,
+        pairDividers,
       }
     }
 
-    function officeWorkerNode(row, index, grid, onHover, onLeave, onWorkerMenu) {
+    function officeWorkerNode(row, index, grid, onHover, onLeave, onWorkerMenu, spotlight) {
       const column = index % grid.cols
       const rowIndex = Math.floor(index / grid.cols)
       const x = grid.columns[column]
-      const y = grid.startY + (rowIndex + 0.5) * grid.cellH
+      const y = grid.rowCenters[rowIndex]
       const look = officeWorkerLook(row)
       const pending = row.pendingKind !== undefined
       const motion = pending ? 'is-alert'
@@ -1657,7 +1684,8 @@ window.__ModuleLoader__.load({
         transform: `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${grid.scale.toFixed(3)})`,
       },
       h('g', {
-        className: `dsh-tb-office-worker ${motion}`,
+        className: `dsh-tb-office-worker ${motion}${spotlight?.sessionId === row.sessionId ? ' is-spotlight' : ''}`,
+        'data-office-session': row.sessionId,
         style: { '--dsh-office-delay': `${delay}ms` },
         onMouseEnter: handleEnter,
         onMouseLeave: handleLeave,
@@ -2062,25 +2090,40 @@ window.__ModuleLoader__.load({
       return nodes
     }
 
-    function officeAisleNodes(grid, theme) {
+    function officeRowGroupNodes(grid, theme) {
       const nodes = []
-      grid.aisles.forEach((aisle, index) => {
+      grid.walkways.forEach((walkway, index) => {
         nodes.push(
           h('rect', {
-            key: `aisle-fill-${index}`, x: aisle.x, y: 196, width: aisle.width, height: 378,
-            fill: 'rgba(255,255,255,0.18)',
+            key: `walkway-fill-${index}`, className: 'dsh-tb-office-walkway',
+            x: 14, y: walkway.y, width: 252, height: walkway.height, fill: 'rgba(255,255,255,0.18)',
           }),
           h('line', {
-            key: `aisle-line-${index}`,
-            x1: aisle.x + aisle.width / 2, y1: 204, x2: aisle.x + aisle.width / 2, y2: 572,
-            stroke: theme.trim, strokeWidth: 1.4, strokeDasharray: '6 9', opacity: 0.62, strokeLinecap: 'round',
+            key: `walkway-line-${index}`, className: 'dsh-tb-office-walkway-line',
+            x1: 22, y1: walkway.y + walkway.height / 2, x2: 258, y2: walkway.y + walkway.height / 2,
+            stroke: theme.trim, strokeWidth: 1.4, strokeDasharray: '8 10', opacity: 0.62, strokeLinecap: 'round',
+          }))
+      })
+      grid.pairDividers.forEach((divider, index) => {
+        nodes.push(
+          h('rect', {
+            key: `pair-divider-${index}`, className: 'dsh-tb-office-pair-divider',
+            x: 14, y: divider.y - 1.2, width: 252, height: 2.4, fill: theme.trim, opacity: 0.82,
+          }),
+          h('rect', {
+            key: `pair-divider-left-${index}`, className: 'dsh-tb-office-pair-divider',
+            x: 12, y: divider.y - 3, width: 3.2, height: 6, fill: theme.trim, opacity: 0.92,
+          }),
+          h('rect', {
+            key: `pair-divider-right-${index}`, className: 'dsh-tb-office-pair-divider',
+            x: 264.8, y: divider.y - 3, width: 3.2, height: 6, fill: theme.trim, opacity: 0.92,
           }))
       })
       return nodes
     }
 
     function officeWorkstationRow(rowIndex, grid, status, theme, rowItems) {
-      const y = grid.startY + (rowIndex + 0.5) * grid.cellH
+      const y = grid.rowCenters[rowIndex]
       const scale = grid.scale
       const deskTop = -5 * scale
       const deskHeight = -deskTop
@@ -2160,7 +2203,7 @@ window.__ModuleLoader__.load({
       return h('g', { key: `workstations-${rowIndex}`, transform: `translate(0 ${y.toFixed(2)})` }, nodes)
     }
 
-    function officeCompressedArea(extra, t) {
+    function officeCompressedArea(extra, t, status, spotlighted) {
       const nodes = [
         h('rect', { key: 'panel', x: 10, y: 584, width: 260, height: 46, rx: 6, fill: '#2d3343', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
         h('rect', { key: 'panel-inner', x: 14, y: 588, width: 252, height: 38, rx: 4, fill: 'rgba(255,255,255,0.04)' }),
@@ -2178,10 +2221,14 @@ window.__ModuleLoader__.load({
         key: 'label', x: 68, y: 613, fill: '#f4efe6', fontSize: 11, fontWeight: 500,
         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
       }, t('office.compressed', { count: extra })))
-      return h('g', { key: 'compressed' }, nodes)
+      return h('g', {
+        key: 'compressed',
+        className: `dsh-tb-office-compressed${spotlighted ? ' is-spotlight' : ''}`,
+        'data-office-compressed': status,
+      }, nodes)
     }
 
-    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu) {
+    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight) {
       const theme = OFFICE_THEMES[status]
       const displayed = items.slice(0, OFFICE_CAP)
       const extra = Math.max(0, items.length - displayed.length)
@@ -2200,16 +2247,18 @@ window.__ModuleLoader__.load({
         h('rect', { key: 'floor', x: 0, y: 108, width: 280, height: 526, fill: `url(#${patternId})`, stroke: OFFICE_OUTLINE, strokeWidth: 4 }),
       ]
       elements.push(...officeColumnDecorNodes(status, theme))
-      elements.push(...officeAisleNodes(grid, theme))
+      elements.push(...officeRowGroupNodes(grid, theme))
       for (let rowIndex = 0; rowIndex < grid.rows; rowIndex += 1) {
         const rowStart = rowIndex * grid.cols
         const rowItems = displayed.slice(rowStart, rowStart + grid.cols)
         rowItems.forEach((row, columnIndex) => {
-          elements.push(officeWorkerNode(row, rowStart + columnIndex, grid, onHover, onLeave, onWorkerMenu))
+          elements.push(officeWorkerNode(row, rowStart + columnIndex, grid, onHover, onLeave, onWorkerMenu, spotlight))
         })
         elements.push(officeWorkstationRow(rowIndex, grid, status, theme, rowItems))
       }
-      if (extra > 0) elements.push(officeCompressedArea(extra, t))
+      if (extra > 0) {
+        elements.push(officeCompressedArea(extra, t, status, spotlight?.anchor === 'compressed' && spotlight?.status === status))
+      }
       return h('svg', {
         viewBox: '0 0 280 640',
         preserveAspectRatio: 'xMidYMid meet',
@@ -2347,7 +2396,7 @@ window.__ModuleLoader__.load({
     }
 
     const TaskBoardPresidentOffice = React.memo(function TaskBoardPresidentOffice({
-      rows, models, t, onQuickInfo, onQuickLeave, onOpenSecretary, onWorkerMenu,
+      rows, models, t, onQuickInfo, onQuickLeave, onSecretaryClick, onWorkerMenu,
     }) {
       const modelGroups = Array.isArray(models?.groups) ? models.groups : []
       const modelsStatus = typeof models?.status === 'string' ? models.status : 'idle'
@@ -2406,7 +2455,7 @@ window.__ModuleLoader__.load({
             disabled: session === undefined,
             title: label,
             'aria-label': label,
-            onClick: session === undefined ? undefined : () => { onOpenSecretary(session.sessionId) },
+            onClick: session === undefined ? undefined : (event) => { onSecretaryClick(session, event) },
             onContextMenu: session === undefined || onWorkerMenu === undefined ? undefined : (event) => {
               event.preventDefault()
               event.stopPropagation()
@@ -2465,7 +2514,7 @@ window.__ModuleLoader__.load({
     })
 
     const TaskBoardOfficeScene = React.memo(function TaskBoardOfficeScene({
-      groups, t, onHover, onLeave, onQuickInfo, onQuickLeave, onWorkerMenu,
+      groups, t, onHover, onLeave, onQuickInfo, onQuickLeave, onWorkerMenu, spotlight,
     }) {
       const labelCells = []
       const sceneCells = []
@@ -2493,7 +2542,7 @@ window.__ModuleLoader__.load({
         sceneCells.push(h('div', {
           key: `scene-${status}`,
           className: `dsh-tb-office-column is-${status}`,
-        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu)))
+        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight)))
         if (index < STATUSES.length - 1) {
           labelCells.push(h('div', { key: `label-aisle-${status}`, className: 'dsh-tb-office-label-aisle', 'aria-hidden': true }))
           sceneCells.push(h('div', { key: `aisle-${status}`, className: 'dsh-tb-office-aisle', 'aria-hidden': true }))
@@ -2510,8 +2559,17 @@ window.__ModuleLoader__.load({
       const closeRef = React.useRef(null)
       const modalRef = React.useRef(null)
       const quickTimer = React.useRef(null)
+      const spotlightTimer = React.useRef(null)
       const [hovered, setHovered] = React.useState(null)
       const [quickInfo, setQuickInfo] = React.useState(null)
+      const [spotlight, setSpotlight] = React.useState(null)
+      const clearSpotlight = React.useCallback(() => {
+        if (spotlightTimer.current !== null) {
+          window.clearTimeout(spotlightTimer.current)
+          spotlightTimer.current = null
+        }
+        setSpotlight(null)
+      }, [])
       const hideQuickInfoNow = React.useCallback(() => {
         if (quickTimer.current !== null) {
           window.clearTimeout(quickTimer.current)
@@ -2520,6 +2578,7 @@ window.__ModuleLoader__.load({
         setQuickInfo(null)
       }, [])
       const showTooltip = React.useCallback((event, row) => {
+        clearSpotlight()
         if (quickTimer.current !== null) {
           window.clearTimeout(quickTimer.current)
           quickTimer.current = null
@@ -2528,10 +2587,11 @@ window.__ModuleLoader__.load({
         if (event !== null && typeof event === 'object') {
           setHovered({ row, x: event.clientX, y: event.clientY })
         }
-      }, [])
+      }, [clearSpotlight])
       const hideTooltip = React.useCallback(() => { setHovered(null) }, [])
       const showQuickInfo = React.useCallback((event, key) => {
         if (event !== null && typeof event === 'object' && event.currentTarget !== null) {
+          clearSpotlight()
           const rect = event.currentTarget.getBoundingClientRect()
           if (quickTimer.current !== null) {
             window.clearTimeout(quickTimer.current)
@@ -2540,7 +2600,7 @@ window.__ModuleLoader__.load({
           setHovered(null)
           setQuickInfo({ key, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom })
         }
-      }, [])
+      }, [clearSpotlight])
       const holdQuickInfo = React.useCallback(() => {
         if (quickTimer.current !== null) {
           window.clearTimeout(quickTimer.current)
@@ -2555,16 +2615,127 @@ window.__ModuleLoader__.load({
         }, 160)
       }, [])
       const openLinkedSession = React.useCallback((sessionId) => {
+        clearSpotlight()
         hideQuickInfoNow()
         setHovered(null)
         onClose()
         if (onOpenSession !== undefined) onOpenSession(sessionId)
-      }, [hideQuickInfoNow, onClose, onOpenSession])
+      }, [clearSpotlight, hideQuickInfoNow, onClose, onOpenSession])
       const handleWorkerMenu = React.useCallback((event, row) => {
+        clearSpotlight()
         hideQuickInfoNow()
         setHovered(null)
         if (onWorkerMenu !== undefined) onWorkerMenu(event, row)
-      }, [hideQuickInfoNow, onWorkerMenu])
+      }, [clearSpotlight, hideQuickInfoNow, onWorkerMenu])
+      const showSecretarySpotlight = React.useCallback((session, event) => {
+        hideQuickInfoNow()
+        setHovered(null)
+        if (spotlightTimer.current !== null) {
+          window.clearTimeout(spotlightTimer.current)
+          spotlightTimer.current = null
+        }
+        if (session === null || typeof session !== 'object') {
+          setSpotlight(null)
+          return
+        }
+        const sessionId = session.sessionId
+        if (typeof sessionId !== 'string' || sessionId === '') {
+          setSpotlight(null)
+          return
+        }
+        const modal = modalRef.current
+        const width = 276
+        const height = 86
+        const viewportWidth = typeof window === 'undefined' ? 1280 : window.innerWidth
+        const viewportHeight = typeof window === 'undefined' ? 800 : window.innerHeight
+        let status
+        let index = -1
+        for (const candidate of STATUSES) {
+          const list = groups[candidate] ?? []
+          const found = list.findIndex(row => row.sessionId === sessionId)
+          if (found >= 0) {
+            status = candidate
+            index = found
+            break
+          }
+        }
+        let anchor = 'worker'
+        let target = null
+        if (modal !== null && status !== undefined) {
+          if (index >= 0 && index < OFFICE_CAP) {
+            for (const worker of modal.querySelectorAll('[data-office-session]')) {
+              if (worker.getAttribute('data-office-session') === sessionId) {
+                target = worker
+                break
+              }
+            }
+          } else if (index >= OFFICE_CAP) {
+            anchor = 'compressed'
+            for (const block of modal.querySelectorAll('[data-office-compressed]')) {
+              if (block.getAttribute('data-office-compressed') === status) {
+                target = block
+                break
+              }
+            }
+          }
+        }
+        let anchorRect = null
+        if (target !== null && target instanceof Element) {
+          const floor = modal === null ? null : modal.querySelector('.dsh-tb-office-floor')
+          if (floor !== null) {
+            const before = target.getBoundingClientRect()
+            const floorRect = floor.getBoundingClientRect()
+            if (before.left < floorRect.left + 8 || before.right > floorRect.right - 8) {
+              floor.scrollLeft += (before.left + before.width / 2) - (floorRect.left + floorRect.width / 2)
+            }
+          }
+          anchorRect = target.getBoundingClientRect()
+        } else if (event !== undefined && event !== null && event.currentTarget !== null
+          && typeof event.currentTarget.getBoundingClientRect === 'function') {
+          anchor = 'secretary'
+          anchorRect = event.currentTarget.getBoundingClientRect()
+        }
+        let placement = 'above'
+        let left = viewportWidth / 2 - width / 2
+        let top = 96
+        if (anchorRect !== null) {
+          left = anchorRect.left + anchorRect.width / 2 - width / 2
+          if (anchor === 'secretary') {
+            placement = 'below'
+            top = anchorRect.bottom + 12
+            if (top + height > viewportHeight - 8) {
+              placement = 'above'
+              top = anchorRect.top - height - 12
+            }
+          } else {
+            top = anchorRect.top - height - 12
+            if (top < 8) {
+              placement = 'below'
+              top = anchorRect.bottom + 12
+            }
+          }
+        }
+        left = Math.max(8, Math.min(left, viewportWidth - width - 8))
+        top = Math.max(8, Math.min(top, viewportHeight - height - 8))
+        const anchorCenter = anchorRect === null ? left + width / 2 : anchorRect.left + anchorRect.width / 2
+        const tail = Math.max(18, Math.min(width - 18, anchorCenter - left))
+        setSpotlight({
+          sessionId,
+          title: session.title ?? '',
+          status: status ?? session.status,
+          workspaceTitle: session.workspaceTitle,
+          anchor,
+          placement,
+          left,
+          top,
+          tail,
+          note: anchor === 'compressed' ? 'compressed' : anchor === 'secretary' ? 'hidden' : null,
+        })
+        spotlightTimer.current = window.setTimeout(() => {
+          spotlightTimer.current = null
+          setSpotlight(null)
+        }, 3000)
+      }, [groups, hideQuickInfoNow])
       React.useEffect(() => {
         const restore = document.activeElement instanceof HTMLElement ? document.activeElement : null
         const modal = modalRef.current
@@ -2573,6 +2744,10 @@ window.__ModuleLoader__.load({
           if (quickTimer.current !== null) {
             window.clearTimeout(quickTimer.current)
             quickTimer.current = null
+          }
+          if (spotlightTimer.current !== null) {
+            window.clearTimeout(spotlightTimer.current)
+            spotlightTimer.current = null
           }
           const active = document.activeElement
           const focusedOutside = active instanceof HTMLElement && active !== document.body
@@ -2735,6 +2910,30 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'dsh-tb-office-quickpop-empty' }, t('office.quickInfoEmpty'))
           : h('div', { className: 'dsh-tb-office-quickpop-list' }, items))
       }
+      let spotlightBubble = null
+      if (spotlight !== null) {
+        const tagStatus = spotlight.status ?? 'done'
+        const note = spotlight.note === 'compressed'
+          ? t('office.spotlightCompressed')
+          : spotlight.note === 'hidden' ? t('office.spotlightHidden') : null
+        spotlightBubble = h('div', {
+          className: `dsh-tb-office-spotlight${spotlight.placement === 'below' ? ' is-below' : ''}`,
+          role: 'status',
+          'aria-live': 'polite',
+          style: {
+            left: `${Math.round(spotlight.left)}px`,
+            top: `${Math.round(spotlight.top)}px`,
+            '--dsh-spotlight-tail': `${Math.round(spotlight.tail ?? 138)}px`,
+          },
+        },
+        h('div', { className: 'dsh-tb-office-spotlight-head' },
+          h('span', { className: 'dsh-tb-office-spotlight-kicker' }, t('office.spotlightKicker')),
+          h('span', { className: `dsh-tb-office-quickpop-tag is-${tagStatus}` }, t(`status.${tagStatus}`))),
+        h('div', { className: 'dsh-tb-office-spotlight-title' }, spotlight.title),
+        h('div', { className: 'dsh-tb-office-spotlight-meta' },
+          t('office.hover.workspace', { name: spotlight.workspaceTitle ?? '' })),
+        note !== null ? h('div', { className: 'dsh-tb-office-spotlight-note' }, note) : null)
+      }
       return h(Portal, null,
         h('div', {
           className: 'dsh-tb-modal-mask dsh-tb-office-mask',
@@ -2778,7 +2977,7 @@ window.__ModuleLoader__.load({
             t,
             onQuickInfo: showQuickInfo,
             onQuickLeave: scheduleQuickInfoHide,
-            onOpenSecretary: openLinkedSession,
+            onSecretaryClick: showSecretarySpotlight,
             onWorkerMenu: handleWorkerMenu,
           }),
           h(TaskBoardOfficeScene, {
@@ -2789,9 +2988,11 @@ window.__ModuleLoader__.load({
             onQuickInfo: showQuickInfo,
             onQuickLeave: scheduleQuickInfoHide,
             onWorkerMenu: handleWorkerMenu,
+            spotlight,
           })))),
         tooltip,
-        quickPanel)
+        quickPanel,
+        spotlightBubble)
     })
     return {
       inject: ['slots', 'locale'],
