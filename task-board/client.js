@@ -5,6 +5,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const NS = 'taskBoard'
     const PANEL_ID = 'task-board'
+    const OFFICE_PANEL_ID = 'task-board-office'
     const ROUTE_PATH = '/local-plugin/task-board'
     const HOST_API_HEADER = 'x-task-board-api'
     const HOST_API_REVISION = '3'
@@ -156,9 +157,9 @@ window.__ModuleLoader__.load({
       'quickCreate.worktreeUnavailable': '当前环境不支持工作树模式',
       'quickCreate.worktreeError': '创建工作树失败，请重试',
       'quickCreate.hostOutdated': '任务看板后台尚未更新，请完全退出并重新打开客户端后重试',
-      'office.open': '打开 2.5D 像素办公室',
-      'office.button': '2.5D 办公室',
-      'office.title': '2.5D 像素办公室',
+      'office.open': '打开像素办公室',
+      'office.button': '像素办公室',
+      'office.title': '像素办公室',
       'office.subtitle': '按任务状态固定四列办公区与总裁办公室；当前看板会话对应像素员工；拖拽员工到其它办公区可切换状态；点击秘书让对应会话冒泡，右击员工或秘书打开菜单；点击空工位快速创建会话',
       'office.summary': '实时 · {count} 位员工在岗',
       'office.close': '关闭像素办公室',
@@ -351,9 +352,9 @@ window.__ModuleLoader__.load({
       'quickCreate.worktreeUnavailable': 'Worktree mode is not available in this environment',
       'quickCreate.worktreeError': 'Could not create the worktree. Try again.',
       'quickCreate.hostOutdated': 'The task board host is outdated. Quit and reopen the app, then try again.',
-      'office.open': 'Open the 2.5D pixel office',
-      'office.button': '2.5D office',
-      'office.title': '2.5D pixel office',
+      'office.open': 'Open the pixel office',
+      'office.button': 'Pixel office',
+      'office.title': 'Pixel office',
       'office.subtitle': 'Four fixed status columns plus the executive office; every board session is a pixel worker; drag a worker to another zone to change its status; click a secretary to bubble its session, right-click for actions, or click an empty workstation to create a session',
       'office.summary': 'Live · {count} workers on duty',
       'office.close': 'Close the pixel office',
@@ -886,6 +887,9 @@ window.__ModuleLoader__.load({
       .dsh-tb-modal.dsh-tb-office { width: min(1920px, 100%, max(calc((100dvh - 230px) * 1.75 + 124px), min(1240px, calc((100dvh - 230px) * 2.05 + 124px)))); max-height: calc(100dvh - 8px);
         display: flex; flex-direction: column;
         padding: 0; overflow: hidden; background: var(--dsw-alias-bg-layer-2); }
+      .dsh-tb-office-page { padding: 28px clamp(16px, 3vw, 32px) 20px; }
+      [data-platform='darwin'] .dsh-tb-office-page { padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px)); }
+      .dsh-tb-office-page .dsh-tb-office { flex: 1 1 0%; width: 100%; max-width: none; max-height: none; min-height: 0; margin: 0; }
       .dsh-tb-office-head { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto;
         align-items: center; column-gap: 10px; row-gap: 2px; padding: 8px 16px 6px; box-sizing: border-box; }
       .dsh-tb-office-heading { display: contents; }
@@ -2723,6 +2727,14 @@ window.__ModuleLoader__.load({
         h('rect', { x: 13, y: 9, width: 1.5, height: 3, fill: 'currentColor' }))
     }
 
+    function TaskBoardOfficePanelIcon({ size = 18, active = false }) {
+      return h('span', {
+        'aria-hidden': true,
+        style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          color: 'currentColor', opacity: active ? 1 : 0.9 },
+      }, h(OfficePixelIcon, { size }))
+    }
+
     const OFFICE_OUTLINE = '#332a3d'
     const OFFICE_WOOD_DARK = '#7f4f31'
     const OFFICE_DESK = '#c98a57'
@@ -3943,6 +3955,7 @@ window.__ModuleLoader__.load({
     const TaskBoardOffice = React.memo(function TaskBoardOffice({
       groups, rows, models, t, Portal, onClose, onOpenSession, onWorkerMenu, onEmptySeat, onWorkerClick,
       suspendKeys = false, suspended = false, dragDisabled = false, onWorkerDrop, actionError = null, onDismissActionError,
+      embedded = false,
     }) {
       const closeRef = React.useRef(null)
       const modalRef = React.useRef(null)
@@ -4041,7 +4054,7 @@ window.__ModuleLoader__.load({
         clearQuotes()
         hideQuickInfoNow()
         setHovered(null)
-        onClose()
+        if (typeof onClose === 'function') onClose()
         if (onOpenSession !== undefined) onOpenSession(sessionId)
       }, [clearQuotes, clearSpotlight, hideQuickInfoNow, onClose, onOpenSession])
       const handleWorkerMenu = React.useCallback((event, row) => {
@@ -4594,6 +4607,7 @@ window.__ModuleLoader__.load({
         }
       }, [quotes.length, clearQuotes])
       React.useEffect(() => {
+        if (embedded) return undefined
         const restore = document.activeElement instanceof HTMLElement ? document.activeElement : null
         const modal = modalRef.current
         if (closeRef.current !== null) closeRef.current.focus()
@@ -4611,8 +4625,19 @@ window.__ModuleLoader__.load({
             && modal !== null && !modal.contains(active)
           if (restore !== null && !focusedOutside) restore.focus()
         }
-      }, [])
+      }, [embedded])
       React.useEffect(() => {
+        if (embedded) {
+          const onKeyDown = (event) => {
+            if (event.key !== 'Escape' || dragHandleRef.current === null) return
+            event.preventDefault()
+            event.stopPropagation()
+            const handle = dragHandleRef.current
+            if (handle !== null && typeof handle.cancel === 'function') handle.cancel()
+          }
+          window.addEventListener('keydown', onKeyDown, true)
+          return () => { window.removeEventListener('keydown', onKeyDown, true) }
+        }
         if (suspendKeys || suspended) return undefined
         const onKeyDown = (event) => {
           if (event.key === 'Escape' && dragHandleRef.current !== null) {
@@ -4655,7 +4680,7 @@ window.__ModuleLoader__.load({
         }
         window.addEventListener('keydown', onKeyDown, true)
         return () => { window.removeEventListener('keydown', onKeyDown, true) }
-      }, [onClose, suspendKeys, suspended])
+      }, [embedded, onClose, suspendKeys, suspended])
       const counts = {}
       for (const status of STATUSES) counts[status] = groups[status]?.length ?? 0
       const total = STATUSES.reduce((sum, status) => sum + counts[status], 0)
@@ -4865,20 +4890,15 @@ window.__ModuleLoader__.load({
           }, t(`status.${walking.targetStatus}`))),
         h(OfficeWalkingWorker, { look: walking.look }))
       }
-      return h(Portal, null,
-        h('div', {
-          className: 'dsh-tb-modal-mask dsh-tb-office-mask',
-          onMouseDown: (event) => { if (event.target === event.currentTarget) onClose() },
-        },
-        h('div', {
-          ref: modalRef,
-          className: `dsh-tb-modal dsh-tb-office is-${layout.id}${drag !== null ? ' is-dragging' : ''}`,
-          role: 'dialog',
-          'aria-modal': 'true',
-          'aria-label': t('office.title'),
-          'data-office-layout': layout.id,
-          'data-office-capacity': String(layout.cap),
-        },
+      const officeNode = h('div', {
+        ref: modalRef,
+        className: `dsh-tb-modal dsh-tb-office is-${layout.id}${drag !== null ? ' is-dragging' : ''}${embedded ? ' is-page' : ''}`,
+        role: embedded ? 'region' : 'dialog',
+        'aria-modal': embedded ? undefined : 'true',
+        'aria-label': t('office.title'),
+        'data-office-layout': layout.id,
+        'data-office-capacity': String(layout.cap),
+      },
         h('div', { className: 'dsh-tb-office-head' },
           h('div', { className: 'dsh-tb-office-heading' },
             h('span', { className: 'dsh-tb-office-logo', 'aria-hidden': true }, h(OfficePixelIcon, { size: 22 })),
@@ -4897,7 +4917,7 @@ window.__ModuleLoader__.load({
               h('span', { className: 'dsh-tb-office-summary-chip-dot', 'aria-hidden': true }),
               h('span', null, t(`status.${status}`)),
               h('strong', null, String(counts[status]))))),
-            h('button', {
+            embedded ? null : h('button', {
               ref: closeRef, type: 'button', className: 'dsh-tb-office-close',
               'aria-label': t('office.close'), title: t('office.close'), onClick: onClose,
             }, h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' },
@@ -4940,14 +4960,17 @@ window.__ModuleLoader__.load({
             arrivedId: arrived === null ? null : arrived.sessionId,
             walkTarget: walking === null ? null : walking.targetStatus,
             layout,
-          })))),
-        tooltip,
-        quickPanel,
-        spotlightBubble,
-        quoteBubbles,
-        dragGhost,
-        walkMarker,
-        walker)
+          })))
+      const officeOverlays = [tooltip, quickPanel, spotlightBubble, quoteBubbles, dragGhost, walkMarker, walker]
+      if (embedded) return h(React.Fragment, null, officeNode, ...officeOverlays)
+      return h(Portal, null,
+        h('div', {
+          className: 'dsh-tb-modal-mask dsh-tb-office-mask',
+          onMouseDown: (event) => {
+            if (event.target === event.currentTarget && typeof onClose === 'function') onClose()
+          },
+        }, officeNode),
+        ...officeOverlays)
     })
     return {
       inject: ['slots', 'locale'],
@@ -5053,6 +5076,8 @@ window.__ModuleLoader__.load({
 
         const TaskBoardPage = (props) => {
           const { useSessions, useWorkspaces, useSessionStatus, usePanelInfo, useDocumentPortal, t } = props
+          const isOfficePage = props.officePage === true
+          const ownPanelId = isOfficePage ? OFFICE_PANEL_ID : PANEL_ID
           const sessions = useSessions(state => state)
           const workspaces = useWorkspaces(state => state)
           const sessionStatuses = useSessionStatus(state => state)
@@ -5146,8 +5171,8 @@ window.__ModuleLoader__.load({
             }
           }, [])
           React.useEffect(() => {
-            if (officeOpen) void loadModels()
-          }, [officeOpen, loadModels])
+            if (officeOpen || isOfficePage) void loadModels()
+          }, [officeOpen, isOfficePage, loadModels])
           const hostOutdated = hostApi !== undefined && hostApi !== HOST_API_REVISION
           const closeOffice = React.useCallback(() => { setOfficeOpen(false) }, [])
           const openWorkerMenu = React.useCallback((event, row) => {
@@ -5322,13 +5347,13 @@ window.__ModuleLoader__.load({
           }, [reloadToken])
 
           React.useEffect(() => {
-            if (activePanelId !== PANEL_ID) return undefined
+            if (activePanelId !== ownPanelId) return undefined
             setNow(Date.now())
             const timer = setInterval(() => {
               if (document.visibilityState !== 'hidden') setNow(Date.now())
             }, 1000)
             return () => clearInterval(timer)
-          }, [activePanelId])
+          }, [activePanelId, ownPanelId])
 
           React.useEffect(() => {
             if (hovered === null) return undefined
@@ -6729,7 +6754,7 @@ window.__ModuleLoader__.load({
 
           const toggleArchive = async (row) => {
             if (archivingId !== null) return
-            const keepBoard = activePanelId === PANEL_ID
+            const keepPanel = activePanelId === ownPanelId
             setArchivingId(row.sessionId)
             setActionError(null)
             try {
@@ -6737,11 +6762,11 @@ window.__ModuleLoader__.load({
               if (uiWorkspace === undefined) throw new Error('workspace service unavailable')
               if (row.archived) await uiWorkspace.unarchiveSession(row.sessionId)
               else await uiWorkspace.archiveSession(row.sessionId)
-              if (keepBoard) {
+              if (keepPanel) {
                 const layout = ctx.get('layout')
                 if (layout !== undefined) {
                   setTimeout(() => {
-                    if (layout.panelInfo.getSnapshot().activePanelId !== PANEL_ID) layout.selectPanel(PANEL_ID)
+                    if (layout.panelInfo.getSnapshot().activePanelId !== ownPanelId) layout.selectPanel(ownPanelId)
                   }, 0)
                 }
               }
@@ -7992,32 +8017,35 @@ window.__ModuleLoader__.load({
             })
             : null
 
-          const officeDialog = officeOpen
-            ? h(TaskBoardOffice, {
-              groups: columns,
-              rows: allRows,
-              models: modelsState,
-              t,
-              Portal,
-              onClose: closeOffice,
-              onOpenSession: openSession,
-              onWorkerMenu: openWorkerMenu,
-              onEmptySeat: openQuickCreate,
-              onWorkerClick: (row) => {
-                if (row !== null && typeof row === 'object' && row.archived !== true) openContinue(row)
-              },
-              suspendKeys: taskMenu !== null,
-              suspended: boardOverlayOpen,
-              dragDisabled: savingId !== null || batchMode,
-              onWorkerDrop: updateStatus,
-              actionError,
-              onDismissActionError: () => { setActionError(null) },
-            })
+          const officeProps = {
+            groups: columns,
+            rows: allRows,
+            models: modelsState,
+            t,
+            Portal,
+            onClose: closeOffice,
+            onOpenSession: openSession,
+            onWorkerMenu: openWorkerMenu,
+            onEmptySeat: openQuickCreate,
+            onWorkerClick: (row) => {
+              if (row !== null && typeof row === 'object' && row.archived !== true) openContinue(row)
+            },
+            suspendKeys: taskMenu !== null,
+            suspended: boardOverlayOpen,
+            dragDisabled: savingId !== null || batchMode,
+            onWorkerDrop: updateStatus,
+            actionError,
+            onDismissActionError: () => { setActionError(null) },
+          }
+          const officeDialog = officeOpen && !isOfficePage ? h(TaskBoardOffice, officeProps) : null
+          const officePageView = isOfficePage
+            ? h('div', { className: 'dsh-tb-page dsh-tb-office-page' },
+              h(TaskBoardOffice, { ...officeProps, embedded: true }))
             : null
 
           return h(React.Fragment, null,
             h('style', null, STYLE),
-            h('div', { className: 'dsh-tb-page' },
+            isOfficePage ? officePageView : h('div', { className: 'dsh-tb-page' },
               h('div', { className: 'dsh-tb-content' },
                 h('div', { className: 'dsh-tb-heading' },
                   h('div', { className: 'dsh-tb-heading-title' },
@@ -8110,6 +8138,7 @@ window.__ModuleLoader__.load({
             imageLightbox)
         }
 
+        const TaskBoardOfficePage = (props) => h(TaskBoardPage, { ...props, officePage: true })
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist',
           id: PANEL_ID,
@@ -8117,11 +8146,23 @@ window.__ModuleLoader__.load({
           label: () => t('panel'),
           locale: NS,
         }, TaskBoardIcon))
+        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+          name: 'sidebar.panellist',
+          id: OFFICE_PANEL_ID,
+          order: -4,
+          label: () => t('office.title'),
+          locale: NS,
+        }, TaskBoardOfficePanelIcon))
         ctx.slots.inject('main', () => ctx.slots.register({
           name: 'main',
           key: PANEL_ID,
           locale: NS,
         }, TaskBoardPage))
+        ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main',
+          key: OFFICE_PANEL_ID,
+          locale: NS,
+        }, TaskBoardOfficePage))
       },
     }
   },

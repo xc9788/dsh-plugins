@@ -8,7 +8,7 @@
 | --- | --- |
 | [`git-worktree-status`](git-worktree-status/README.md) | 在输入框下方显示当前 Git 分支、工作区路径以及是否处于链接工作树模式。 |
 | [`multi-directory-workspace`](multi-directory-workspace/README.md) | 新增工作区时支持多选目录，并可给已有工作区增减附加目录（含会话菜单入口）；新会话开启工作树模式时，按会话内容为提到的附加 Git 目录自动创建独立 worktree。 |
-| [`task-board`](task-board/README.md) | 在左侧栏新增任务看板入口，按待办、进行中、已完成、已暂停展示会话，支持筛选、搜索、拖拽切换状态和归档/取消归档。 |
+| [`task-board`](task-board/README.md) | 在左侧栏新增任务看板入口及其下方的像素办公室页面入口，按待办、进行中、已完成、已暂停展示会话，支持筛选、搜索、拖拽切换状态、归档/取消归档和像素办公室等。 |
 
 ## 安装行为
 
