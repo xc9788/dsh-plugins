@@ -12,6 +12,7 @@ export const ROUTE_PATH = '/local-plugin/task-board'
 
 const MAX_BODY_BYTES = 64 * 1024
 const MAX_SESSION_ID_LENGTH = 200
+const USER_HISTORY_LIMIT = 50
 const STATUSES = new Set(['todo', 'doing', 'done', 'paused'])
 const API_REVISION = '3'
 
@@ -220,7 +221,7 @@ function readTurnProcess(events) {
  * Read complete output, turn timing, and process steps for one Session.
  * @param {import('@deepseek-ai/cordis').Context} ctx - Host context.
  * @param {unknown} sessionId - Session whose complete output is requested.
- * @returns {Promise<{ text: string, time: number | null, running: boolean, startedAt: number | null, durationMs: number | null, endReason: string | null, outputSeq: number | null, outputTiming: { running: boolean, startedAt: number | null, durationMs: number | null, endReason: string | null } | null, process: { kind: string, text: string }[], lastUser: { text: string, time: number | null, attachments: number, seq: number | null } | null }>} Complete output payload.
+ * @returns {Promise<{ text: string, time: number | null, running: boolean, startedAt: number | null, durationMs: number | null, endReason: string | null, outputSeq: number | null, outputTiming: { running: boolean, startedAt: number | null, durationMs: number | null, endReason: string | null } | null, process: { kind: string, text: string }[], userHistory: { text: string, time: number | null, attachments: number, seq: number | null }[], lastUser: { text: string, time: number | null, attachments: number, seq: number | null } | null }>} Complete output payload.
  */
 async function readSessionOutput(ctx, sessionId) {
   if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_SESSION_ID_LENGTH) {
@@ -293,15 +294,14 @@ async function readSessionOutput(ctx, sessionId) {
     }
   }
   const process = readTurnProcess(events.slice(lastTurnStartIndex < 0 ? 0 : lastTurnStartIndex))
-  let lastUser = null
-  for (let index = events.length - 1; index >= 0; index -= 1) {
-    const event = events[index]
+  const userHistory = []
+  for (const event of events) {
     const submitted = readSubmittedPrompt(event)
-    if (submitted !== null) {
-      lastUser = { ...submitted, seq: typeof event.seq === 'number' ? event.seq : null }
-      break
-    }
+    if (submitted === null) continue
+    userHistory.push({ ...submitted, seq: typeof event.seq === 'number' ? event.seq : null })
   }
+  const recentUserHistory = userHistory.slice(-USER_HISTORY_LIMIT)
+  const lastUser = recentUserHistory.length > 0 ? recentUserHistory[recentUserHistory.length - 1] : null
   return {
     text: output === null ? '' : output.text,
     time: output === null ? null : output.time,
@@ -312,6 +312,7 @@ async function readSessionOutput(ctx, sessionId) {
     outputSeq: output === null ? null : output.seq,
     outputTiming,
     process,
+    userHistory: recentUserHistory,
     lastUser,
   }
 }

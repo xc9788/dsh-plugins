@@ -95,6 +95,9 @@ window.__ModuleLoader__.load({
       'continueError': '追加输入失败，请重试',
       'continueSubmitError': '提交会话失败，请重试',
       'continueHint': '支持直接粘贴或拖入图片、文件',
+      'continueHistoryTitle': '历史输入',
+      'continueHistoryNavHint': '↑↓ 切换 · 点击填入',
+      'continueHistoryHelp': '输入内容可自动匹配历史输入，↑↓ 选择',
       'continueRunningHint': '会话处理中，提交会话将插话发送',
       'fileFallback': '文件',
       'removeFile': '移除文件',
@@ -276,6 +279,9 @@ window.__ModuleLoader__.load({
       'continueError': 'Could not append the input. Try again.',
       'continueSubmitError': 'Could not submit the message. Try again.',
       'continueHint': 'Paste or drop images and files here',
+      'continueHistoryTitle': 'Input history',
+      'continueHistoryNavHint': '↑↓ to browse · click to fill',
+      'continueHistoryHelp': 'Typing matches past inputs; use ↑↓ to select',
       'continueRunningHint': 'The session is running; Submit steers the current turn',
       'fileFallback': 'File',
       'removeFile': 'Remove file',
@@ -740,6 +746,23 @@ window.__ModuleLoader__.load({
       .dsh-tb-trigger-item-alias { flex: none; margin-left: -4px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-trigger-item-description { flex: 0 1 55%; min-width: 0; margin-left: auto; overflow: hidden;
         text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-continue-input { position: relative; }
+      .dsh-tb-history-panel { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 6; display: flex;
+        flex-direction: column; gap: 2px; max-height: 240px; overflow-y: auto; box-sizing: border-box; padding: 6px;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
+        background: var(--dsw-specific-menu); box-shadow: var(--dsw-elevation-prominent); }
+      .dsh-tb-history-head { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 2px 6px 4px; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; }
+      .dsh-tb-history-title { color: var(--dsw-alias-label-secondary); font-weight: 500; }
+      .dsh-tb-history-nav-hint { flex: none; }
+      .dsh-tb-history-list { display: flex; flex-direction: column; gap: 1px; }
+      .dsh-tb-history-item { display: flex; width: 100%; align-items: flex-start; box-sizing: border-box; padding: 6px 8px;
+        border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary);
+        font: inherit; font-size: 12px; line-height: 18px; text-align: left; cursor: pointer; }
+      .dsh-tb-history-item:hover:not(:disabled), .dsh-tb-history-item.is-active { background: var(--dsw-alias-interactive-bg-hover); }
+      .dsh-tb-history-item:disabled { opacity: 0.5; cursor: default; }
+      .dsh-tb-history-item-text { display: -webkit-box; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere;
+        -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
       .dsh-tb-office-button { display: inline-flex; align-items: center; align-self: center; gap: 6px; height: 30px; padding: 0 10px;
         border: 1px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, var(--dsw-alias-border-l2));
         border-radius: var(--dsw-radius-md); background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 9%, var(--dsw-alias-bg-base));
@@ -941,6 +964,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-empty:hover .dsh-tb-office-empty-hit { fill: rgba(255, 255, 255, 0.12);
         stroke: rgba(255, 255, 255, 0.42); }
       .dsh-tb-office-empty:hover .dsh-tb-office-empty-plus { opacity: 1; }
+      .dsh-tb-office-worker, .dsh-tb-office-workstations { cursor: pointer; }
       .dsh-tb-office-arm { transform-box: fill-box; transform-origin: 50% 0%; }
       .dsh-tb-office-worker.is-doing .dsh-tb-office-arm.is-left { animation: dsh-tb-office-type .44s steps(2, end) infinite alternate;
         animation-delay: var(--dsh-office-delay, 0ms); }
@@ -1224,6 +1248,55 @@ window.__ModuleLoader__.load({
         localStorage.setItem(key, JSON.stringify(stored))
       } catch {
         // Persisting a temporary draft is best-effort when browser storage is unavailable.
+      }
+    }
+
+    const CONTINUE_HISTORY_LIMIT = 50
+    const CONTINUE_HISTORY_KEY_PREFIX = 'dsh.task-board.continue-history.'
+
+    function mergeContinueHistory(...lists) {
+      const out = []
+      const seen = new Set()
+      for (const list of lists) {
+        if (!Array.isArray(list)) continue
+        for (const item of list) {
+          if (typeof item !== 'string' || item.trim() === '' || seen.has(item)) continue
+          seen.add(item)
+          out.push(item)
+          if (out.length >= CONTINUE_HISTORY_LIMIT) return out
+        }
+      }
+      return out
+    }
+
+    function sameContinueHistory(left, right) {
+      return left.length === right.length && left.every((item, index) => item === right[index])
+    }
+
+    function mergeContinueHistorySources(local, server) {
+      const serverSet = new Set(server)
+      return mergeContinueHistory(local.filter(item => !serverSet.has(item)), server)
+    }
+
+    function readContinueHistory(sessionId) {
+      if (typeof localStorage === 'undefined' || typeof sessionId !== 'string' || sessionId === '') return []
+      try {
+        const raw = localStorage.getItem(`${CONTINUE_HISTORY_KEY_PREFIX}${sessionId}`)
+        if (raw === null) return []
+        return mergeContinueHistory(JSON.parse(raw))
+      } catch {
+        return []
+      }
+    }
+
+    function writeContinueHistory(sessionId, history) {
+      if (typeof localStorage === 'undefined' || typeof sessionId !== 'string' || sessionId === '') return
+      try {
+        const key = `${CONTINUE_HISTORY_KEY_PREFIX}${sessionId}`
+        if (history.length === 0) localStorage.removeItem(key)
+        else localStorage.setItem(key, JSON.stringify(history.slice(0, CONTINUE_HISTORY_LIMIT)))
+      } catch {
+        // Input history is best-effort when browser storage is unavailable.
       }
     }
 
@@ -1571,7 +1644,7 @@ window.__ModuleLoader__.load({
     function taskBoardModalFocusable(root) {
       if (!(root instanceof HTMLElement)) return []
       return Array.from(root.querySelectorAll(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]):not([tabindex="-1"]), [href]:not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
       )).filter(element => element instanceof HTMLElement && element.getClientRects().length > 0)
     }
 
@@ -1746,7 +1819,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function officeWorkerNode(row, index, grid, onHover, onLeave, onWorkerMenu, spotlight) {
+    function officeWorkerNode(row, index, grid, onHover, onLeave, onWorkerMenu, spotlight, onWorkerClick) {
       const column = index % grid.cols
       const rowIndex = Math.floor(index / grid.cols)
       const x = grid.columns[column]
@@ -1766,6 +1839,10 @@ window.__ModuleLoader__.load({
         event.stopPropagation()
         onWorkerMenu(event, row)
       }
+      const handleClick = onWorkerClick === undefined ? undefined : (event) => {
+        event.stopPropagation()
+        onWorkerClick(row)
+      }
       return h('g', {
         key: row.sessionId,
         transform: `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${grid.scale.toFixed(3)})`,
@@ -1776,6 +1853,7 @@ window.__ModuleLoader__.load({
         style: { '--dsh-office-delay': `${delay}ms` },
         onMouseEnter: handleEnter,
         onMouseLeave: handleLeave,
+        onClick: handleClick,
         onContextMenu: handleMenu,
       },
         h('ellipse', { cx: 0, cy: 0, rx: 5.8, ry: 1.8, fill: 'rgba(38,28,44,0.18)' }),
@@ -2203,7 +2281,7 @@ window.__ModuleLoader__.load({
       return nodes
     }
 
-    function officeWorkstationRow(rowIndex, grid, status, theme, rowItems, onEmptySeat) {
+    function officeWorkstationRow(rowIndex, grid, status, theme, rowItems, onEmptySeat, onWorkerClick) {
       const y = grid.rowCenters[rowIndex]
       const scale = grid.scale
       const deskTop = -5 * scale
@@ -2344,7 +2422,31 @@ window.__ModuleLoader__.load({
           })))
         }
       }
-      return h('g', { key: `workstations-${rowIndex}`, transform: `translate(0 ${y.toFixed(2)})` }, nodes)
+      const handleRowClick = onWorkerClick === undefined && onEmptySeat === undefined
+        ? undefined
+        : (event) => {
+          const svg = event.currentTarget.ownerSVGElement
+          const matrix = event.currentTarget.getScreenCTM?.()
+          if (svg === null || svg === undefined || matrix === null || matrix === undefined) return
+          const point = svg.createSVGPoint()
+          point.x = event.clientX
+          point.y = event.clientY
+          const local = point.matrixTransform(matrix.inverse())
+          const column = Math.floor((local.x - 14) / grid.cellW)
+          if (column < 0 || column >= grid.cols) return
+          const worker = rowItems[column]
+          if (worker !== undefined) {
+            if (onWorkerClick !== undefined) onWorkerClick(worker)
+          } else if (onEmptySeat !== undefined) {
+            onEmptySeat(event, { status, rowIndex, column })
+          }
+        }
+      return h('g', {
+        key: `workstations-${rowIndex}`,
+        className: 'dsh-tb-office-workstations',
+        transform: `translate(0 ${y.toFixed(2)})`,
+        onClick: handleRowClick,
+      }, nodes)
     }
 
     function officeCompressedArea(extra, t, status, spotlighted) {
@@ -2372,7 +2474,7 @@ window.__ModuleLoader__.load({
       }, nodes)
     }
 
-    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat) {
+    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick) {
       const theme = OFFICE_THEMES[status]
       const displayed = items.slice(0, OFFICE_CAP)
       const extra = Math.max(0, items.length - displayed.length)
@@ -2396,9 +2498,9 @@ window.__ModuleLoader__.load({
         const rowStart = rowIndex * grid.cols
         const rowItems = displayed.slice(rowStart, rowStart + grid.cols)
         rowItems.forEach((row, columnIndex) => {
-          elements.push(officeWorkerNode(row, rowStart + columnIndex, grid, onHover, onLeave, onWorkerMenu, spotlight))
+          elements.push(officeWorkerNode(row, rowStart + columnIndex, grid, onHover, onLeave, onWorkerMenu, spotlight, onWorkerClick))
         })
-        elements.push(officeWorkstationRow(rowIndex, grid, status, theme, rowItems, onEmptySeat))
+        elements.push(officeWorkstationRow(rowIndex, grid, status, theme, rowItems, onEmptySeat, onWorkerClick))
       }
       if (extra > 0) {
         elements.push(officeCompressedArea(extra, t, status, spotlight?.anchor === 'compressed' && spotlight?.status === status))
@@ -2658,7 +2760,7 @@ window.__ModuleLoader__.load({
     })
 
     const TaskBoardOfficeScene = React.memo(function TaskBoardOfficeScene({
-      groups, t, onHover, onLeave, onQuickInfo, onQuickLeave, onWorkerMenu, spotlight, onEmptySeat,
+      groups, t, onHover, onLeave, onQuickInfo, onQuickLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick,
     }) {
       const labelCells = []
       const sceneCells = []
@@ -2686,7 +2788,7 @@ window.__ModuleLoader__.load({
         sceneCells.push(h('div', {
           key: `scene-${status}`,
           className: `dsh-tb-office-column is-${status}`,
-        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat)))
+        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick)))
         if (index < STATUSES.length - 1) {
           labelCells.push(h('div', { key: `label-aisle-${status}`, className: 'dsh-tb-office-label-aisle', 'aria-hidden': true }))
           sceneCells.push(h('div', { key: `aisle-${status}`, className: 'dsh-tb-office-aisle', 'aria-hidden': true }))
@@ -2698,7 +2800,7 @@ window.__ModuleLoader__.load({
     })
 
     const TaskBoardOffice = React.memo(function TaskBoardOffice({
-      groups, rows, models, t, Portal, onClose, onOpenSession, onWorkerMenu, onEmptySeat, suspendKeys = false, suspended = false,
+      groups, rows, models, t, Portal, onClose, onOpenSession, onWorkerMenu, onEmptySeat, onWorkerClick, suspendKeys = false, suspended = false,
     }) {
       const closeRef = React.useRef(null)
       const modalRef = React.useRef(null)
@@ -3278,6 +3380,7 @@ window.__ModuleLoader__.load({
             onWorkerMenu: handleWorkerMenu,
             spotlight,
             onEmptySeat,
+            onWorkerClick,
           })))),
         tooltip,
         quickPanel,
@@ -3487,12 +3590,17 @@ window.__ModuleLoader__.load({
           }, [])
           const quickPreviews = React.useRef(new Set())
           const quickTextareaRef = React.useRef(null)
-          const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '', process: [], lastUser: null })
+          const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '', process: [], lastUser: null, userHistory: [] })
           const [continueRefreshToken, setContinueRefreshToken] = React.useState(0)
           const [outputCopied, setOutputCopied] = React.useState(false)
           const [triggerMenu, setTriggerMenu] = React.useState(null)
+          const [continueHistoryLocal, setContinueHistoryLocal] = React.useState([])
+          const [continueHistoryServer, setContinueHistoryServer] = React.useState([])
+          const [historyNav, setHistoryNav] = React.useState(null)
+          const [historyClosed, setHistoryClosed] = React.useState(true)
           const continuePreviews = React.useRef(new Set())
           const textareaRef = React.useRef(null)
+          const historyPanelRef = React.useRef(null)
           const continueTextRef = React.useRef('')
           const continueTriggerLease = React.useRef(null)
           const continueTriggerController = React.useRef(null)
@@ -3504,8 +3612,38 @@ window.__ModuleLoader__.load({
           const menuRef = React.useRef(null)
           const savingRef = React.useRef(null)
           const continueSessionId = continueDialog === null ? null : continueDialog.row.sessionId
+          const continueHistory = React.useMemo(
+            () => mergeContinueHistorySources(continueHistoryLocal, continueHistoryServer),
+            [continueHistoryLocal, continueHistoryServer],
+          )
+          const serverHistoryTexts = React.useMemo(() => {
+            if (continueOutput.status !== 'ready') return []
+            const list = Array.isArray(continueOutput.userHistory) ? continueOutput.userHistory : []
+            const texts = []
+            for (let index = list.length - 1; index >= 0; index -= 1) {
+              const entry = list[index]
+              const text = entry !== null && typeof entry === 'object' && typeof entry.text === 'string' ? entry.text : ''
+              if (text.trim() !== '') texts.push(text)
+            }
+            const last = continueOutput.lastUser !== null && typeof continueOutput.lastUser === 'object'
+              && typeof continueOutput.lastUser.text === 'string' ? continueOutput.lastUser.text : ''
+            if (last.trim() !== '' && !texts.includes(last)) texts.unshift(last)
+            return texts
+          }, [continueOutput.status, continueOutput.userHistory, continueOutput.lastUser])
 
           React.useEffect(() => { continueTextRef.current = continueText }, [continueText])
+
+          React.useEffect(() => {
+            setContinueHistoryServer(previous => sameContinueHistory(previous, serverHistoryTexts) ? previous : serverHistoryTexts)
+          }, [serverHistoryTexts])
+
+          React.useEffect(() => {
+            if (historyNav === null) return
+            const panel = historyPanelRef.current
+            if (panel === null) return
+            const active = panel.querySelector('[data-history-active="true"]')
+            if (active instanceof HTMLElement) active.scrollIntoView({ block: 'nearest' })
+          }, [historyNav])
 
           React.useEffect(() => {
             if (typeof readingStore?.subscribe !== 'function') return undefined
@@ -3546,7 +3684,7 @@ window.__ModuleLoader__.load({
             if (continueSessionId === null) return undefined
             let cancelled = false
             let timer = null
-            setContinueOutput(previous => previous.status === 'ready' ? previous : { status: 'loading', text: '', process: [], lastUser: null })
+            setContinueOutput(previous => previous.status === 'ready' ? previous : { status: 'loading', text: '', process: [], lastUser: null, userHistory: [] })
             const load = () => {
               fetchFullOutput(continueSessionId).then((data) => {
                 if (cancelled) return
@@ -3556,7 +3694,7 @@ window.__ModuleLoader__.load({
                 if (cancelled) return
                 setContinueOutput(previous => previous.status === 'ready'
                   ? previous
-                  : { status: 'error', text: '', process: [], lastUser: null })
+                  : { status: 'error', text: '', process: [], lastUser: null, userHistory: [] })
               })
             }
             load()
@@ -3790,6 +3928,16 @@ window.__ModuleLoader__.load({
                 endReason: typeof data.outputTiming.endReason === 'string' ? data.outputTiming.endReason : null,
               }
               : null,
+            userHistory: data !== null && typeof data === 'object' && Array.isArray(data.userHistory)
+              ? data.userHistory
+                .filter(item => item !== null && typeof item === 'object' && typeof item.text === 'string')
+                .map(item => ({
+                  text: item.text,
+                  time: typeof item.time === 'number' ? item.time : null,
+                  attachments: typeof item.attachments === 'number' ? item.attachments : 0,
+                  seq: typeof item.seq === 'number' ? item.seq : null,
+                }))
+              : [],
             lastUser: data !== null && typeof data === 'object' && data.lastUser !== null && typeof data.lastUser === 'object'
               ? {
                 text: typeof data.lastUser.text === 'string' ? data.lastUser.text : '',
@@ -4039,6 +4187,43 @@ window.__ModuleLoader__.load({
           const writeContinueText = (next) => {
             continueTextRef.current = next
             setContinueText(next)
+            setHistoryNav(null)
+            setHistoryClosed(false)
+          }
+
+          const recordContinueHistory = (sessionId, text) => {
+            if (typeof sessionId !== 'string' || sessionId === '' || typeof text !== 'string' || text.trim() === '') return
+            setContinueHistoryLocal((previous) => {
+              const next = mergeContinueHistory([text], previous)
+              if (sameContinueHistory(previous, next)) return previous
+              writeContinueHistory(sessionId, next)
+              return next
+            })
+          }
+
+          const matchContinueHistory = (query) => {
+            const needle = typeof query === 'string' ? query.trim().toLowerCase() : ''
+            if (needle === '') return []
+            return continueHistory.filter(item => item.toLowerCase().includes(needle))
+          }
+
+          const fillHistoryValue = (value) => {
+            continueTextRef.current = value
+            setContinueText(value)
+            dismissContinueTriggers()
+            requestAnimationFrame(() => {
+              const textarea = textareaRef.current
+              if (textarea === null) return
+              textarea.focus()
+              const end = value.length
+              try { textarea.setSelectionRange(end, end) } catch { /* ignore */ }
+            })
+          }
+
+          const applyHistoryEntry = (value) => {
+            setHistoryNav(null)
+            setHistoryClosed(true)
+            fillHistoryValue(value)
           }
 
           const insertForTriggerCandidate = (menu, source, item) => {
@@ -4136,10 +4321,14 @@ window.__ModuleLoader__.load({
             continueTextRef.current = original
             setContinueDialog({ row, original, existingAttachments: [], removedIds: [], clearAll: false, focusInput })
             setContinueText(original)
+            setContinueHistoryLocal(readContinueHistory(row.sessionId))
+            setContinueHistoryServer([])
+            setHistoryNav(null)
+            setHistoryClosed(true)
             setContinueFiles([])
             setContinueError(null)
             setContinueBusy(false)
-            setContinueOutput({ status: 'loading', text: '', process: [], lastUser: null })
+            setContinueOutput({ status: 'loading', text: '', process: [], lastUser: null, userHistory: [] })
             setOutputCopied(false)
             const sessionsService = ctx.get('sessions')
             const conversation = ctx.get('conversation')
@@ -4203,9 +4392,13 @@ window.__ModuleLoader__.load({
             setContinueDialog(null)
             continueTextRef.current = ''
             setContinueText('')
+            setHistoryNav(null)
+            setHistoryClosed(true)
+            setContinueHistoryLocal([])
+            setContinueHistoryServer([])
             setContinueFiles([])
             setContinueError(null)
-            setContinueOutput({ status: 'idle', text: '', process: [], lastUser: null })
+            setContinueOutput({ status: 'idle', text: '', process: [], lastUser: null, userHistory: [] })
             setOutputCopied(false)
             if (copyTimer.current !== null) {
               clearTimeout(copyTimer.current)
@@ -4441,6 +4634,7 @@ window.__ModuleLoader__.load({
               releaseContinuePreviews()
               setImagePreview(null)
               if (submitted.ok === true) {
+                recordContinueHistory(sessionId, text)
                 setContinueDialog(previous => previous === null ? previous : {
                   ...previous,
                   original: '',
@@ -5551,6 +5745,42 @@ window.__ModuleLoader__.load({
                 }, menuRows)
               }
             }
+            const triggerOpen = triggerMenu !== null && triggerMenu.open === true
+            const historyPanelMatches = triggerOpen
+              ? []
+              : historyNav !== null
+                ? historyNav.matches
+                : (continueText.trim() === '' || historyClosed ? [] : matchContinueHistory(continueText))
+            const visibleHistory = historyNav !== null ? historyPanelMatches : historyPanelMatches.slice(0, 8)
+            let historyPanelView = null
+            if (visibleHistory.length > 0) {
+              historyPanelView = h('div', {
+                ref: historyPanelRef,
+                className: 'dsh-tb-history-panel',
+                role: 'region',
+                'aria-label': t('continueHistoryTitle'),
+              },
+              h('div', { className: 'dsh-tb-history-head' },
+                h('span', { className: 'dsh-tb-history-title' }, t('continueHistoryTitle')),
+                h('span', { className: 'dsh-tb-history-nav-hint' }, t('continueHistoryNavHint'))),
+              h('div', { className: 'dsh-tb-history-list', role: 'listbox', 'aria-label': t('continueHistoryTitle') },
+                visibleHistory.map((item, index) => {
+                  const active = historyNav !== null && historyNav.index === index
+                  return h('button', {
+                    key: `${String(index)}-${item}`,
+                    type: 'button',
+                    role: 'option',
+                    tabIndex: -1,
+                    'aria-selected': active,
+                    'data-history-active': active ? 'true' : undefined,
+                    className: `dsh-tb-history-item${active ? ' is-active' : ''}`,
+                    title: item,
+                    disabled: continueBusy,
+                    onMouseDown: (event) => { event.preventDefault() },
+                    onClick: () => { if (!continueBusy) applyHistoryEntry(item) },
+                  }, h('span', { className: 'dsh-tb-history-item-text' }, item))
+                })))
+            }
             continueDialogView = h(Portal, null, h('div', {
               className: 'dsh-tb-modal-mask',
               'data-task-board-modal': 'continue',
@@ -5572,6 +5802,7 @@ window.__ModuleLoader__.load({
             h('h2', null, continueDialog.row.title),
             h('div', { className: 'dsh-tb-interaction-body' },
               ...bodySections,
+              h('div', { className: 'dsh-tb-continue-input' },
               h('textarea', {
                 ref: textareaRef,
                 className: 'dsh-tb-textarea',
@@ -5590,6 +5821,10 @@ window.__ModuleLoader__.load({
                 },
                 onFocus: (event) => {
                   trackContinueTriggers(event.currentTarget.value, event.currentTarget.selectionStart)
+                },
+                onBlur: () => {
+                  setHistoryNav(null)
+                  setHistoryClosed(true)
                 },
                 onKeyDown: (event) => {
                   const controller = continueTriggerController.current
@@ -5623,6 +5858,50 @@ window.__ModuleLoader__.load({
                       }
                     }
                   }
+                  if ((event.key === 'ArrowUp' || event.key === 'ArrowDown')
+                    && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey
+                    && event.nativeEvent?.isComposing !== true && !continueBusy) {
+                    const textarea = event.currentTarget
+                    const value = textarea.value
+                    const caretStart = textarea.selectionStart
+                    const caretEnd = textarea.selectionEnd
+                    if (historyNav !== null) {
+                      event.preventDefault()
+                      if (event.key === 'ArrowUp') {
+                        const nextIndex = Math.min(historyNav.index + 1, historyNav.matches.length - 1)
+                        if (nextIndex !== historyNav.index) {
+                          setHistoryNav({ ...historyNav, index: nextIndex })
+                          fillHistoryValue(historyNav.matches[nextIndex])
+                        }
+                      } else if (historyNav.index > 0) {
+                        const nextIndex = historyNav.index - 1
+                        setHistoryNav({ ...historyNav, index: nextIndex })
+                        fillHistoryValue(historyNav.matches[nextIndex])
+                      } else {
+                        const restore = historyNav.savedText
+                        setHistoryNav(null)
+                        setHistoryClosed(false)
+                        fillHistoryValue(restore)
+                      }
+                      return
+                    }
+                    if (caretStart === caretEnd) {
+                      const firstLine = value.lastIndexOf('\n', caretStart - 1) === -1
+                      const lastLine = value.indexOf('\n', caretStart) === -1
+                      const trimmed = value.trim()
+                      const matches = trimmed === ''
+                        ? (event.key === 'ArrowUp' ? continueHistory : [])
+                        : matchContinueHistory(value)
+                      const canStart = matches.length > 0 && (event.key === 'ArrowUp' ? firstLine : lastLine)
+                      if (canStart) {
+                        event.preventDefault()
+                        setHistoryClosed(false)
+                        setHistoryNav({ savedText: value, matches, index: 0 })
+                        fillHistoryValue(matches[0])
+                        return
+                      }
+                    }
+                  }
                   if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
                   if (event.nativeEvent?.isComposing === true) return
                   event.preventDefault()
@@ -5635,6 +5914,7 @@ window.__ModuleLoader__.load({
                   if (!continueBusy && event.dataTransfer?.files?.length > 0) addContinueFiles(event.dataTransfer.files)
                 },
               }),
+              historyPanelView),
               triggerMenuView,
               (continueDialog.existingAttachments.length > 0 || continueFiles.length > 0) ? h('div', { className: 'dsh-tb-file-list' },
                 continueDialog.existingAttachments.map(attachment => h('div', {
@@ -5680,7 +5960,9 @@ window.__ModuleLoader__.load({
                   onClick: (event) => { event.stopPropagation(); removeContinueFile(index) },
                 }, '×')))) : null,
               runningNow ? h('div', { className: 'dsh-tb-modal-hint' }, t('continueRunningHint')) : null,
-              h('div', { className: 'dsh-tb-modal-hint' }, t('continueHint'))),
+              h('div', { className: 'dsh-tb-modal-hint' }, continueHistory.length > 0
+                ? `${t('continueHint')} · ${t('continueHistoryHelp')}`
+                : t('continueHint'))),
             continueError !== null ? h('div', { className: 'dsh-tb-modal-error', role: 'alert' }, continueError) : null,
             h('div', { className: 'dsh-tb-modal-actions' },
               h('button', {
@@ -5865,6 +6147,9 @@ window.__ModuleLoader__.load({
               onOpenSession: openSession,
               onWorkerMenu: openWorkerMenu,
               onEmptySeat: openQuickCreate,
+              onWorkerClick: (row) => {
+                if (row !== null && typeof row === 'object' && row.archived !== true) openContinue(row)
+              },
               suspendKeys: taskMenu !== null,
               suspended: boardOverlayOpen,
             })
