@@ -150,7 +150,7 @@ window.__ModuleLoader__.load({
       'office.open': '打开 2.5D 像素办公室',
       'office.button': '2.5D 办公室',
       'office.title': '2.5D 像素办公室',
-      'office.subtitle': '按任务状态固定四列办公区与总裁办公室；当前看板视图中的每个会话都对应一位像素员工；点击秘书可让对应会话冒泡，右击员工或秘书可打开操作菜单',
+      'office.subtitle': '按任务状态固定四列办公区与总裁办公室；当前看板会话对应像素员工；点击秘书让对应会话冒泡，右击员工或秘书打开菜单；点击空工位快速创建会话',
       'office.summary': '实时 · {count} 位员工在岗',
       'office.close': '关闭像素办公室',
       'office.compressed': '压缩区 · 还有 {count} 位',
@@ -331,7 +331,7 @@ window.__ModuleLoader__.load({
       'office.open': 'Open the 2.5D pixel office',
       'office.button': '2.5D office',
       'office.title': '2.5D pixel office',
-      'office.subtitle': 'Four fixed status columns joined by aisles, plus the executive office; every session in the current board view is a pixel worker; click a secretary to bubble its session, right-click a worker or secretary for actions',
+      'office.subtitle': 'Four fixed status columns plus the executive office; every board session is a pixel worker; click a secretary to bubble its session, right-click for actions, or click an empty workstation to create a session',
       'office.summary': 'Live · {count} workers on duty',
       'office.close': 'Close the pixel office',
       'office.compressed': 'Compressed · {count} more',
@@ -510,7 +510,7 @@ window.__ModuleLoader__.load({
         cursor: pointer; }
       .dsh-tb-pending-button:hover { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 24%, transparent); }
       .dsh-tb-pending-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
-      .dsh-tb-modal-mask { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center;
+      .dsh-tb-modal-mask { position: fixed; inset: 0; z-index: 1460; display: flex; align-items: center; justify-content: center;
         padding: 8px; background: var(--dsw-alias-bg-mask-1); }
       .dsh-tb-modal { width: min(360px, 100%); box-sizing: border-box; padding: 20px; border-radius: var(--dsw-radius-lg);
         background: var(--dsw-alias-bg-layer-2); box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary); }
@@ -747,7 +747,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-button:hover { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, var(--dsw-alias-bg-base));
         color: var(--dsw-alias-label-primary); }
       .dsh-tb-office-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
-      .dsh-tb-modal-mask.dsh-tb-office-mask { padding: 4px; }
+      .dsh-tb-modal-mask.dsh-tb-office-mask { z-index: 1290; padding: 4px; }
       .dsh-tb-modal.dsh-tb-office { width: min(1920px, 100%, calc((100dvh - 268px) * 1.75 + 124px)); max-height: calc(100dvh - 8px);
         display: flex; flex-direction: column;
         padding: 0; overflow: hidden; background: var(--dsw-alias-bg-layer-2); }
@@ -934,6 +934,13 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-nameplate-shadow { fill: rgba(24, 18, 28, 0.28); }
       .dsh-tb-office-nameplate-bg { fill: #332a3d; stroke: rgba(255, 220, 160, 0.6); stroke-width: 0.9; }
       .dsh-tb-office-nameplate-text { fill: #ffedc9; font-family: inherit; font-weight: 600; }
+      .dsh-tb-office-empty { cursor: pointer; }
+      .dsh-tb-office-empty-hit { fill: transparent; stroke: transparent; stroke-width: 0.8;
+        transition: fill 120ms ease, stroke 120ms ease; }
+      .dsh-tb-office-empty-plus { opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+      .dsh-tb-office-empty:hover .dsh-tb-office-empty-hit { fill: rgba(255, 255, 255, 0.12);
+        stroke: rgba(255, 255, 255, 0.42); }
+      .dsh-tb-office-empty:hover .dsh-tb-office-empty-plus { opacity: 1; }
       .dsh-tb-office-arm { transform-box: fill-box; transform-origin: 50% 0%; }
       .dsh-tb-office-worker.is-doing .dsh-tb-office-arm.is-left { animation: dsh-tb-office-type .44s steps(2, end) infinite alternate;
         animation-delay: var(--dsh-office-delay, 0ms); }
@@ -1022,6 +1029,7 @@ window.__ModuleLoader__.load({
         .dsh-tb-office-worker, .dsh-tb-office-arm, .dsh-tb-office-bubble, .dsh-tb-office-zzz,
         .dsh-tb-office-screen, .dsh-tb-office-led, .dsh-tb-office-live-dot,
         .dsh-tb-office-spotlight, .dsh-tb-office-quote { animation: none !important; }
+        .dsh-tb-office-empty-hit, .dsh-tb-office-empty-plus { transition: none !important; }
       }
       @media (max-width: 1180px) { .dsh-tb-board { grid-template-columns: repeat(4, minmax(260px, 1fr)); } }
       @media (max-width: 767px) { .dsh-tb-content { padding-inline: 20px; }
@@ -1558,6 +1566,13 @@ window.__ModuleLoader__.load({
         }, h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' },
           h('path', { d: 'M6 6l12 12', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }),
           h('path', { d: 'M18 6L6 18', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }))))))
+    }
+
+    function taskBoardModalFocusable(root) {
+      if (!(root instanceof HTMLElement)) return []
+      return Array.from(root.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )).filter(element => element instanceof HTMLElement && element.getClientRects().length > 0)
     }
 
     function TaskBoardIcon({ size = 18, active = false }) {
@@ -2188,7 +2203,7 @@ window.__ModuleLoader__.load({
       return nodes
     }
 
-    function officeWorkstationRow(rowIndex, grid, status, theme, rowItems) {
+    function officeWorkstationRow(rowIndex, grid, status, theme, rowItems, onEmptySeat) {
       const y = grid.rowCenters[rowIndex]
       const scale = grid.scale
       const deskTop = -5 * scale
@@ -2301,6 +2316,32 @@ window.__ModuleLoader__.load({
             }),
             h('text', textOptions, label)))
           }
+        } else if (onEmptySeat !== undefined) {
+          const plusY = monitorTop + monitorHeight / 2
+          nodes.push(h('g', {
+            key: `empty-${column}`,
+            className: 'dsh-tb-office-empty',
+            'data-office-empty': `${status}-${rowIndex}-${column}`,
+            onClick: (event) => {
+              event.stopPropagation()
+              onEmptySeat(event, { status, rowIndex, column })
+            },
+          },
+          h('rect', {
+            key: `empty-hit-${column}`,
+            className: 'dsh-tb-office-empty-hit',
+            x: cx - 24, y: monitorTop - 2.5, width: 48, height: -monitorTop + 3.5, rx: 3,
+          }),
+          h('rect', {
+            key: `empty-plus-h-${column}`,
+            className: 'dsh-tb-office-empty-plus',
+            x: cx - 4, y: plusY - 0.8, width: 8, height: 1.6, rx: 0.4, fill: '#fff4dc',
+          }),
+          h('rect', {
+            key: `empty-plus-v-${column}`,
+            className: 'dsh-tb-office-empty-plus',
+            x: cx - 0.8, y: plusY - 4, width: 1.6, height: 8, rx: 0.4, fill: '#fff4dc',
+          })))
         }
       }
       return h('g', { key: `workstations-${rowIndex}`, transform: `translate(0 ${y.toFixed(2)})` }, nodes)
@@ -2331,7 +2372,7 @@ window.__ModuleLoader__.load({
       }, nodes)
     }
 
-    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight) {
+    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat) {
       const theme = OFFICE_THEMES[status]
       const displayed = items.slice(0, OFFICE_CAP)
       const extra = Math.max(0, items.length - displayed.length)
@@ -2357,7 +2398,7 @@ window.__ModuleLoader__.load({
         rowItems.forEach((row, columnIndex) => {
           elements.push(officeWorkerNode(row, rowStart + columnIndex, grid, onHover, onLeave, onWorkerMenu, spotlight))
         })
-        elements.push(officeWorkstationRow(rowIndex, grid, status, theme, rowItems))
+        elements.push(officeWorkstationRow(rowIndex, grid, status, theme, rowItems, onEmptySeat))
       }
       if (extra > 0) {
         elements.push(officeCompressedArea(extra, t, status, spotlight?.anchor === 'compressed' && spotlight?.status === status))
@@ -2617,7 +2658,7 @@ window.__ModuleLoader__.load({
     })
 
     const TaskBoardOfficeScene = React.memo(function TaskBoardOfficeScene({
-      groups, t, onHover, onLeave, onQuickInfo, onQuickLeave, onWorkerMenu, spotlight,
+      groups, t, onHover, onLeave, onQuickInfo, onQuickLeave, onWorkerMenu, spotlight, onEmptySeat,
     }) {
       const labelCells = []
       const sceneCells = []
@@ -2645,7 +2686,7 @@ window.__ModuleLoader__.load({
         sceneCells.push(h('div', {
           key: `scene-${status}`,
           className: `dsh-tb-office-column is-${status}`,
-        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight)))
+        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat)))
         if (index < STATUSES.length - 1) {
           labelCells.push(h('div', { key: `label-aisle-${status}`, className: 'dsh-tb-office-label-aisle', 'aria-hidden': true }))
           sceneCells.push(h('div', { key: `aisle-${status}`, className: 'dsh-tb-office-aisle', 'aria-hidden': true }))
@@ -2657,7 +2698,7 @@ window.__ModuleLoader__.load({
     })
 
     const TaskBoardOffice = React.memo(function TaskBoardOffice({
-      groups, rows, models, t, Portal, onClose, onOpenSession, onWorkerMenu, suspendKeys = false,
+      groups, rows, models, t, Portal, onClose, onOpenSession, onWorkerMenu, onEmptySeat, suspendKeys = false, suspended = false,
     }) {
       const closeRef = React.useRef(null)
       const modalRef = React.useRef(null)
@@ -2858,6 +2899,14 @@ window.__ModuleLoader__.load({
         }, 3000)
       }, [clearQuotes, groups, hideQuickInfoNow])
       React.useEffect(() => {
+        if (!suspended) return
+        setHovered(null)
+        hideQuickInfoNow()
+        clearSpotlight()
+        clearQuotes()
+      }, [suspended, hideQuickInfoNow, clearSpotlight, clearQuotes])
+      React.useEffect(() => {
+        if (suspended) return undefined
         const findWorker = (modal, sessionId) => {
           for (const worker of modal.querySelectorAll('[data-office-session]')) {
             if (worker.getAttribute('data-office-session') === sessionId) return worker
@@ -2950,7 +2999,7 @@ window.__ModuleLoader__.load({
             quoteHideTimer.current = null
           }
         }
-      }, [])
+      }, [suspended])
       React.useEffect(() => {
         if (quotes.length === 0) return undefined
         const clear = () => { clearQuotes() }
@@ -2981,7 +3030,7 @@ window.__ModuleLoader__.load({
         }
       }, [])
       React.useEffect(() => {
-        if (suspendKeys) return undefined
+        if (suspendKeys || suspended) return undefined
         const onKeyDown = (event) => {
           if (event.key === 'Escape') {
             event.preventDefault()
@@ -3016,7 +3065,7 @@ window.__ModuleLoader__.load({
         }
         window.addEventListener('keydown', onKeyDown, true)
         return () => { window.removeEventListener('keydown', onKeyDown, true) }
-      }, [onClose, suspendKeys])
+      }, [onClose, suspendKeys, suspended])
       const counts = {}
       for (const status of STATUSES) counts[status] = groups[status]?.length ?? 0
       const total = STATUSES.reduce((sum, status) => sum + counts[status], 0)
@@ -3228,6 +3277,7 @@ window.__ModuleLoader__.load({
             onQuickLeave: scheduleQuickInfoHide,
             onWorkerMenu: handleWorkerMenu,
             spotlight,
+            onEmptySeat,
           })))),
         tooltip,
         quickPanel,
@@ -3397,6 +3447,16 @@ window.__ModuleLoader__.load({
           const [officeOpen, setOfficeOpen] = React.useState(false)
           const [modelsState, setModelsState] = React.useState({ status: 'idle', groups: [], default: null })
           const modelRequestRef = React.useRef(0)
+          const modalReturnFocusRef = React.useRef(null)
+          const modalWasOpenRef = React.useRef(false)
+          const boardDialogOpen = quickOpen || rename !== null || interaction !== null || continueDialog !== null
+          const boardOverlayOpen = boardDialogOpen || imagePreview !== null
+          const rememberModalFocus = React.useCallback(() => {
+            const active = document.activeElement
+            modalReturnFocusRef.current = active instanceof HTMLElement && active !== document.body && active.isConnected
+              ? active
+              : null
+          }, [])
           const loadModels = React.useCallback(async () => {
             const request = ++modelRequestRef.current
             setModelsState(previous => ({ ...previous, status: 'loading' }))
@@ -3820,8 +3880,8 @@ window.__ModuleLoader__.load({
           }
 
           const openRename = (row) => {
+            rememberModalFocus()
             setTaskMenu(null)
-            setOfficeOpen(false)
             setRename({ sessionId: row.sessionId })
             setRenameValue(row.title)
             setRenameError(null)
@@ -3855,9 +3915,9 @@ window.__ModuleLoader__.load({
           const openInteraction = (row) => {
             const pending = row.pending
             if (pending === null || typeof pending !== 'object') return
+            rememberModalFocus()
             setHovered(null)
             setTaskMenu(null)
-            setOfficeOpen(false)
             setInteraction({ pending, title: row.title })
             setInteractionError(null)
             setInteractionBusy(false)
@@ -4065,9 +4125,9 @@ window.__ModuleLoader__.load({
           }
 
           const openContinue = (row, focusInput = true) => {
+            rememberModalFocus()
             setHovered(null)
             setTaskMenu(null)
-            setOfficeOpen(false)
             setImagePreview(null)
             releaseContinuePreviews()
             releaseContinueTrigger()
@@ -4476,12 +4536,12 @@ window.__ModuleLoader__.load({
             }
           }
 
-          const releaseQuickPreviews = () => {
+          const releaseQuickPreviews = React.useCallback(() => {
             for (const url of quickPreviews.current) {
               try { URL.revokeObjectURL(url) } catch { /* ignore */ }
             }
             quickPreviews.current.clear()
-          }
+          }, [])
 
           const resetQuickCreate = () => {
             releaseQuickPreviews()
@@ -4492,7 +4552,8 @@ window.__ModuleLoader__.load({
             setQuickWorktree(false)
           }
 
-          const openQuickCreate = () => {
+          const openQuickCreate = React.useCallback(() => {
+            rememberModalFocus()
             setHovered(null)
             setTaskMenu(null)
             releaseQuickPreviews()
@@ -4508,12 +4569,112 @@ window.__ModuleLoader__.load({
             setQuickError(null)
             setQuickBusy(false)
             setQuickOpen(true)
-          }
+          }, [releaseQuickPreviews, rememberModalFocus, workspaceFilter, workspaces])
 
           const closeQuickCreate = () => {
             if (quickBusy) return
             resetQuickCreate()
           }
+
+          React.useEffect(() => {
+            if (!boardDialogOpen || imagePreview !== null) return undefined
+            const onKeyDown = (event) => {
+              const top = quickOpen ? 'quick'
+                : rename !== null ? 'rename'
+                  : interaction !== null ? 'interaction'
+                    : continueDialog !== null ? 'continue' : null
+              if (top === null) return
+              if (continueDialog !== null && continueTriggerController.current?.menu?.getSnapshot?.()?.open === true) return
+              if (event.key === 'Escape') {
+                if (top === 'quick') {
+                  if (quickBusy) return
+                  event.preventDefault()
+                  event.stopPropagation()
+                  closeQuickCreate()
+                  return
+                }
+                if (top === 'rename') {
+                  if (renameBusy) return
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setRename(null)
+                  setRenameError(null)
+                  return
+                }
+                if (top === 'interaction') {
+                  if (interactionBusy) return
+                  event.preventDefault()
+                  event.stopPropagation()
+                  closeInteraction()
+                  return
+                }
+                if (continueBusy) return
+                event.preventDefault()
+                event.stopPropagation()
+                closeContinue()
+                return
+              }
+              if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return
+              const mask = document.querySelector(`[data-task-board-modal="${top}"]`)
+              if (!(mask instanceof HTMLElement)) return
+              const focusable = taskBoardModalFocusable(mask)
+              if (focusable.length === 0) {
+                event.preventDefault()
+                return
+              }
+              const first = focusable[0]
+              const last = focusable[focusable.length - 1]
+              const active = document.activeElement
+              const inside = active instanceof Node && mask.contains(active)
+              if (event.shiftKey) {
+                if (!inside || active === first) {
+                  event.preventDefault()
+                  last.focus()
+                }
+              } else if (!inside || active === last) {
+                event.preventDefault()
+                first.focus()
+              }
+            }
+            window.addEventListener('keydown', onKeyDown, true)
+            return () => { window.removeEventListener('keydown', onKeyDown, true) }
+          }, [boardDialogOpen, imagePreview, quickOpen, quickBusy, rename, renameBusy, interaction, interactionBusy,
+            continueDialog, continueBusy, closeQuickCreate, closeInteraction, closeContinue])
+
+          React.useEffect(() => {
+            if (!boardDialogOpen || imagePreview !== null) return
+            const top = quickOpen ? 'quick'
+              : rename !== null ? 'rename'
+                : interaction !== null ? 'interaction' : 'continue'
+            const mask = document.querySelector(`[data-task-board-modal="${top}"]`)
+            if (!(mask instanceof HTMLElement)) return
+            const active = document.activeElement
+            if (active instanceof Node && mask.contains(active)) return
+            const focusable = taskBoardModalFocusable(mask)
+            if (focusable.length > 0) focusable[0].focus()
+          }, [boardDialogOpen, imagePreview, quickOpen, rename !== null, interaction !== null, continueDialog !== null])
+
+          React.useEffect(() => {
+            const wasOpen = modalWasOpenRef.current
+            modalWasOpenRef.current = boardDialogOpen
+            if (!wasOpen || boardDialogOpen) return undefined
+            const saved = modalReturnFocusRef.current
+            modalReturnFocusRef.current = null
+            const timer = window.setTimeout(() => {
+              const usable = saved instanceof HTMLElement && saved.isConnected && saved.getClientRects().length > 0
+                && saved.closest('[data-task-board-modal]') === null
+                && (!officeOpen || saved.closest('.dsh-tb-office') !== null)
+              if (usable) {
+                saved.focus()
+                return
+              }
+              if (officeOpen) {
+                const officeClose = document.querySelector('.dsh-tb-office-close')
+                if (officeClose instanceof HTMLElement) officeClose.focus()
+              }
+            }, 0)
+            return () => { window.clearTimeout(timer) }
+          }, [boardDialogOpen, officeOpen])
 
           const addQuickFiles = (files) => {
             const list = Array.from(files ?? []).filter(file => file instanceof File)
@@ -5024,6 +5185,7 @@ window.__ModuleLoader__.load({
           if (rename !== null) {
             renameDialog = h(Portal, null, h('div', {
               className: 'dsh-tb-modal-mask',
+              'data-task-board-modal': 'rename',
               onMouseDown: (event) => {
                 if (event.target === event.currentTarget && !renameBusy) {
                   setRename(null)
@@ -5145,6 +5307,7 @@ window.__ModuleLoader__.load({
 
             interactionDialog = h(Portal, null, h('div', {
               className: 'dsh-tb-modal-mask',
+              'data-task-board-modal': 'interaction',
               onMouseDown: (event) => {
                 if (event.target === event.currentTarget && !interactionBusy) closeInteraction()
               },
@@ -5306,7 +5469,12 @@ window.__ModuleLoader__.load({
                       h('div', { className: 'dsh-tb-field-label' }, t('thinkingChain')),
                       h('button', {
                         type: 'button', className: 'dsh-tb-link-button',
-                        onClick: () => { if (continueDialog !== null) openSession(continueDialog.row.sessionId) },
+                        onClick: () => {
+                          if (continueDialog === null) return
+                          const sessionId = continueDialog.row.sessionId
+                          setOfficeOpen(false)
+                          openSession(sessionId)
+                        },
                       }, t('openConversation'))),
                     h('div', { ref: processBoxRef, className: 'dsh-tb-process-list' },
                       continueOutput.process.map((item, index) => h('div', {
@@ -5385,6 +5553,7 @@ window.__ModuleLoader__.load({
             }
             continueDialogView = h(Portal, null, h('div', {
               className: 'dsh-tb-modal-mask',
+              'data-task-board-modal': 'continue',
               onMouseDown: (event) => {
                 if (event.target === event.currentTarget && !continueBusy) closeContinue()
               },
@@ -5564,6 +5733,7 @@ window.__ModuleLoader__.load({
             }
             quickDialogView = h(Portal, null, h('div', {
               className: 'dsh-tb-modal-mask',
+              'data-task-board-modal': 'quick',
               onMouseDown: (event) => {
                 if (event.target === event.currentTarget && !quickBusy) closeQuickCreate()
               },
@@ -5694,7 +5864,9 @@ window.__ModuleLoader__.load({
               onClose: closeOffice,
               onOpenSession: openSession,
               onWorkerMenu: openWorkerMenu,
+              onEmptySeat: openQuickCreate,
               suspendKeys: taskMenu !== null,
+              suspended: boardOverlayOpen,
             })
             : null
 
