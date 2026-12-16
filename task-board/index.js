@@ -13,7 +13,7 @@ export const ROUTE_PATH = '/local-plugin/task-board'
 const MAX_BODY_BYTES = 64 * 1024
 const MAX_SESSION_ID_LENGTH = 200
 const STATUSES = new Set(['todo', 'doing', 'done', 'paused'])
-const API_REVISION = '2'
+const API_REVISION = '3'
 
 let writeTail = Promise.resolve()
 
@@ -325,6 +325,71 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload))
 }
 
+/** @param {import('@deepseek-ai/cordis').Context} ctx - Host context. @returns {boolean} Whether new Sessions can request a worktree here. */
+function worktreeSupport(ctx) {
+  const forgePanel = ctx.get('forgePanel')
+  if (typeof forgePanel?.requestWorktree === 'function') return true
+  return ctx.get('worktrees') !== undefined && typeof ctx.get('agents')?.get === 'function'
+}
+
+/** @param {import('@deepseek-ai/cordis').Context} ctx - Host context. @param {object} state - Board state. @returns {object} State plus current host capabilities. */
+function withCapabilities(ctx, state) {
+  return { ...state, capabilities: { worktree: worktreeSupport(ctx) } }
+}
+
+/**
+ * Create or request a worktree for a Session that has not started its first turn.
+ * The official forge panel path records the request and holds the first message
+ * until the worktree exists; without that service the worktree service creates
+ * and enters the checkout directly.
+ * @param {import('@deepseek-ai/cordis').Context} ctx - Host context.
+ * @param {string} sessionId - Session created for a quick-start message.
+ * @returns {Promise<Record<string, unknown>>} Worktree request result.
+ */
+async function requestWorktree(ctx, sessionId) {
+  const forgePanel = ctx.get('forgePanel')
+  if (typeof forgePanel?.requestWorktree === 'function') {
+    const sessions = ctx.get('sessions')
+    const session = typeof sessions?.get === 'function' ? sessions.get(sessionId) : undefined
+    if (session === undefined) {
+      throw Object.assign(new Error('session unavailable'), { status: 404, code: 'session-unavailable' })
+    }
+    try {
+      await forgePanel.requestWorktree(session, null, null, AbortSignal.timeout(30_000))
+      return { ok: true, mode: 'requested' }
+    } catch (error) {
+      if (error !== null && typeof error === 'object' && error.code === 'forgePanel/worktrees-unavailable') {
+        throw Object.assign(new Error('worktree unavailable', { cause: error }), { status: 503, code: 'worktree-unavailable' })
+      }
+      throw Object.assign(new Error('worktree request failed', { cause: error }), { status: 500, code: 'worktree-failed' })
+    }
+  }
+  const worktrees = ctx.get('worktrees')
+  const agents = ctx.get('agents')
+  if (worktrees === undefined || typeof agents?.get !== 'function') {
+    throw Object.assign(new Error('worktree unavailable'), { status: 503, code: 'worktree-unavailable' })
+  }
+  const agent = agents.get(sessionId)
+  if (agent === undefined) {
+    throw Object.assign(new Error('session unavailable'), { status: 404, code: 'session-unavailable' })
+  }
+  try {
+    const created = await worktrees.create(agent, {}, AbortSignal.timeout(600_000))
+    return {
+      ok: true,
+      mode: 'created',
+      worktree: {
+        path: created.path,
+        branch: created.branch,
+        baseCommit: created.baseCommit,
+        repositoryRoot: created.repositoryRoot,
+      },
+    }
+  } catch (error) {
+    throw Object.assign(new Error('worktree creation failed', { cause: error }), { status: 500, code: 'worktree-failed' })
+  }
+}
+
 /** @param {import('node:http').IncomingMessage} req - Incoming request. @returns {Promise<unknown>} Parsed JSON body. */
 async function readJsonBody(req) {
   const chunks = []
@@ -337,8 +402,8 @@ async function readJsonBody(req) {
   return JSON.parse(Buffer.concat(chunks, size).toString('utf8'))
 }
 
-/** @param {unknown} body - Request body. @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean>, hidden: Record<string, boolean> }>} Updated state. */
-async function mutate(body) {
+/** @param {import('@deepseek-ai/cordis').Context} ctx - Host context. @param {unknown} body - Request body. @returns {Promise<{ version: number, tasks: Record<string, { status: string, updatedAt: number }>, pins: Record<string, boolean>, hidden: Record<string, boolean> }>} Updated state. */
+async function mutate(ctx, body) {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
     throw Object.assign(new Error('invalid request'), { status: 400, code: 'invalid-request' })
   }
@@ -360,6 +425,13 @@ async function mutate(body) {
       await persistState(state)
       return state
     })
+  }
+  if (body.action === 'worktree') {
+    const { sessionId } = body
+    if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_SESSION_ID_LENGTH) {
+      throw Object.assign(new Error('invalid session id'), { status: 400, code: 'invalid-session-id' })
+    }
+    return await requestWorktree(ctx, sessionId)
   }
   const { sessionId } = body
   if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > MAX_SESSION_ID_LENGTH) {
@@ -413,11 +485,11 @@ export function apply(ctx) {
             sendJson(res, 200, full ? await readSessionOutput(ctx, preview) : await readLastOutput(ctx, preview))
             return
           }
-          sendJson(res, 200, await readState())
+          sendJson(res, 200, withCapabilities(ctx, await readState()))
           return
         }
         if (req.method === 'POST') {
-          sendJson(res, 200, await mutate(await readJsonBody(req)))
+          sendJson(res, 200, withCapabilities(ctx, await mutate(ctx, await readJsonBody(req))))
           return
         }
         res.setHeader('allow', 'GET, POST')

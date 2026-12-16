@@ -7,6 +7,7 @@ window.__ModuleLoader__.load({
     const PANEL_ID = 'task-board'
     const ROUTE_PATH = '/local-plugin/task-board'
     const HOST_API_HEADER = 'x-task-board-api'
+    const HOST_API_REVISION = '3'
     const STATUSES = ['todo', 'doing', 'done', 'paused']
 
     const zh = {
@@ -143,6 +144,8 @@ window.__ModuleLoader__.load({
       'quickCreate.workspaceError': '创建工作区失败，请重试',
       'quickCreate.error': '创建会话失败，请重试',
       'quickCreate.worktreeUnavailable': '当前环境不支持工作树模式',
+      'quickCreate.worktreeError': '创建工作树失败，请重试',
+      'quickCreate.hostOutdated': '任务看板后台尚未更新，请完全退出并重新打开客户端后重试',
       'trigger.command': '指令',
       'trigger.skill': '技能',
       'trigger.reference': '引用',
@@ -293,6 +296,8 @@ window.__ModuleLoader__.load({
       'quickCreate.workspaceError': 'Could not create the workspace. Try again.',
       'quickCreate.error': 'Could not create the session. Try again.',
       'quickCreate.worktreeUnavailable': 'Worktree mode is not available in this environment',
+      'quickCreate.worktreeError': 'Could not create the worktree. Try again.',
+      'quickCreate.hostOutdated': 'The task board host is outdated. Quit and reopen the app, then try again.',
       'trigger.command': 'Commands',
       'trigger.skill': 'Skills',
       'trigger.reference': 'References',
@@ -1278,6 +1283,9 @@ window.__ModuleLoader__.load({
           const [quickFiles, setQuickFiles] = React.useState([])
           const [quickBusy, setQuickBusy] = React.useState(false)
           const [quickError, setQuickError] = React.useState(null)
+          const [hostApi, setHostApi] = React.useState(undefined)
+          const [worktreeAvailable, setWorktreeAvailable] = React.useState(false)
+          const hostOutdated = hostApi !== undefined && hostApi !== HOST_API_REVISION
           const quickPreviews = React.useRef(new Set())
           const quickTextareaRef = React.useRef(null)
           const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '', process: [], lastUser: null })
@@ -1352,14 +1360,16 @@ window.__ModuleLoader__.load({
             setLoadError(false)
             fetch(ROUTE_PATH, {
               method: 'GET', credentials: 'same-origin', headers: { accept: 'application/json' }, cache: 'no-store',
-            }).then((response) => {
+            }).then(async (response) => {
               if (!response.ok) throw new Error(`task board request failed: ${response.status}`)
-              return response.json()
-            }).then((data) => {
+              return { api: response.headers.get(HOST_API_HEADER), data: await response.json() }
+            }).then(({ api, data }) => {
               if (disposed) return
               setTasks(normalizeTasks(data))
               setPins(normalizePins(data))
               setHidden(normalizeHidden(data))
+              setHostApi(api)
+              setWorktreeAvailable(data?.capabilities?.worktree === true)
               setStatusPhase('ready')
             }).catch(() => {
               if (disposed) return
@@ -2368,9 +2378,8 @@ window.__ModuleLoader__.load({
               setQuickError(t('quickCreate.empty'))
               return
             }
-            const remote = ctx.get('remote') ?? ctx.remote
-            if (quickWorktree && typeof remote?.forgePanel?.requestWorktree !== 'function') {
-              setQuickError(t('quickCreate.worktreeUnavailable'))
+            if (quickWorktree && !worktreeAvailable) {
+              setQuickError(t(hostOutdated ? 'quickCreate.hostOutdated' : 'quickCreate.worktreeUnavailable'))
               return
             }
             setQuickBusy(true)
@@ -2386,9 +2395,23 @@ window.__ModuleLoader__.load({
               }
               sessionId = await sessionsService.create({ workspaceId: quickWorkspaceId })
               if (quickWorktree) {
-                const result = await remote.forgePanel.requestWorktree(sessionId, null, null)
-                if (result === null || typeof result !== 'object' || result.ok !== true) {
-                  throw new Error(result?.error?.message ?? 'worktree request failed')
+                const response = await fetch(ROUTE_PATH, {
+                  method: 'POST',
+                  credentials: 'same-origin',
+                  headers: { 'content-type': 'application/json', accept: 'application/json' },
+                  body: JSON.stringify({ action: 'worktree', sessionId }),
+                })
+                if (!response.ok) {
+                  let code = ''
+                  try {
+                    const body = await response.json()
+                    if (body !== null && typeof body === 'object' && typeof body.error === 'string') code = body.error
+                  } catch (parseError) {
+                    console.warn('task-board: worktree error response unavailable', parseError)
+                  }
+                  const error = new Error(`task board worktree failed: ${response.status}`)
+                  error.code = code
+                  throw error
                 }
               }
               const submitted = await sessionsService.using(
@@ -2424,7 +2447,7 @@ window.__ModuleLoader__.load({
               resetQuickCreate()
               if (sessions?.phase === 'ready') setDrafts(readDraftFlags(sessions.ids))
               setActionError(null)
-            } catch {
+            } catch (error) {
               if (sessionId !== null) {
                 try {
                   const uiWorkspace = ctx.get('uiWorkspace')
@@ -2433,7 +2456,10 @@ window.__ModuleLoader__.load({
                   // The created session may already be running or the worktree may be busy.
                 }
               }
-              setQuickError(t('quickCreate.error'))
+              const code = error !== null && typeof error === 'object' && typeof error.code === 'string' ? error.code : ''
+              if (code === 'worktree-unavailable') setQuickError(t('quickCreate.worktreeUnavailable'))
+              else if (code === 'worktree-failed') setQuickError(t('quickCreate.worktreeError'))
+              else setQuickError(t('quickCreate.error'))
             } finally {
               setQuickBusy(false)
             }
@@ -3374,14 +3400,16 @@ window.__ModuleLoader__.load({
               quickWorkspaceId !== ''
                 ? h('label', { className: 'dsh-tb-quick-check' },
                   h('input', {
-                    type: 'checkbox', checked: quickWorktree, disabled: quickBusy,
+                    type: 'checkbox', checked: quickWorktree, disabled: quickBusy || !worktreeAvailable,
                     onChange: (event) => { setQuickWorktree(event.target.checked) },
                   }),
                   h('span', null, t('quickCreate.worktree')))
                 : null,
               quickWorkspaceId !== '' && quickWorktree
                 ? h('div', { className: 'dsh-tb-modal-hint' }, t('quickCreate.worktreeHint'))
-                : null,
+                : quickWorkspaceId !== '' && !worktreeAvailable
+                  ? h('div', { className: 'dsh-tb-modal-hint' }, t(hostOutdated ? 'quickCreate.hostOutdated' : 'quickCreate.worktreeUnavailable'))
+                  : null,
               h('textarea', {
                 ref: quickTextareaRef,
                 className: 'dsh-tb-textarea',
