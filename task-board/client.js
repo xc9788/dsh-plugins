@@ -893,6 +893,10 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-page .dsh-tb-office-head { padding: 10px 0 6px;
         padding-left: max(0px, calc(var(--dsh-frame-leading-clearance, 0px) - 20px)); }
       .dsh-tb-office-page .dsh-tb-office-floor { margin: 0; }
+      .dsh-tb-office-page .dsh-tb-office-labels { flex: none; }
+      .dsh-tb-office-page .dsh-tb-office-scenes { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+      .dsh-tb-office-page .dsh-tb-office-column { min-height: 0; }
+      .dsh-tb-office-page .dsh-tb-office-column svg { height: 100%; }
       .dsh-tb-office-head { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto;
         align-items: center; column-gap: 10px; row-gap: 2px; padding: 8px 16px 6px; box-sizing: border-box; }
       .dsh-tb-office-heading { display: contents; }
@@ -3594,7 +3598,7 @@ window.__ModuleLoader__.load({
       }, nodes)
     }
 
-    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag, layout = OFFICE_LAYOUT_WIDE) {
+    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag, layout = OFFICE_LAYOUT_WIDE, stretch = false) {
       const theme = OFFICE_THEMES[status]
       const displayed = items.slice(0, layout.cap)
       const extra = Math.max(0, items.length - displayed.length)
@@ -3627,7 +3631,7 @@ window.__ModuleLoader__.load({
       }
       return h('svg', {
         viewBox: '0 0 280 640',
-        preserveAspectRatio: 'xMidYMid meet',
+        preserveAspectRatio: stretch ? 'none' : 'xMidYMid meet',
         shapeRendering: 'crispEdges',
         'aria-hidden': 'true',
         focusable: 'false',
@@ -3882,7 +3886,7 @@ window.__ModuleLoader__.load({
     const TaskBoardOfficeScene = React.memo(function TaskBoardOfficeScene({
       groups, t, onHover, onLeave, onQuickInfo, onQuickLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick,
       dragEnabled = false, draggingId = null, dragOver = null, onWorkerDragStart,
-      walkingId = null, arrivedId = null, walkTarget = null, layout = OFFICE_LAYOUT_WIDE,
+      walkingId = null, arrivedId = null, walkTarget = null, layout = OFFICE_LAYOUT_WIDE, stretch = false,
     }) {
       const labelCells = []
       const sceneCells = []
@@ -3920,7 +3924,7 @@ window.__ModuleLoader__.load({
           key: `scene-${status}`,
           className: `dsh-tb-office-column is-${status}${dragOver === status ? ' is-drag-over' : ''}${walkTarget === status ? ' is-walk-target' : ''}`,
           'data-office-drop': status,
-        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag, layout)))
+        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag, layout, stretch)))
         if (index < STATUSES.length - 1) {
           labelCells.push(h('div', { key: `label-aisle-${status}`, className: 'dsh-tb-office-label-aisle', 'aria-hidden': true }))
           sceneCells.push(h('div', { key: `aisle-${status}`, className: 'dsh-tb-office-aisle', 'aria-hidden': true }))
@@ -4212,7 +4216,8 @@ window.__ModuleLoader__.load({
         const targetSvg = targetColumn.querySelector('svg')
         const targetRect = (targetSvg !== null ? targetSvg : targetColumn).getBoundingClientRect()
         if (targetRect.width <= 0) { void drop(row.sessionId, targetStatus); return }
-        const scale = targetRect.width / 280
+        const scaleX = targetRect.width / 280
+        const scaleY = targetRect.height > 0 ? targetRect.height / 640 : scaleX
         const targetLayout = layoutRef.current
         const grid = officeWorkerGrid(targetLayout)
         let targetX = 140
@@ -4224,10 +4229,10 @@ window.__ModuleLoader__.load({
         } else {
           const floor = modal.querySelector('.dsh-tb-office-floor')
           const floorRect = floor !== null ? floor.getBoundingClientRect() : targetRect
-          targetY = Math.max(120, Math.min(630, (Math.min(targetRect.bottom, floorRect.bottom - 22) - targetRect.top) / scale))
+          targetY = Math.max(120, Math.min(630, (Math.min(targetRect.bottom, floorRect.bottom - 22) - targetRect.top) / scaleY))
         }
-        const toX = targetRect.left + targetX * scale
-        const toY = targetRect.top + targetY * scale
+        const toX = targetRect.left + targetX * scaleX
+        const toY = targetRect.top + targetY * scaleY
         const sourceRect = workerEl.getBoundingClientRect()
         const fromX = sourceRect.left + sourceRect.width / 2
         const fromY = sourceRect.bottom
@@ -4963,6 +4968,7 @@ window.__ModuleLoader__.load({
             arrivedId: arrived === null ? null : arrived.sessionId,
             walkTarget: walking === null ? null : walking.targetStatus,
             layout,
+            stretch: embedded,
           })))
       const officeOverlays = [tooltip, quickPanel, spotlightBubble, quoteBubbles, dragGhost, walkMarker, walker]
       if (embedded) return h(React.Fragment, null, officeNode, ...officeOverlays)
