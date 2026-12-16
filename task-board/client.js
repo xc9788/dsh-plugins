@@ -65,6 +65,7 @@ window.__ModuleLoader__.load({
       'copied': '已复制',
       'thinkingChain': '思考链路',
       'openConversation': '查看会话',
+      'openSessionAction': '打开会话',
       'process.tool': '执行工具：{name}',
       'quick.approval': '授权',
       'quick.question': '回答',
@@ -149,7 +150,7 @@ window.__ModuleLoader__.load({
       'office.open': '打开 2.5D 像素办公室',
       'office.button': '2.5D 办公室',
       'office.title': '2.5D 像素办公室',
-      'office.subtitle': '按任务状态固定四列办公区与总裁办公室；当前看板视图中的每个会话都对应一位像素员工',
+      'office.subtitle': '按任务状态固定四列办公区与总裁办公室；当前看板视图中的每个会话都对应一位像素员工；右击员工或秘书可打开操作菜单',
       'office.summary': '实时 · {count} 位员工在岗',
       'office.close': '关闭像素办公室',
       'office.compressed': '压缩区 · 还有 {count} 位',
@@ -241,6 +242,7 @@ window.__ModuleLoader__.load({
       'copied': 'Copied',
       'thinkingChain': 'Thinking chain',
       'openConversation': 'Open conversation',
+      'openSessionAction': 'Open session',
       'process.tool': 'Tool: {name}',
       'quick.approval': 'Approve',
       'quick.question': 'Answer',
@@ -325,7 +327,7 @@ window.__ModuleLoader__.load({
       'office.open': 'Open the 2.5D pixel office',
       'office.button': '2.5D office',
       'office.title': '2.5D pixel office',
-      'office.subtitle': 'Four fixed status columns joined by aisles, plus the executive office; every session in the current board view is a pixel worker',
+      'office.subtitle': 'Four fixed status columns joined by aisles, plus the executive office; every session in the current board view is a pixel worker; right-click a worker or secretary for actions',
       'office.summary': 'Live · {count} workers on duty',
       'office.close': 'Close the pixel office',
       'office.compressed': 'Compressed · {count} more',
@@ -479,7 +481,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-preview-empty { color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-pin { display: inline-flex; align-items: center; justify-content: center; flex: none;
         width: 12px; height: 12px; margin-top: 4px; color: var(--dsw-alias-label-tertiary); }
-      .dsh-tb-context-menu { position: fixed; z-index: 1250; display: flex; flex-direction: column; box-sizing: border-box;
+      .dsh-tb-context-menu { position: fixed; z-index: 1450; display: flex; flex-direction: column; box-sizing: border-box;
         min-width: 180px; max-width: min(280px, calc(100vw - 16px)); padding: 4px; border-radius: var(--dsw-radius-lg);
         background: var(--dsw-specific-menu); backdrop-filter: var(--dsw-menu-backdrop-filter);
         --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
@@ -850,7 +852,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-exec-empty { display: flex; align-items: center; height: 100%; padding: 0 8px; color: #f0dfc0;
         font-size: 12px; line-height: 18px; opacity: .86; }
       .dsh-tb-office-secretary { position: relative; display: flex; flex-direction: column; align-items: center;
-        justify-content: flex-end; gap: 2px; flex: none; width: 92px; height: 70px; padding: 5px 4px 4px; box-sizing: border-box;
+        justify-content: flex-end; gap: 2px; flex: none; width: 108px; height: 70px; padding: 5px 4px 4px; box-sizing: border-box;
         border: 1px solid rgba(255, 215, 120, .28); border-radius: 8px; background: rgba(20, 17, 22, .62);
         color: #f7f0e2; font: inherit; cursor: pointer; text-shadow: 0 1px 1px rgba(0, 0, 0, .5); }
       .dsh-tb-office-secretary:hover:not(:disabled) { background: rgba(48, 37, 30, .85); border-color: rgba(255, 215, 120, .68); }
@@ -1035,6 +1037,12 @@ window.__ModuleLoader__.load({
         return h('svg', common,
           h('path', { d: 'M4 20h4L19 9l-4-4L4 16z' }),
           h('path', { d: 'M13.5 6.5l4 4' }))
+      }
+      if (kind === 'open') {
+        return h('svg', common,
+          h('path', { d: 'M13 5h6v6' }),
+          h('path', { d: 'M19 5l-8 8' }),
+          h('path', { d: 'M11 7H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-5' }))
       }
       if (kind === 'unread') {
         return h('svg', common, h('circle', { cx: 12, cy: 12, r: 4, fill: 'currentColor', stroke: 'none' }))
@@ -1539,8 +1547,12 @@ window.__ModuleLoader__.load({
     const OFFICE_MONITOR = '#2c3245'
     const OFFICE_MONITOR_DARK = '#1f2535'
     const OFFICE_SCREEN_OFF = '#0e1118'
-    const OFFICE_CAP = 80
-    const OFFICE_MIN_SEATS = 40
+    const OFFICE_CAP = 30
+    const OFFICE_COLUMNS = 5
+    const OFFICE_ROWS = 6
+    const OFFICE_CELL_W = 40
+    const OFFICE_CELL_H = 56
+    const OFFICE_AISLE_W = 16
     const OFFICE_THEMES = {
       todo: {
         backdrop: '#6d593d', wall: '#f5d88c', wallLow: '#e8c267', trim: '#c2933f',
@@ -1583,27 +1595,47 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function officeWorkerGrid(count) {
+    function officeWorkerGrid() {
       const area = { x: 14, y: 196, w: 252, h: 378 }
-      const seats = Math.max(OFFICE_MIN_SEATS, Math.min(count, OFFICE_CAP))
-      const cols = Math.max(1, Math.round(Math.sqrt(seats * (area.w / area.h) * 1.5)))
-      const rows = Math.ceil(seats / cols)
-      const cellW = Math.min(area.w / cols, 46)
-      const cellH = Math.min(area.h / rows, 42)
-      const gridW = cols * cellW
-      const gridH = rows * cellH
+      const groups = []
+      const columns = []
+      const aisles = []
+      const totalWidth = OFFICE_COLUMNS * OFFICE_CELL_W + 2 * OFFICE_AISLE_W
+      let cursorX = area.x + (area.w - totalWidth) / 2
+      const layout = [{ columns: 2 }, { columns: 2 }, { columns: 1 }]
+      let startColumn = 0
+      layout.forEach((group, index) => {
+        const width = group.columns * OFFICE_CELL_W
+        groups.push({ startColumn, columns: group.columns, x: cursorX, width })
+        for (let local = 0; local < group.columns; local += 1) {
+          columns.push(cursorX + (local + 0.5) * OFFICE_CELL_W)
+        }
+        startColumn += group.columns
+        cursorX += width
+        if (index < layout.length - 1) {
+          aisles.push({ x: cursorX, width: OFFICE_AISLE_W })
+          cursorX += OFFICE_AISLE_W
+        }
+      })
+      const gridH = OFFICE_ROWS * OFFICE_CELL_H
       return {
-        cols, rows, cellW, cellH,
-        startX: area.x + (area.w - gridW) / 2,
+        cols: OFFICE_COLUMNS,
+        rows: OFFICE_ROWS,
+        cellW: OFFICE_CELL_W,
+        cellH: OFFICE_CELL_H,
+        startX: groups[0].x,
         startY: area.y + (area.h - gridH) / 2,
-        scale: Math.max(0.55, Math.min(2.25, Math.min(cellW / 12, cellH / 18))),
+        scale: 2.35,
+        columns,
+        groups,
+        aisles,
       }
     }
 
-    function officeWorkerNode(row, index, grid, onHover, onLeave) {
+    function officeWorkerNode(row, index, grid, onHover, onLeave, onWorkerMenu) {
       const column = index % grid.cols
       const rowIndex = Math.floor(index / grid.cols)
-      const x = grid.startX + (column + 0.5) * grid.cellW
+      const x = grid.columns[column]
       const y = grid.startY + (rowIndex + 0.5) * grid.cellH
       const look = officeWorkerLook(row)
       const pending = row.pendingKind !== undefined
@@ -1615,6 +1647,11 @@ window.__ModuleLoader__.load({
       const sleepy = motion === 'is-paused'
       const handleEnter = onHover === undefined ? undefined : (event) => { onHover(event, row) }
       const handleLeave = onLeave === undefined ? undefined : () => { onLeave(row) }
+      const handleMenu = onWorkerMenu === undefined ? undefined : (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        onWorkerMenu(event, row)
+      }
       return h('g', {
         key: row.sessionId,
         transform: `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${grid.scale.toFixed(3)})`,
@@ -1624,6 +1661,7 @@ window.__ModuleLoader__.load({
         style: { '--dsh-office-delay': `${delay}ms` },
         onMouseEnter: handleEnter,
         onMouseLeave: handleLeave,
+        onContextMenu: handleMenu,
       },
         h('ellipse', { cx: 0, cy: 0, rx: 5.8, ry: 1.8, fill: 'rgba(38,28,44,0.18)' }),
         h('rect', { x: -4, y: -5, width: 3, height: 5, fill: look.pants }),
@@ -2024,10 +2062,25 @@ window.__ModuleLoader__.load({
       return nodes
     }
 
+    function officeAisleNodes(grid, theme) {
+      const nodes = []
+      grid.aisles.forEach((aisle, index) => {
+        nodes.push(
+          h('rect', {
+            key: `aisle-fill-${index}`, x: aisle.x, y: 196, width: aisle.width, height: 378,
+            fill: 'rgba(255,255,255,0.18)',
+          }),
+          h('line', {
+            key: `aisle-line-${index}`,
+            x1: aisle.x + aisle.width / 2, y1: 204, x2: aisle.x + aisle.width / 2, y2: 572,
+            stroke: theme.trim, strokeWidth: 1.4, strokeDasharray: '6 9', opacity: 0.62, strokeLinecap: 'round',
+          }))
+      })
+      return nodes
+    }
+
     function officeWorkstationRow(rowIndex, grid, status, theme, rowItems) {
       const y = grid.startY + (rowIndex + 0.5) * grid.cellH
-      const left = grid.startX
-      const width = grid.cols * grid.cellW
       const scale = grid.scale
       const deskTop = -5 * scale
       const deskHeight = -deskTop
@@ -2035,22 +2088,36 @@ window.__ModuleLoader__.load({
       const monitorWidth = Math.min(15, Math.max(10, 7.8 * scale))
       const monitorTop = deskTop - 1.5 - monitorHeight
       const keyboardWidth = Math.min(12, Math.max(7, 6 * scale))
-      const nodes = [
-        h('rect', { key: 'desk-shadow', x: left + 1, y: -0.5, width: width - 2, height: 4, fill: 'rgba(45,32,35,0.2)' }),
-        h('rect', { key: 'desk', x: left, y: deskTop, width, height: deskHeight, fill: OFFICE_DESK, stroke: OFFICE_OUTLINE, strokeWidth: 1.2 }),
-        h('rect', { key: 'desk-top', x: left, y: deskTop, width, height: Math.min(2.2, deskHeight * 0.28), fill: '#e2a975' }),
-        h('rect', { key: 'desk-edge', x: left, y: -1.6, width, height: 1.6, fill: OFFICE_DESK_DARK, opacity: 0.55 }),
-      ]
-      for (let column = 0; column <= grid.cols; column += 1) {
-        const dividerX = left + column * grid.cellW
-        nodes.push(h('rect', {
-          key: `divider-${column}`,
-          x: dividerX - 1, y: deskTop - 6, width: 2, height: deskHeight + 6,
-          fill: 'rgba(51,42,61,0.22)',
-        }))
+      const nodes = []
+      for (const group of grid.groups) {
+        nodes.push(
+          h('rect', {
+            key: `desk-shadow-${group.startColumn}`, x: group.x + 1, y: -0.5, width: group.width - 2, height: 4,
+            fill: 'rgba(45,32,35,0.2)',
+          }),
+          h('rect', {
+            key: `desk-${group.startColumn}`, x: group.x, y: deskTop, width: group.width, height: deskHeight,
+            fill: OFFICE_DESK, stroke: OFFICE_OUTLINE, strokeWidth: 1.2,
+          }),
+          h('rect', {
+            key: `desk-top-${group.startColumn}`, x: group.x, y: deskTop, width: group.width,
+            height: Math.min(2.2, deskHeight * 0.28), fill: '#e2a975',
+          }),
+          h('rect', {
+            key: `desk-edge-${group.startColumn}`, x: group.x, y: -1.6, width: group.width, height: 1.6,
+            fill: OFFICE_DESK_DARK, opacity: 0.55,
+          }))
+        for (let local = 1; local < group.columns; local += 1) {
+          const dividerX = group.x + local * grid.cellW
+          nodes.push(h('rect', {
+            key: `divider-${group.startColumn}-${local}`,
+            x: dividerX - 1, y: deskTop - 6, width: 2, height: deskHeight + 6,
+            fill: 'rgba(51,42,61,0.22)',
+          }))
+        }
       }
       for (let column = 0; column < grid.cols; column += 1) {
-        const cx = left + (column + 0.5) * grid.cellW
+        const cx = grid.columns[column]
         const worker = rowItems[column]
         const drafting = worker !== undefined && worker.hasDraft === true && worker.archived !== true
         const processing = worker !== undefined && worker.running === true
@@ -2114,11 +2181,11 @@ window.__ModuleLoader__.load({
       return h('g', { key: 'compressed' }, nodes)
     }
 
-    function officeColumnSvg(status, items, t, onHover, onLeave) {
+    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu) {
       const theme = OFFICE_THEMES[status]
       const displayed = items.slice(0, OFFICE_CAP)
       const extra = Math.max(0, items.length - displayed.length)
-      const grid = officeWorkerGrid(displayed.length)
+      const grid = officeWorkerGrid()
       const patternId = `dsh-tb-office-floor-${status}`
       const elements = [
         h('defs', { key: 'defs' },
@@ -2133,15 +2200,14 @@ window.__ModuleLoader__.load({
         h('rect', { key: 'floor', x: 0, y: 108, width: 280, height: 526, fill: `url(#${patternId})`, stroke: OFFICE_OUTLINE, strokeWidth: 4 }),
       ]
       elements.push(...officeColumnDecorNodes(status, theme))
-      if (grid !== null) {
-        for (let rowIndex = 0; rowIndex < grid.rows; rowIndex += 1) {
-          const rowStart = rowIndex * grid.cols
-          const rowItems = displayed.slice(rowStart, rowStart + grid.cols)
-          rowItems.forEach((row, columnIndex) => {
-            elements.push(officeWorkerNode(row, rowStart + columnIndex, grid, onHover, onLeave))
-          })
-          elements.push(officeWorkstationRow(rowIndex, grid, status, theme, rowItems))
-        }
+      elements.push(...officeAisleNodes(grid, theme))
+      for (let rowIndex = 0; rowIndex < grid.rows; rowIndex += 1) {
+        const rowStart = rowIndex * grid.cols
+        const rowItems = displayed.slice(rowStart, rowStart + grid.cols)
+        rowItems.forEach((row, columnIndex) => {
+          elements.push(officeWorkerNode(row, rowStart + columnIndex, grid, onHover, onLeave, onWorkerMenu))
+        })
+        elements.push(officeWorkstationRow(rowIndex, grid, status, theme, rowItems))
       }
       if (extra > 0) elements.push(officeCompressedArea(extra, t))
       return h('svg', {
@@ -2281,7 +2347,7 @@ window.__ModuleLoader__.load({
     }
 
     const TaskBoardPresidentOffice = React.memo(function TaskBoardPresidentOffice({
-      rows, models, t, onQuickInfo, onQuickLeave, onOpenSecretary,
+      rows, models, t, onQuickInfo, onQuickLeave, onOpenSecretary, onWorkerMenu,
     }) {
       const modelGroups = Array.isArray(models?.groups) ? models.groups : []
       const modelsStatus = typeof models?.status === 'string' ? models.status : 'idle'
@@ -2341,6 +2407,11 @@ window.__ModuleLoader__.load({
             title: label,
             'aria-label': label,
             onClick: session === undefined ? undefined : () => { onOpenSecretary(session.sessionId) },
+            onContextMenu: session === undefined || onWorkerMenu === undefined ? undefined : (event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              onWorkerMenu(event, session)
+            },
           },
           h('span', { className: 'dsh-tb-office-secretary-avatar', 'aria-hidden': true }, officeAvatarSvg(look, 'secretary')),
           h('span', { className: 'dsh-tb-office-secretary-name' }, entry.name))
@@ -2394,7 +2465,7 @@ window.__ModuleLoader__.load({
     })
 
     const TaskBoardOfficeScene = React.memo(function TaskBoardOfficeScene({
-      groups, t, onHover, onLeave, onQuickInfo, onQuickLeave,
+      groups, t, onHover, onLeave, onQuickInfo, onQuickLeave, onWorkerMenu,
     }) {
       const labelCells = []
       const sceneCells = []
@@ -2422,7 +2493,7 @@ window.__ModuleLoader__.load({
         sceneCells.push(h('div', {
           key: `scene-${status}`,
           className: `dsh-tb-office-column is-${status}`,
-        }, officeColumnSvg(status, items, t, onHover, onLeave)))
+        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu)))
         if (index < STATUSES.length - 1) {
           labelCells.push(h('div', { key: `label-aisle-${status}`, className: 'dsh-tb-office-label-aisle', 'aria-hidden': true }))
           sceneCells.push(h('div', { key: `aisle-${status}`, className: 'dsh-tb-office-aisle', 'aria-hidden': true }))
@@ -2434,7 +2505,7 @@ window.__ModuleLoader__.load({
     })
 
     const TaskBoardOffice = React.memo(function TaskBoardOffice({
-      groups, rows, models, t, Portal, onClose, onOpenSession,
+      groups, rows, models, t, Portal, onClose, onOpenSession, onWorkerMenu, suspendKeys = false,
     }) {
       const closeRef = React.useRef(null)
       const modalRef = React.useRef(null)
@@ -2489,9 +2560,28 @@ window.__ModuleLoader__.load({
         onClose()
         if (onOpenSession !== undefined) onOpenSession(sessionId)
       }, [hideQuickInfoNow, onClose, onOpenSession])
+      const handleWorkerMenu = React.useCallback((event, row) => {
+        hideQuickInfoNow()
+        setHovered(null)
+        if (onWorkerMenu !== undefined) onWorkerMenu(event, row)
+      }, [hideQuickInfoNow, onWorkerMenu])
       React.useEffect(() => {
         const restore = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        const modal = modalRef.current
         if (closeRef.current !== null) closeRef.current.focus()
+        return () => {
+          if (quickTimer.current !== null) {
+            window.clearTimeout(quickTimer.current)
+            quickTimer.current = null
+          }
+          const active = document.activeElement
+          const focusedOutside = active instanceof HTMLElement && active !== document.body
+            && modal !== null && !modal.contains(active)
+          if (restore !== null && !focusedOutside) restore.focus()
+        }
+      }, [])
+      React.useEffect(() => {
+        if (suspendKeys) return undefined
         const onKeyDown = (event) => {
           if (event.key === 'Escape') {
             event.preventDefault()
@@ -2525,15 +2615,8 @@ window.__ModuleLoader__.load({
           }
         }
         window.addEventListener('keydown', onKeyDown, true)
-        return () => {
-          window.removeEventListener('keydown', onKeyDown, true)
-          if (quickTimer.current !== null) {
-            window.clearTimeout(quickTimer.current)
-            quickTimer.current = null
-          }
-          if (restore !== null) restore.focus()
-        }
-      }, [onClose])
+        return () => { window.removeEventListener('keydown', onKeyDown, true) }
+      }, [onClose, suspendKeys])
       const counts = {}
       for (const status of STATUSES) counts[status] = groups[status]?.length ?? 0
       const total = STATUSES.reduce((sum, status) => sum + counts[status], 0)
@@ -2696,6 +2779,7 @@ window.__ModuleLoader__.load({
             onQuickInfo: showQuickInfo,
             onQuickLeave: scheduleQuickInfoHide,
             onOpenSecretary: openLinkedSession,
+            onWorkerMenu: handleWorkerMenu,
           }),
           h(TaskBoardOfficeScene, {
             groups,
@@ -2704,6 +2788,7 @@ window.__ModuleLoader__.load({
             onLeave: hideTooltip,
             onQuickInfo: showQuickInfo,
             onQuickLeave: scheduleQuickInfoHide,
+            onWorkerMenu: handleWorkerMenu,
           })))),
         tooltip,
         quickPanel)
@@ -2717,6 +2802,97 @@ window.__ModuleLoader__.load({
           const uiWorkspace = ctx.get('uiWorkspace')
           if (uiWorkspace !== undefined) uiWorkspace.openSession(sessionId)
         }
+        const localUnreadListeners = new Set()
+        let localUnreadSnapshot = {}
+        const localUnreadStore = {
+          getSnapshot: () => localUnreadSnapshot,
+          subscribe: (listener) => {
+            if (typeof listener !== 'function') return () => {}
+            localUnreadListeners.add(listener)
+            return () => { localUnreadListeners.delete(listener) }
+          },
+        }
+        const publishLocalUnread = (next) => {
+          localUnreadSnapshot = next
+          for (const listener of [...localUnreadListeners]) listener()
+        }
+        const markLocalUnread = (sessionId) => {
+          if (typeof sessionId !== 'string' || sessionId === '' || localUnreadSnapshot[sessionId] === true) return
+          publishLocalUnread({ ...localUnreadSnapshot, [sessionId]: true })
+        }
+        const clearLocalUnread = (sessionId) => {
+          if (typeof sessionId !== 'string' || localUnreadSnapshot[sessionId] !== true) return
+          const next = { ...localUnreadSnapshot }
+          delete next[sessionId]
+          publishLocalUnread(next)
+        }
+        if (typeof ctx.inject === 'function') {
+          ctx.inject(['sessions', 'layout', 'uiSession.sessionStatus'], (scope) => {
+            scope.effect(() => {
+              const sessionsService = scope.get('sessions')
+              const layoutService = scope.get('layout')
+              const statusService = scope.get('uiSession.sessionStatus')
+              const reading = statusService?.reading?.state
+              if (sessionsService?.list === undefined || layoutService?.panelInfo === undefined || reading === undefined) {
+                return undefined
+              }
+              let baseline = false
+              let turns = new Map()
+              const viewedSessionId = () => {
+                const list = sessionsService.list.getSnapshot?.()
+                const rows = list !== null && typeof list === 'object' ? list.byId : undefined
+                if (rows === null || typeof rows !== 'object') return undefined
+                const viewed = Object.values(rows).find(row => row !== null && typeof row === 'object'
+                  && (row.retainedBy?.mainView ?? 0) > 0)
+                const sessionId = viewed?.id ?? viewed?.sessionId
+                return typeof sessionId === 'string' ? sessionId : undefined
+              }
+              const clearViewed = () => {
+                const panel = layoutService.panelInfo.getSnapshot?.()
+                if (panel === null || typeof panel !== 'object' || panel.activePanelId !== null) return
+                const viewed = viewedSessionId()
+                if (viewed !== undefined) clearLocalUnread(viewed)
+              }
+              const track = () => {
+                const snapshot = reading.getSnapshot?.()
+                if (snapshot === null || typeof snapshot !== 'object') return
+                if (snapshot.ready !== true) {
+                  baseline = false
+                  return
+                }
+                const items = snapshot.items !== null && typeof snapshot.items === 'object' ? snapshot.items : {}
+                const next = new Map()
+                const finished = []
+                const panel = layoutService.panelInfo.getSnapshot?.()
+                const covered = panel !== null && typeof panel === 'object' && panel.activePanelId !== null
+                const viewed = covered ? viewedSessionId() : undefined
+                for (const sessionId of Object.keys(items)) {
+                  const record = items[sessionId]
+                  const turn = record !== null && typeof record === 'object' && typeof record.completedTurn === 'number'
+                    ? record.completedTurn : 0
+                  next.set(sessionId, turn)
+                  if (baseline && sessionId === viewed && turn > (turns.get(sessionId) ?? 0)) finished.push(sessionId)
+                }
+                turns = next
+                const hadBaseline = baseline
+                baseline = true
+                if (hadBaseline) {
+                  for (const sessionId of finished) markLocalUnread(sessionId)
+                }
+                clearViewed()
+              }
+              const offReading = typeof reading.subscribe === 'function' ? reading.subscribe(track) : undefined
+              const offLayout = typeof layoutService.panelInfo.subscribe === 'function' ? layoutService.panelInfo.subscribe(track) : undefined
+              const offSessions = typeof sessionsService.list.subscribe === 'function' ? sessionsService.list.subscribe(clearViewed) : undefined
+              track()
+              return () => {
+                if (typeof offReading === 'function') offReading()
+                if (typeof offLayout === 'function') offLayout()
+                if (typeof offSessions === 'function') offSessions()
+              }
+            }, 'task-board: local unread overlay')
+          })
+        }
 
         const TaskBoardPage = (props) => {
           const { useSessions, useWorkspaces, useSessionStatus, usePanelInfo, useDocumentPortal, t } = props
@@ -2724,6 +2900,9 @@ window.__ModuleLoader__.load({
           const workspaces = useWorkspaces(state => state)
           const sessionStatuses = useSessionStatus(state => state)
           const activePanelId = usePanelInfo(info => info.activePanelId)
+          const localUnread = React.useSyncExternalStore(
+            localUnreadStore.subscribe, localUnreadStore.getSnapshot, localUnreadStore.getSnapshot,
+          )
           const Portal = useDocumentPortal()
           const sessionStatusService = ctx.get('uiSession.sessionStatus') ?? ctx.get('uiSession')?.sessionStatus
           const readingStore = sessionStatusService?.reading?.state
@@ -2781,11 +2960,11 @@ window.__ModuleLoader__.load({
             const request = ++modelRequestRef.current
             setModelsState(previous => ({ ...previous, status: 'loading' }))
             try {
-              const remote = ctx.get('remote')
-              if (remote === undefined || remote.models === undefined || typeof remote.models.catalog !== 'function') {
+              const modelsRemote = ctx.get('remote.models')
+              if (modelsRemote === undefined || typeof modelsRemote.catalog !== 'function') {
                 throw new Error('model catalog unavailable')
               }
-              const response = await remote.models.catalog()
+              const response = await modelsRemote.catalog()
               if (request !== modelRequestRef.current) return
               const value = response !== null && typeof response === 'object' && response.ok === true ? response.value : response
               if (value === null || typeof value !== 'object' || !Array.isArray(value.groups)) {
@@ -2802,6 +2981,9 @@ window.__ModuleLoader__.load({
           }, [officeOpen, loadModels])
           const hostOutdated = hostApi !== undefined && hostApi !== HOST_API_REVISION
           const closeOffice = React.useCallback(() => { setOfficeOpen(false) }, [])
+          const openWorkerMenu = React.useCallback((event, row) => {
+            setTaskMenu({ row, x: event.clientX, y: event.clientY })
+          }, [])
           const quickPreviews = React.useRef(new Set())
           const quickTextareaRef = React.useRef(null)
           const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '', process: [], lastUser: null })
@@ -2987,7 +3169,8 @@ window.__ModuleLoader__.load({
               const pendingKind = pending?.kind
               const waiting = pendingKind !== undefined
               const hasDraft = drafts[sessionId] === true || (summary.retainedBy?.draft ?? 0) > 0
-              const unread = live?.completionUnread === true && !archived && readOverrides[sessionId] === undefined
+              const unread = !archived && readOverrides[sessionId] === undefined
+                && (live?.completionUnread === true || localUnread[sessionId] === true)
               const pinned = pins[sessionId] === true
               const status = STATUSES.includes(stored)
                 ? stored
@@ -3011,7 +3194,7 @@ window.__ModuleLoader__.load({
               })
             }
             return result
-          }, [sessions, workspaceBySession, archivedSet, sessionStatuses, drafts, tasks, pins, hidden, readOverrides, t])
+          }, [sessions, workspaceBySession, archivedSet, sessionStatuses, drafts, tasks, pins, hidden, readOverrides, localUnread, t])
 
           const rows = React.useMemo(() => {
             const normalized = query.trim().toLowerCase()
@@ -3172,11 +3355,14 @@ window.__ModuleLoader__.load({
           const toggleUnread = async (row) => {
             setTaskMenu(null)
             setActionError(null)
+            const hadLocalUnread = localUnread[row.sessionId] === true
+            if (row.unread) clearLocalUnread(row.sessionId)
             try {
               const sessionStatus = ctx.get('uiSession.sessionStatus') ?? ctx.get('uiSession')?.sessionStatus
               if (sessionStatus?.mark === undefined) throw new Error('session status service unavailable')
               await sessionStatus.mark(row.sessionId, !row.unread)
             } catch {
+              if (hadLocalUnread) markLocalUnread(row.sessionId)
               setActionError('markError')
             }
           }
@@ -3194,6 +3380,7 @@ window.__ModuleLoader__.load({
 
           const openRename = (row) => {
             setTaskMenu(null)
+            setOfficeOpen(false)
             setRename({ sessionId: row.sessionId })
             setRenameValue(row.title)
             setRenameError(null)
@@ -3229,6 +3416,7 @@ window.__ModuleLoader__.load({
             if (pending === null || typeof pending !== 'object') return
             setHovered(null)
             setTaskMenu(null)
+            setOfficeOpen(false)
             setInteraction({ pending, title: row.title })
             setInteractionError(null)
             setInteractionBusy(false)
@@ -3400,6 +3588,7 @@ window.__ModuleLoader__.load({
           const openContinue = (row, focusInput = true) => {
             setHovered(null)
             setTaskMenu(null)
+            setOfficeOpen(false)
             setImagePreview(null)
             releaseContinuePreviews()
             releaseContinueTrigger()
@@ -3501,6 +3690,7 @@ window.__ModuleLoader__.load({
             if (row.archived) return
             openContinue(row, false)
             if (!row.unread) return
+            clearLocalUnread(row.sessionId)
             if (sessionStatusService?.mark === undefined) {
               setActionError('markError')
               return
@@ -4340,10 +4530,10 @@ window.__ModuleLoader__.load({
           if (taskMenu !== null) {
             const viewportWidth = typeof window === 'undefined' ? 1024 : window.innerWidth
             const viewportHeight = typeof window === 'undefined' ? 768 : window.innerHeight
-            const menuLeft = Math.max(8, Math.min(taskMenu.x, viewportWidth - 208))
-            const menuTop = Math.max(8, Math.min(taskMenu.y, viewportHeight - 236))
             const row = taskMenu.row
             const actions = [
+              { key: 'open', label: t('openSessionAction'), icon: 'open', disabled: row.archived,
+                run: () => { setTaskMenu(null); setOfficeOpen(false); openSession(row.sessionId) } },
               { key: 'pin', label: row.pinned ? t('unpinAction') : t('pinAction'), icon: 'pin', disabled: row.archived,
                 run: () => { void togglePin(row) } },
               { key: 'rename', label: t('renameAction'), icon: 'rename', run: () => { openRename(row) } },
@@ -4351,6 +4541,8 @@ window.__ModuleLoader__.load({
                 run: () => { openContinue(row) } },
               { key: 'unread', label: row.unread ? t('markReadAction') : t('markUnreadAction'), icon: 'unread',
                 disabled: row.archived, run: () => { void toggleUnread(row) } },
+              { key: 'archive', label: row.archived ? t('unarchiveAction') : t('archiveAction'),
+                icon: row.archived ? 'unarchive' : 'archive', run: () => { setTaskMenu(null); void toggleArchive(row) } },
               { key: 'copy', label: t('copySessionId'), icon: 'copy', run: () => { void copySessionId(row) } },
             ]
             if (row.archived) {
@@ -4359,6 +4551,9 @@ window.__ModuleLoader__.load({
                 run: () => { setTaskMenu(null); void deleteArchivedRow(row) },
               })
             }
+            const menuHeight = actions.length * 34 + 16
+            const menuLeft = Math.max(8, Math.min(taskMenu.x, viewportWidth - 208))
+            const menuTop = Math.max(8, Math.min(taskMenu.y, viewportHeight - menuHeight))
             contextMenu = h(Portal, null, h('div', {
               ref: menuRef,
               role: 'menu',
@@ -5052,6 +5247,8 @@ window.__ModuleLoader__.load({
               Portal,
               onClose: closeOffice,
               onOpenSession: openSession,
+              onWorkerMenu: openWorkerMenu,
+              suspendKeys: taskMenu !== null,
             })
             : null
 
