@@ -146,6 +146,12 @@ window.__ModuleLoader__.load({
       'quickCreate.worktreeUnavailable': '当前环境不支持工作树模式',
       'quickCreate.worktreeError': '创建工作树失败，请重试',
       'quickCreate.hostOutdated': '任务看板后台尚未更新，请完全退出并重新打开客户端后重试',
+      'office.open': '打开 2.5D 像素办公室',
+      'office.button': '2.5D 办公室',
+      'office.title': '2.5D 像素办公室',
+      'office.subtitle': '按任务状态分为四间办公区，当前看板中的每个会话都对应一位像素员工',
+      'office.summary': '实时 · {count} 位员工在岗',
+      'office.close': '关闭像素办公室',
       'trigger.command': '指令',
       'trigger.skill': '技能',
       'trigger.reference': '引用',
@@ -298,6 +304,12 @@ window.__ModuleLoader__.load({
       'quickCreate.worktreeUnavailable': 'Worktree mode is not available in this environment',
       'quickCreate.worktreeError': 'Could not create the worktree. Try again.',
       'quickCreate.hostOutdated': 'The task board host is outdated. Quit and reopen the app, then try again.',
+      'office.open': 'Open the 2.5D pixel office',
+      'office.button': '2.5D office',
+      'office.title': '2.5D pixel office',
+      'office.subtitle': 'Four status zones; every session in the current board view is a pixel worker',
+      'office.summary': 'Live · {count} workers on duty',
+      'office.close': 'Close the pixel office',
       'trigger.command': 'Commands',
       'trigger.skill': 'Skills',
       'trigger.reference': 'References',
@@ -682,10 +694,107 @@ window.__ModuleLoader__.load({
       .dsh-tb-trigger-item-alias { flex: none; margin-left: -4px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-trigger-item-description { flex: 0 1 55%; min-width: 0; margin-left: auto; overflow: hidden;
         text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-office-button { display: inline-flex; align-items: center; align-self: center; gap: 6px; height: 30px; padding: 0 10px;
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, var(--dsw-alias-border-l2));
+        border-radius: var(--dsw-radius-md); background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 9%, var(--dsw-alias-bg-base));
+        color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 18px; white-space: nowrap; cursor: pointer; }
+      .dsh-tb-office-button:hover { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, var(--dsw-alias-bg-base));
+        color: var(--dsw-alias-label-primary); }
+      .dsh-tb-office-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+      .dsh-tb-modal.dsh-tb-office { width: min(1200px, 100%); max-height: calc(100dvh - 16px); display: flex; flex-direction: column;
+        padding: 0; overflow: hidden; background: var(--dsw-alias-bg-layer-2); }
+      .dsh-tb-office-head { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 16px 18px 12px; box-sizing: border-box; }
+      .dsh-tb-office-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .dsh-tb-office-logo { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px;
+        border-radius: var(--dsw-radius-md); background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent);
+        color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-office-heading-text { min-width: 0; }
+      .dsh-tb-office-heading h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+      .dsh-tb-office-heading p { margin: 2px 0 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-office-head-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+      .dsh-tb-office-live { display: inline-flex; align-items: center; gap: 6px; color: var(--dsw-alias-label-tertiary);
+        font-size: 11px; line-height: 16px; white-space: nowrap; }
+      .dsh-tb-office-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-success-primary);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent); }
+      .dsh-tb-office-close { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px;
+        margin: 0; padding: 0; border: 0; border-radius: var(--dsw-radius-md); background: transparent;
+        color: var(--dsw-alias-label-tertiary); cursor: pointer; }
+      .dsh-tb-office-close:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+      .dsh-tb-office-close:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+      .dsh-tb-office-grid { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px; padding: 0 16px 16px; overflow-y: auto; box-sizing: border-box; }
+      .dsh-tb-office-zone { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--dsw-alias-border-l2);
+        border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-base); }
+      .dsh-tb-office-zone.is-todo { border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 30%, var(--dsw-alias-border-l2)); }
+      .dsh-tb-office-zone.is-doing { border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, var(--dsw-alias-border-l2)); }
+      .dsh-tb-office-zone.is-done { border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 30%, var(--dsw-alias-border-l2)); }
+      .dsh-tb-office-zone.is-paused { border-color: color-mix(in srgb, var(--dsw-alias-label-tertiary) 30%, var(--dsw-alias-border-l2)); }
+      .dsh-tb-office-zone-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 8px 12px; border-bottom: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-module-platform);
+        font-size: 12px; line-height: 18px; font-weight: 500; }
+      .dsh-tb-office-zone-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+      .dsh-tb-office-zone-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px;
+        border-radius: var(--dsw-radius-sm); background: color-mix(in srgb, currentColor 10%, transparent); color: var(--dsw-alias-label-secondary); }
+      .dsh-tb-office-zone.is-todo .dsh-tb-office-zone-icon { color: var(--dsw-alias-state-warn-label); }
+      .dsh-tb-office-zone.is-doing .dsh-tb-office-zone-icon { color: var(--dsw-alias-state-business-primary); }
+      .dsh-tb-office-zone.is-done .dsh-tb-office-zone-icon { color: var(--dsw-alias-state-success-primary); }
+      .dsh-tb-office-zone.is-paused .dsh-tb-office-zone-icon { color: var(--dsw-alias-label-tertiary); }
+      .dsh-tb-office-zone-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px;
+        padding: 0 6px; box-sizing: border-box; border-radius: var(--dsw-radius-sm);
+        background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-tertiary);
+        font-size: 11px; line-height: 16px; font-weight: 400; font-variant-numeric: tabular-nums; }
+      .dsh-tb-office-scene { min-width: 0; background: var(--dsw-alias-bg-base); }
+      .dsh-tb-office-scene svg { display: block; width: 100%; height: auto; }
+      .dsh-tb-office-worker { transform-box: fill-box; transform-origin: 50% 100%; }
+      .dsh-tb-office-worker.is-idle { animation: dsh-tb-office-idle 2.8s ease-in-out infinite;
+        animation-delay: var(--dsh-office-delay, 0ms); }
+      .dsh-tb-office-worker.is-doing { animation: dsh-tb-office-bob .9s ease-in-out infinite;
+        animation-delay: var(--dsh-office-delay, 0ms); }
+      .dsh-tb-office-worker.is-done { animation: dsh-tb-office-happy 2.4s ease-in-out infinite;
+        animation-delay: var(--dsh-office-delay, 0ms); }
+      .dsh-tb-office-worker.is-paused { animation: dsh-tb-office-sleep 3.4s ease-in-out infinite;
+        animation-delay: var(--dsh-office-delay, 0ms); }
+      .dsh-tb-office-worker.is-alert { animation: dsh-tb-office-alert .72s steps(2, end) infinite;
+        animation-delay: var(--dsh-office-delay, 0ms); }
+      .dsh-tb-office-arm { transform-box: fill-box; transform-origin: 50% 0%; }
+      .dsh-tb-office-worker.is-doing .dsh-tb-office-arm.is-left { animation: dsh-tb-office-type .44s steps(2, end) infinite alternate;
+        animation-delay: var(--dsh-office-delay, 0ms); }
+      .dsh-tb-office-worker.is-doing .dsh-tb-office-arm.is-right { animation: dsh-tb-office-type .44s steps(2, end) infinite alternate;
+        animation-delay: calc(var(--dsh-office-delay, 0ms) - 220ms); }
+      .dsh-tb-office-worker.is-alert .dsh-tb-office-arm.is-left { animation: dsh-tb-office-wave .5s ease-in-out infinite alternate;
+        animation-delay: var(--dsh-office-delay, 0ms); }
+      .dsh-tb-office-worker.is-alert .dsh-tb-office-arm.is-right { animation: dsh-tb-office-wave .5s ease-in-out infinite alternate-reverse;
+        animation-delay: var(--dsh-office-delay, 0ms); }
+      .dsh-tb-office-bubble { transform-box: fill-box; transform-origin: 50% 100%;
+        animation: dsh-tb-office-pop 1.2s steps(2, end) infinite; animation-delay: var(--dsh-office-delay, 0ms); }
+      .dsh-tb-office-zzz { animation: dsh-tb-office-float 2.6s ease-in-out infinite;
+        animation-delay: var(--dsh-office-delay, 0ms); }
+      .dsh-tb-office-led { animation: dsh-tb-office-blink 1.4s steps(2, end) infinite; }
+      .dsh-tb-office-live-dot { animation: dsh-tb-office-pulse 1.8s ease-in-out infinite; }
+      @keyframes dsh-tb-office-idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.4px); } }
+      @keyframes dsh-tb-office-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.8px); } }
+      @keyframes dsh-tb-office-happy { 0%, 100% { transform: translateY(0) scaleY(1); } 35% { transform: translateY(-1.8px) scaleY(1.04); }
+        55% { transform: translateY(0) scaleY(.97); } }
+      @keyframes dsh-tb-office-sleep { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(.6px) scaleY(1.015); } }
+      @keyframes dsh-tb-office-alert { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+      @keyframes dsh-tb-office-type { from { transform: translateY(0); } to { transform: translateY(-1.4px); } }
+      @keyframes dsh-tb-office-wave { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+      @keyframes dsh-tb-office-pop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.4px); } }
+      @keyframes dsh-tb-office-float { 0% { transform: translate(0, 0); opacity: .5; } 40% { opacity: 1; }
+        100% { transform: translate(2.5px, -7px); opacity: 0; } }
+      @keyframes dsh-tb-office-blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: .25; } }
+      @keyframes dsh-tb-office-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.75); } }
+      @media (prefers-reduced-motion: reduce) {
+        .dsh-tb-office-worker, .dsh-tb-office-arm, .dsh-tb-office-bubble, .dsh-tb-office-zzz,
+        .dsh-tb-office-led, .dsh-tb-office-live-dot { animation: none !important; }
+      }
       @media (max-width: 1180px) { .dsh-tb-board { grid-template-columns: repeat(4, minmax(260px, 1fr)); } }
       @media (max-width: 767px) { .dsh-tb-content { padding-inline: 20px; }
         .dsh-tb-search-wrap { width: 100%; min-width: 0; } .dsh-tb-tools { width: 100%; }
-        .dsh-tb-tool-wrap { flex: 1; min-width: 0; } .dsh-tb-filter { width: 100%; flex: 1; min-width: 0; } }
+        .dsh-tb-tool-wrap { flex: 1; min-width: 0; } .dsh-tb-filter { width: 100%; flex: 1; min-width: 0; }
+        .dsh-tb-office-grid { grid-template-columns: 1fr; }
+        .dsh-tb-office-head-actions { width: 100%; justify-content: space-between; } }
     `
 
     function normalizeTasks(data) {
@@ -1222,6 +1331,377 @@ window.__ModuleLoader__.load({
       h('rect', { x: 16, y: 4, width: 5, height: 7, rx: 1.5, stroke: 'currentColor', strokeWidth: 1.6 }))
     }
 
+    function OfficePixelIcon({ size = 16 }) {
+      return h('svg', { width: size, height: size, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
+        h('rect', { x: 1, y: 2, width: 14, height: 12, rx: 2, fill: 'currentColor', opacity: 0.18 }),
+        h('rect', { x: 3, y: 4, width: 4, height: 4, fill: 'currentColor' }),
+        h('rect', { x: 8, y: 4, width: 4, height: 4, fill: 'currentColor', opacity: 0.65 }),
+        h('rect', { x: 13, y: 4, width: 1.5, height: 4, fill: 'currentColor', opacity: 0.4 }),
+        h('rect', { x: 3, y: 9, width: 4, height: 3, fill: 'currentColor', opacity: 0.4 }),
+        h('rect', { x: 8, y: 9, width: 4, height: 3, fill: 'currentColor', opacity: 0.65 }),
+        h('rect', { x: 13, y: 9, width: 1.5, height: 3, fill: 'currentColor' }))
+    }
+
+    const OFFICE_OUTLINE = '#332a3d'
+    const OFFICE_WOOD_DARK = '#7f4f31'
+    const OFFICE_THEMES = {
+      todo: {
+        backdrop: '#6d593d', wall: '#f5d88c', wallLow: '#e8c267', trim: '#c2933f',
+        floor: '#f2d59a', floorLine: '#d0a963', sky: '#c2ebff', board: '#d8a768',
+      },
+      doing: {
+        backdrop: '#2f455a', wall: '#b9dcf5', wallLow: '#96c2e2', trim: '#5b91b9',
+        floor: '#a6d1ed', floorLine: '#7ba8c7', sky: '#dff8ff', board: '#f7fbff',
+      },
+      done: {
+        backdrop: '#2e4f3d', wall: '#c8ecd0', wallLow: '#a6d7b3', trim: '#68a37a',
+        floor: '#b4dfbd', floorLine: '#84b391', sky: '#d7fff2', board: '#f7fff9',
+      },
+      paused: {
+        backdrop: '#3b3352', wall: '#d8ceee', wallLow: '#beb0dc', trim: '#8a79b0',
+        floor: '#c8bce2', floorLine: '#998dbe', sky: '#1c2740', board: '#e7e0f7',
+      },
+    }
+    const OFFICE_SKINS = ['#f2c9a0', '#e2aa7c', '#c88c60', '#a06a46', '#7b4a32', '#f7d8b8']
+    const OFFICE_HAIRS = ['#2f2630', '#4a2e24', '#1e1b2b', '#7b4a2b', '#9b6a3d', '#d3c0a6']
+    const OFFICE_SHIRTS = ['#e9776b', '#6aa1d8', '#eab34f', '#7abf89', '#a986d9', '#e58eb4', '#60b8b2', '#c98a5a']
+    const OFFICE_PANTS = ['#3d4560', '#4b3a52', '#2e3e4a', '#5b4334']
+
+    function officeHash(value) {
+      let hash = 2166136261
+      for (let index = 0; index < value.length; index += 1) {
+        hash ^= value.charCodeAt(index)
+        hash = Math.imul(hash, 16777619)
+      }
+      return hash >>> 0
+    }
+
+    function officeWorkerLook(row) {
+      const seed = officeHash(String(row.sessionId ?? ''))
+      return {
+        skin: OFFICE_SKINS[seed % OFFICE_SKINS.length],
+        hair: OFFICE_HAIRS[(seed >>> 3) % OFFICE_HAIRS.length],
+        shirt: OFFICE_SHIRTS[(seed >>> 7) % OFFICE_SHIRTS.length],
+        pants: OFFICE_PANTS[(seed >>> 11) % OFFICE_PANTS.length],
+      }
+    }
+
+    function officeWorkerGrid(count) {
+      if (count <= 0) return null
+      const area = { x: 84, y: 208, w: 392, h: 114 }
+      const cols = Math.max(1, Math.min(count, Math.ceil(Math.sqrt(count * (area.w / area.h)))))
+      const rows = Math.ceil(count / cols)
+      const cellW = Math.min(area.w / cols, 46)
+      const cellH = Math.min(area.h / rows, 34)
+      const gridW = cols * cellW
+      const gridH = rows * cellH
+      return {
+        cols, rows, cellW, cellH,
+        startX: area.x + (area.w - gridW) / 2,
+        startY: area.y + (area.h - gridH) / 2,
+        scale: Math.max(0.55, Math.min(1.5, Math.min(cellW / 12, cellH / 18))),
+      }
+    }
+
+    function officeWorkerNode(row, index, grid) {
+      const column = index % grid.cols
+      const rowIndex = Math.floor(index / grid.cols)
+      const x = grid.startX + (column + 0.5) * grid.cellW
+      const y = grid.startY + (rowIndex + 0.5) * grid.cellH
+      const look = officeWorkerLook(row)
+      const pending = row.pendingKind !== undefined
+      const motion = pending ? 'is-alert'
+        : row.running === true ? 'is-doing'
+          : row.status === 'done' ? 'is-done'
+            : row.status === 'paused' ? 'is-paused' : 'is-idle'
+      const delay = -((index * 197) % 2600)
+      const sleepy = motion === 'is-paused'
+      return h('g', {
+        key: row.sessionId,
+        transform: `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${grid.scale.toFixed(3)})`,
+      },
+      h('g', { className: `dsh-tb-office-worker ${motion}`, style: { '--dsh-office-delay': `${delay}ms` } },
+        h('title', null, row.title),
+        h('ellipse', { cx: 0, cy: 0, rx: 5.8, ry: 1.8, fill: 'rgba(38,28,44,0.18)' }),
+        h('rect', { x: -4, y: -5, width: 3, height: 5, fill: look.pants }),
+        h('rect', { x: 1, y: -5, width: 3, height: 5, fill: look.pants }),
+        h('rect', { x: -4.5, y: -12.5, width: 9, height: 8, fill: look.shirt }),
+        h('rect', { x: -4.5, y: -12.5, width: 9, height: 2, fill: 'rgba(255,255,255,0.18)' }),
+        h('rect', { className: 'dsh-tb-office-arm is-left', x: -6.5, y: -11.5, width: 2, height: 5, fill: look.skin }),
+        h('rect', { className: 'dsh-tb-office-arm is-right', x: 4.5, y: -11.5, width: 2, height: 5, fill: look.skin }),
+        h('rect', { x: -4, y: -18.5, width: 8, height: 7, fill: look.skin }),
+        h('rect', { x: -4, y: -19.5, width: 8, height: 3, fill: look.hair }),
+        h('rect', { x: -4, y: -17.5, width: 2, height: 2, fill: look.hair }),
+        h('rect', { x: 2, y: -17.5, width: 2, height: 2, fill: look.hair }),
+        sleepy
+          ? h(React.Fragment, null,
+            h('rect', { x: -2.5, y: -15, width: 2, height: 0.7, fill: '#2a2233' }),
+            h('rect', { x: 0.5, y: -15, width: 2, height: 0.7, fill: '#2a2233' }))
+          : h(React.Fragment, null,
+            h('rect', { x: -2.5, y: -15.5, width: 1, height: 1, fill: '#2a2233' }),
+            h('rect', { x: 1.5, y: -15.5, width: 1, height: 1, fill: '#2a2233' })),
+        row.status === 'done' && !pending
+          ? h('rect', { x: -1.5, y: -13, width: 3, height: 0.7, fill: '#7b3c36' })
+          : null,
+        pending
+          ? h('g', { transform: 'translate(4.5 -26)' },
+            h('g', { className: 'dsh-tb-office-bubble' },
+              h('rect', { x: 0, y: 0, width: 8, height: 8, fill: '#ffd166', stroke: OFFICE_OUTLINE, strokeWidth: 1 }),
+              h('rect', { x: 5, y: 8, width: 2, height: 2, fill: '#ffd166' }),
+              h('rect', { x: 3.2, y: 1.8, width: 1.4, height: 3.2, fill: OFFICE_OUTLINE }),
+              h('rect', { x: 3.2, y: 5.6, width: 1.4, height: 1.4, fill: OFFICE_OUTLINE })))
+          : null,
+        row.unread
+          ? h('g', { transform: 'translate(-13 -26)' },
+            h('g', { className: 'dsh-tb-office-bubble' },
+              h('rect', { x: 0, y: 0, width: 7, height: 7, fill: '#55c27a', stroke: OFFICE_OUTLINE, strokeWidth: 1 }),
+              h('rect', { x: 2.2, y: 2.2, width: 2.6, height: 2.6, fill: '#fff8ea' })))
+          : null,
+        sleepy
+          ? h('g', { className: 'dsh-tb-office-zzz' },
+            h('g', { transform: 'translate(5 -27)' },
+              h('rect', { x: 0, y: 0, width: 5, height: 1, fill: '#6f5c9f' }),
+              h('rect', { x: 3, y: 1, width: 1, height: 1, fill: '#6f5c9f' }),
+              h('rect', { x: 2, y: 2, width: 1, height: 1, fill: '#6f5c9f' }),
+              h('rect', { x: 1, y: 3, width: 1, height: 1, fill: '#6f5c9f' }),
+              h('rect', { x: 0, y: 4, width: 5, height: 1, fill: '#6f5c9f' })),
+            h('g', { transform: 'translate(11 -33) scale(0.7)' },
+              h('rect', { x: 0, y: 0, width: 5, height: 1, fill: '#8c79b8' }),
+              h('rect', { x: 3, y: 1, width: 1, height: 1, fill: '#8c79b8' }),
+              h('rect', { x: 2, y: 2, width: 1, height: 1, fill: '#8c79b8' }),
+              h('rect', { x: 1, y: 3, width: 1, height: 1, fill: '#8c79b8' }),
+              h('rect', { x: 0, y: 4, width: 5, height: 1, fill: '#8c79b8' })))
+          : null))
+    }
+
+    function officeDecorNodes(status, theme) {
+      const nodes = []
+      const night = status === 'paused'
+      const windowChildren = [
+        h('rect', { key: 'frame', x: 88, y: 42, width: 92, height: 64, fill: theme.wallLow, stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+        h('rect', { key: 'sky', x: 95, y: 49, width: 78, height: 50, fill: theme.sky }),
+      ]
+      if (night) {
+        windowChildren.push(
+          h('rect', { key: 'moon', x: 146, y: 57, width: 10, height: 10, fill: '#f6e8a6' }),
+          h('rect', { key: 'moon-cut', x: 150, y: 59, width: 5, height: 5, fill: theme.sky }),
+          h('rect', { key: 'star-1', x: 104, y: 58, width: 2, height: 2, fill: '#dfe9ff' }),
+          h('rect', { key: 'star-2', x: 117, y: 68, width: 1.5, height: 1.5, fill: '#dfe9ff' }),
+          h('rect', { key: 'star-3', x: 136, y: 54, width: 1.5, height: 1.5, fill: '#dfe9ff' }))
+      } else {
+        windowChildren.push(
+          h('rect', { key: 'sun', x: 153, y: 55, width: 8, height: 8, fill: '#ffe27a' }),
+          h('rect', { key: 'cloud-a', x: 103, y: 59, width: 18, height: 4, fill: '#ffffff', opacity: 0.9 }),
+          h('rect', { key: 'cloud-b', x: 109, y: 56, width: 7, height: 3, fill: '#ffffff', opacity: 0.9 }),
+          h('rect', { key: 'cloud-c', x: 140, y: 79, width: 14, height: 3, fill: '#ffffff', opacity: 0.7 }))
+      }
+      windowChildren.push(
+        h('rect', { key: 'bar-v', x: 131, y: 49, width: 4, height: 50, fill: theme.wallLow }),
+        h('rect', { key: 'bar-h', x: 95, y: 72, width: 78, height: 3, fill: theme.wallLow }),
+        h('rect', { key: 'sill', x: 84, y: 104, width: 100, height: 6, fill: theme.trim, stroke: OFFICE_OUTLINE, strokeWidth: 2 }))
+      nodes.push(h('g', { key: 'window' }, windowChildren))
+
+      const boardChildren = [
+        h('rect', { key: 'frame', x: 328, y: 42, width: 132, height: 74, fill: OFFICE_WOOD_DARK, stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+        h('rect', { key: 'inner', x: 334, y: 48, width: 120, height: 62, fill: theme.board }),
+      ]
+      if (status === 'todo') {
+        const notes = [
+          { x: 342, y: 56, fill: '#ffe08a' },
+          { x: 368, y: 56, fill: '#ffb8c6' },
+          { x: 394, y: 56, fill: '#b8e6ff' },
+          { x: 420, y: 56, fill: '#c7f2ca' },
+        ]
+        notes.forEach((note, index) => {
+          boardChildren.push(
+            h('rect', { key: `note-${index}`, x: note.x, y: note.y, width: 22, height: 18, fill: note.fill }),
+            h('rect', { key: `pin-${index}`, x: note.x + 10, y: note.y + 2, width: 2, height: 2, fill: OFFICE_OUTLINE }))
+        })
+      } else if (status === 'doing') {
+        const bars = [
+          { x: 344, height: 18, fill: '#6fb1e6' },
+          { x: 358, height: 30, fill: '#69c38c' },
+          { x: 372, height: 12, fill: '#f0bf61' },
+          { x: 386, height: 24, fill: '#9a83d6' },
+          { x: 400, height: 36, fill: '#e07b71' },
+          { x: 414, height: 20, fill: '#5ec5bd' },
+        ]
+        boardChildren.push(h('rect', { key: 'baseline', x: 340, y: 96, width: 108, height: 2, fill: '#b8c8d8' }))
+        bars.forEach((bar, index) => boardChildren.push(
+          h('rect', { key: `bar-${index}`, x: bar.x, y: 96 - bar.height, width: 10, height: bar.height, fill: bar.fill })))
+      } else if (status === 'done') {
+        for (let index = 0; index < 3; index += 1) {
+          const x = 344 + index * 34
+          boardChildren.push(
+            h('rect', { key: `tile-${index}`, x, y: 58, width: 24, height: 24, fill: '#d3f4da', stroke: '#7cc18d', strokeWidth: 2 }),
+            h('rect', { key: `check-a-${index}`, x: x + 5, y: 70, width: 4, height: 4, fill: '#3d8d5d' }),
+            h('rect', { key: `check-b-${index}`, x: x + 9, y: 74, width: 4, height: 4, fill: '#3d8d5d' }),
+            h('rect', { key: `check-c-${index}`, x: x + 13, y: 66, width: 4, height: 4, fill: '#3d8d5d' }))
+        }
+        boardChildren.push(h('rect', { key: 'done-line', x: 346, y: 92, width: 96, height: 3, fill: '#b5dcc0' }))
+      } else {
+        boardChildren.push(
+          h('rect', { key: 'clock-frame', x: 376, y: 52, width: 40, height: 40, fill: '#f7f2ff', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+          h('rect', { key: 'tick-top', x: 395, y: 56, width: 2, height: 4, fill: '#7a6a9c' }),
+          h('rect', { key: 'tick-bottom', x: 395, y: 84, width: 2, height: 4, fill: '#7a6a9c' }),
+          h('rect', { key: 'tick-left', x: 380, y: 71, width: 4, height: 2, fill: '#7a6a9c' }),
+          h('rect', { key: 'tick-right', x: 408, y: 71, width: 4, height: 2, fill: '#7a6a9c' }),
+          h('rect', { key: 'hand-v', x: 395, y: 63, width: 2, height: 14, fill: OFFICE_OUTLINE }),
+          h('rect', { key: 'hand-h', x: 396, y: 76, width: 11, height: 2, fill: OFFICE_OUTLINE }))
+      }
+      nodes.push(h('g', { key: 'board' }, boardChildren))
+
+      if (status === 'done') {
+        const flags = [h('rect', { key: 'bunting-line', x: 56, y: 28, width: 448, height: 2, fill: OFFICE_OUTLINE, opacity: 0.55 })]
+        for (let index = 0; index < 14; index += 1) {
+          const x = 64 + index * 32
+          const fill = ['#f0bf61', '#e07b71', '#7fc28c', '#7fb8e6', '#b79ce2'][index % 5]
+          flags.push(
+            h('rect', { key: `flag-${index}`, x, y: 30, width: 14, height: 10, fill }),
+            h('rect', { key: `flag-tip-${index}`, x: x + 4, y: 40, width: 6, height: 3, fill }))
+        }
+        nodes.push(h('g', { key: 'bunting' }, flags))
+      }
+
+      if (status === 'todo') {
+        nodes.push(h('g', { key: 'cooler' },
+          h('rect', { x: 56, y: 160, width: 22, height: 44, fill: '#eef2f6', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+          h('rect', { x: 60, y: 144, width: 14, height: 16, fill: '#8fd3ff', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
+          h('rect', { x: 63, y: 170, width: 8, height: 5, fill: '#a8b7c6' }),
+          h('rect', { x: 64, y: 188, width: 6, height: 4, fill: '#7d8c9d' })))
+      } else if (status === 'doing') {
+        nodes.push(h('g', { key: 'server' },
+          h('rect', { x: 484, y: 146, width: 30, height: 66, fill: '#364158', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+          h('rect', { x: 490, y: 152, width: 18, height: 12, fill: '#263146' }),
+          h('rect', { className: 'dsh-tb-office-led', x: 492, y: 156, width: 4, height: 4, fill: '#61e39e' }),
+          h('rect', { className: 'dsh-tb-office-led', x: 500, y: 156, width: 4, height: 4, fill: '#ffcf5c', style: { animationDelay: '-0.6s' } }),
+          h('rect', { x: 490, y: 170, width: 18, height: 12, fill: '#263146' }),
+          h('rect', { className: 'dsh-tb-office-led', x: 492, y: 174, width: 4, height: 4, fill: '#ff8c7a', style: { animationDelay: '-1.1s' } }),
+          h('rect', { x: 500, y: 174, width: 4, height: 4, fill: '#8fc8ff' }),
+          h('rect', { x: 490, y: 188, width: 18, height: 12, fill: '#263146' }),
+          h('rect', { className: 'dsh-tb-office-led', x: 492, y: 192, width: 4, height: 4, fill: '#61e39e', style: { animationDelay: '-0.3s' } }),
+          h('rect', { x: 500, y: 192, width: 4, height: 4, fill: '#ffcf5c' })))
+      } else {
+        const leaf = status === 'done' ? ['#4f9362', '#356f49'] : ['#6d7fa8', '#4b5a84']
+        nodes.push(h('g', { key: 'plant' },
+          h('rect', { x: 58, y: 184, width: 22, height: 22, fill: '#b06f4d', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+          h('rect', { x: 62, y: 190, width: 14, height: 3, fill: '#8a5139' }),
+          h('rect', { x: 66, y: 160, width: 5, height: 24, fill: leaf[1] }),
+          h('rect', { x: 56, y: 166, width: 12, height: 8, fill: leaf[0] }),
+          h('rect', { x: 70, y: 156, width: 12, height: 9, fill: leaf[0] }),
+          h('rect', { x: 62, y: 154, width: 10, height: 10, fill: leaf[1] }),
+          h('rect', { x: 72, y: 172, width: 10, height: 7, fill: leaf[1] })))
+      }
+      return nodes
+    }
+
+    function officeRoomSvg(status, items) {
+      const theme = OFFICE_THEMES[status]
+      const grid = officeWorkerGrid(items.length)
+      const elements = [
+        h('rect', { key: 'backdrop', x: 0, y: 0, width: 560, height: 340, fill: theme.backdrop }),
+        h('rect', { key: 'wall', x: 48, y: 22, width: 464, height: 158, fill: theme.wall, stroke: OFFICE_OUTLINE, strokeWidth: 4 }),
+        h('rect', { key: 'wall-low', x: 52, y: 138, width: 456, height: 42, fill: theme.wallLow }),
+        h('rect', { key: 'trim', x: 44, y: 180, width: 472, height: 12, fill: theme.trim, stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+        h('polygon', { key: 'floor', points: '48,192 512,192 548,336 12,336', fill: theme.floor, stroke: OFFICE_OUTLINE, strokeWidth: 4 }),
+      ]
+      const floorLines = []
+      for (let index = 1; index < 10; index += 1) {
+        floorLines.push(h('line', {
+          key: `v-${index}`, x1: 48 + (464 * index) / 10, y1: 192,
+          x2: 12 + (536 * index) / 10, y2: 336, stroke: theme.floorLine, strokeWidth: 1.5,
+        }))
+      }
+      for (const y of [214, 240, 270, 302, 330]) {
+        const ratio = (y - 192) / 144
+        floorLines.push(h('line', {
+          key: `h-${y}`, x1: 48 - ratio * 36, y1: y,
+          x2: 512 + ratio * 36, y2: y, stroke: theme.floorLine, strokeWidth: 1.5,
+        }))
+      }
+      elements.push(h('g', { key: 'floor-grid', opacity: 0.55 }, floorLines))
+      elements.push(...officeDecorNodes(status, theme))
+      if (grid !== null) {
+        elements.push(h('g', { key: 'workers' }, items.map((row, index) => officeWorkerNode(row, index, grid))))
+      }
+      return h('svg', {
+        viewBox: '0 0 560 340',
+        preserveAspectRatio: 'xMidYMid meet',
+        shapeRendering: 'crispEdges',
+        'aria-hidden': 'true',
+        focusable: 'false',
+      }, elements)
+    }
+
+    const TaskBoardOffice = React.memo(function TaskBoardOffice({ groups, t, Portal, onClose }) {
+      const closeRef = React.useRef(null)
+      React.useEffect(() => {
+        const restore = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        if (closeRef.current !== null) closeRef.current.focus()
+        const onKeyDown = (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            event.stopPropagation()
+            onClose()
+            return
+          }
+          if (event.key === 'Tab') {
+            event.preventDefault()
+            if (closeRef.current !== null) closeRef.current.focus()
+          }
+        }
+        window.addEventListener('keydown', onKeyDown, true)
+        return () => {
+          window.removeEventListener('keydown', onKeyDown, true)
+          if (restore !== null) restore.focus()
+        }
+      }, [onClose])
+      const total = STATUSES.reduce((sum, status) => sum + (groups[status]?.length ?? 0), 0)
+      return h(Portal, null,
+        h('div', {
+          className: 'dsh-tb-modal-mask',
+          onMouseDown: (event) => { if (event.target === event.currentTarget) onClose() },
+        },
+        h('div', {
+          className: 'dsh-tb-modal dsh-tb-office',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': t('office.title'),
+        },
+        h('div', { className: 'dsh-tb-office-head' },
+          h('div', { className: 'dsh-tb-office-heading' },
+            h('span', { className: 'dsh-tb-office-logo', 'aria-hidden': true }, h(OfficePixelIcon, { size: 22 })),
+            h('div', { className: 'dsh-tb-office-heading-text' },
+              h('h2', null, t('office.title')),
+              h('p', null, t('office.subtitle')))),
+          h('div', { className: 'dsh-tb-office-head-actions' },
+            h('span', { className: 'dsh-tb-office-live' },
+              h('span', { className: 'dsh-tb-office-live-dot', 'aria-hidden': true }),
+              h('span', null, t('office.summary', { count: total }))),
+            h('button', {
+              ref: closeRef, type: 'button', className: 'dsh-tb-office-close',
+              'aria-label': t('office.close'), title: t('office.close'), onClick: onClose,
+            }, h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' },
+              h('path', { d: 'M6 6l12 12', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' }),
+              h('path', { d: 'M18 6L6 18', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' }))))),
+        h('div', { className: 'dsh-tb-office-grid' },
+          STATUSES.map((status) => {
+            const items = groups[status] ?? []
+            return h('section', {
+              key: status,
+              className: `dsh-tb-office-zone is-${status}`,
+              'aria-label': t(`status.${status}`),
+            },
+            h('div', { className: 'dsh-tb-office-zone-head' },
+              h('span', { className: 'dsh-tb-office-zone-title' },
+                h('span', { className: 'dsh-tb-office-zone-icon', 'data-status': status, 'aria-hidden': true },
+                  h(MenuItemIcon, { kind: status, size: 14 })),
+                h('span', null, t(`status.${status}`))),
+              h('span', { className: 'dsh-tb-office-zone-count' }, String(items.length))),
+            h('div', { className: 'dsh-tb-office-scene' }, officeRoomSvg(status, items)))
+          })))))
+    })
+
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
@@ -1288,7 +1768,9 @@ window.__ModuleLoader__.load({
           const [quickError, setQuickError] = React.useState(null)
           const [hostApi, setHostApi] = React.useState(undefined)
           const [worktreeAvailable, setWorktreeAvailable] = React.useState(false)
+          const [officeOpen, setOfficeOpen] = React.useState(false)
           const hostOutdated = hostApi !== undefined && hostApi !== HOST_API_REVISION
+          const closeOffice = React.useCallback(() => { setOfficeOpen(false) }, [])
           const quickPreviews = React.useRef(new Set())
           const quickTextareaRef = React.useRef(null)
           const [continueOutput, setContinueOutput] = React.useState({ status: 'idle', text: '', process: [], lastUser: null })
@@ -3525,6 +4007,10 @@ window.__ModuleLoader__.load({
             })
             : null
 
+          const officeDialog = officeOpen
+            ? h(TaskBoardOffice, { groups: columns, t, Portal, onClose: closeOffice })
+            : null
+
           return h(React.Fragment, null,
             h('style', null, STYLE),
             h('div', { className: 'dsh-tb-page' },
@@ -3534,7 +4020,13 @@ window.__ModuleLoader__.load({
                     h('span', { className: 'dsh-tb-title-icon', 'aria-hidden': true }, h(TaskBoardIcon, { size: 18 })),
                     h('div', { className: 'dsh-tb-heading-text' },
                       h('h1', null, t('title')),
-                      h('p', null, t('subtitle')))),
+                      h('p', null, t('subtitle'))),
+                    h('button', {
+                      type: 'button',
+                      className: 'dsh-tb-office-button',
+                      title: t('office.open'),
+                      onClick: () => { setOfficeOpen(true) },
+                    }, h(OfficePixelIcon, { size: 14 }), h('span', null, t('office.button')))),
                   h('div', { className: 'dsh-tb-tools' },
                     h('button', {
                       type: 'button',
@@ -3610,6 +4102,7 @@ window.__ModuleLoader__.load({
             interactionDialog,
             continueDialogView,
             quickDialogView,
+            officeDialog,
             imageLightbox)
         }
 
