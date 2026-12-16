@@ -607,8 +607,9 @@ window.__ModuleLoader__.load({
         font-size: 12px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
       .dsh-tb-modal.dsh-tb-continue { width: min(960px, 100%); height: min(1200px, calc(100dvh - 16px));
         max-height: calc(100dvh - 16px); }
-      .dsh-tb-continue .dsh-tb-textarea { min-height: 170px; }
-      .dsh-tb-continue .dsh-tb-output-main { flex: 1 1 auto; min-height: 160px; }
+      .dsh-tb-continue .dsh-tb-textarea { min-height: 104px; }
+      .dsh-tb-continue .dsh-tb-process-list { max-height: 84px; }
+      .dsh-tb-continue .dsh-tb-output-main { flex: 1 1 0; min-height: 160px; }
       .dsh-tb-continue .dsh-tb-output-main .dsh-tb-output-box { flex: 1 1 auto; min-height: 100px; max-height: none; }
       .dsh-tb-continue .dsh-tb-modal-actions { align-items: center; flex-wrap: wrap; row-gap: 8px; }
       .dsh-tb-continue-model { position: relative; flex: 0 1 auto; min-width: 0; margin-right: auto; max-width: min(360px, 55vw); }
