@@ -931,6 +931,9 @@ window.__ModuleLoader__.load({
         animation-delay: var(--dsh-office-delay, 0ms); }
       .dsh-tb-office-worker.is-spotlight { filter: drop-shadow(0 0 4px rgba(255, 209, 102, .95)); }
       .dsh-tb-office-compressed.is-spotlight { filter: drop-shadow(0 0 4px rgba(255, 209, 102, .95)); }
+      .dsh-tb-office-nameplate-shadow { fill: rgba(24, 18, 28, 0.28); }
+      .dsh-tb-office-nameplate-bg { fill: #332a3d; stroke: rgba(255, 220, 160, 0.6); stroke-width: 0.9; }
+      .dsh-tb-office-nameplate-text { fill: #ffedc9; font-family: inherit; font-weight: 600; }
       .dsh-tb-office-arm { transform-box: fill-box; transform-origin: 50% 0%; }
       .dsh-tb-office-worker.is-doing .dsh-tb-office-arm.is-left { animation: dsh-tb-office-type .44s steps(2, end) infinite alternate;
         animation-delay: var(--dsh-office-delay, 0ms); }
@@ -1614,6 +1617,65 @@ window.__ModuleLoader__.load({
     const OFFICE_HAIRS = ['#2f2630', '#4a2e24', '#1e1b2b', '#7b4a2b', '#9b6a3d', '#d3c0a6']
     const OFFICE_SHIRTS = ['#e9776b', '#6aa1d8', '#eab34f', '#7abf89', '#a986d9', '#e58eb4', '#60b8b2', '#c98a5a']
     const OFFICE_PANTS = ['#3d4560', '#4b3a52', '#2e3e4a', '#5b4334']
+    const OFFICE_NAME_LIMIT = 12
+    const OFFICE_NAME_TAG_WIDTH = 48
+    const OFFICE_NAME_FONT_SIZE = 7.8
+
+    function officeCharUnits(char) {
+      return /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u{20000}-\u{3fffd}]|[\u{1f000}-\u{1faff}]/u.test(char) ? 2 : 1
+    }
+
+    function officeShortName(title) {
+      const text = typeof title === 'string' ? title.trim().replace(/\s+/g, ' ') : ''
+      if (text === '') return ''
+      const chars = Array.from(text)
+      let total = 0
+      for (const char of chars) total += officeCharUnits(char)
+      if (total <= OFFICE_NAME_LIMIT) return text
+      let out = ''
+      let used = 0
+      for (const char of chars) {
+        const units = officeCharUnits(char)
+        if (used + units > OFFICE_NAME_LIMIT) break
+        out += char
+        used += units
+      }
+      return `${out.replace(/\s+$/u, '')}…`
+    }
+
+    function officeNameWidth(text, fontSize) {
+      let em = 0
+      for (const char of Array.from(text)) {
+        const codePoint = char.codePointAt(0)
+        if (codePoint !== undefined && codePoint >= 0x1f000 && codePoint <= 0x1faff) em += 1.25
+        else if (officeCharUnits(char) === 2) em += 1
+        else if (char === ' ') em += 0.32
+        else if ("ilI.,:;!|'`".includes(char)) em += 0.3
+        else if ('mwMW@#%&'.includes(char)) em += 0.85
+        else em += 0.58
+      }
+      return em * fontSize
+    }
+
+    function officeNamePlate(title) {
+      let label = officeShortName(title)
+      if (label === '') return null
+      const fontSize = OFFICE_NAME_FONT_SIZE
+      const maxWidth = OFFICE_NAME_TAG_WIDTH
+      const maxEstimate = (maxWidth - 3) / 0.72
+      let estimate = officeNameWidth(label, fontSize)
+      if (estimate > maxEstimate) {
+        let content = Array.from(label.endsWith('…') ? label.slice(0, -1) : label)
+        while (content.length > 1) {
+          content.pop()
+          label = `${content.join('')}…`
+          estimate = officeNameWidth(label, fontSize)
+          if (estimate <= maxEstimate) break
+        }
+      }
+      const width = Math.max(26, Math.min(maxWidth, estimate + 3))
+      return { label, fontSize, width, estimate }
+    }
 
     function officeHash(value) {
       let hash = 2166136261
@@ -2203,6 +2265,43 @@ window.__ModuleLoader__.load({
           key: `keyboard-${column}`,
           x: cx - keyboardWidth / 2, y: deskTop + 1.8, width: keyboardWidth, height: 1.7, fill: '#d9d2c4',
         }))
+        if (worker !== undefined) {
+          const plate = officeNamePlate(worker.title)
+          if (plate !== null) {
+            const { label, fontSize, width: tagWidth, estimate } = plate
+            const tagHeight = 9.8
+            const tagTop = -10.7
+            const innerWidth = tagWidth - 3
+            const textOptions = {
+              key: `name-text-${column}`,
+              className: 'dsh-tb-office-nameplate-text',
+              x: cx,
+              y: tagTop + tagHeight / 2 + fontSize * 0.36,
+              textAnchor: 'middle',
+              fontSize,
+            }
+            if (estimate > innerWidth) {
+              textOptions.textLength = innerWidth
+              textOptions.lengthAdjust = 'spacingAndGlyphs'
+            }
+            nodes.push(h('g', {
+              key: `nameplate-${column}`,
+              className: 'dsh-tb-office-nameplate',
+              'data-office-name': worker.sessionId,
+            },
+            h('rect', {
+              key: `nameplate-shadow-${column}`,
+              className: 'dsh-tb-office-nameplate-shadow',
+              x: cx - tagWidth / 2 + 0.5, y: tagTop + 0.8, width: tagWidth, height: tagHeight, rx: 1.6,
+            }),
+            h('rect', {
+              key: `nameplate-bg-${column}`,
+              className: 'dsh-tb-office-nameplate-bg',
+              x: cx - tagWidth / 2, y: tagTop, width: tagWidth, height: tagHeight, rx: 1.6,
+            }),
+            h('text', textOptions, label)))
+          }
+        }
       }
       return h('g', { key: `workstations-${rowIndex}`, transform: `translate(0 ${y.toFixed(2)})` }, nodes)
     }
