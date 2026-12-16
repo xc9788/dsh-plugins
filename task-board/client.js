@@ -1201,12 +1201,12 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-walker { position: fixed; z-index: 1500; display: flex; flex-direction: column; align-items: center; gap: 3px;
         pointer-events: none; transform: translate(-50%, -100%); will-change: left, top; }
       .dsh-tb-office-walker-figure { display: block; width: 46px; height: 60px; overflow: visible;
-        animation: dsh-tb-office-walk-bob .96s ease-in-out infinite; transform-origin: 50% 100%; }
+        animation: dsh-tb-office-walk-bob 1.92s ease-in-out infinite; transform-origin: 50% 100%; }
       .dsh-tb-office-walker-leg, .dsh-tb-office-walker-arm { transform-box: fill-box; transform-origin: 50% 0%; }
-      .dsh-tb-office-walker-leg.is-left { animation: dsh-tb-office-walk-leg-left .96s ease-in-out infinite; }
-      .dsh-tb-office-walker-leg.is-right { animation: dsh-tb-office-walk-leg-right .96s ease-in-out infinite; }
-      .dsh-tb-office-walker-arm.is-left { animation: dsh-tb-office-walk-arm-left .96s ease-in-out infinite; }
-      .dsh-tb-office-walker-arm.is-right { animation: dsh-tb-office-walk-arm-right .96s ease-in-out infinite; }
+      .dsh-tb-office-walker-leg.is-left { animation: dsh-tb-office-walk-leg-left 1.92s ease-in-out infinite; }
+      .dsh-tb-office-walker-leg.is-right { animation: dsh-tb-office-walk-leg-right 1.92s ease-in-out infinite; }
+      .dsh-tb-office-walker-arm.is-left { animation: dsh-tb-office-walk-arm-left 1.92s ease-in-out infinite; }
+      .dsh-tb-office-walker-arm.is-right { animation: dsh-tb-office-walk-arm-right 1.92s ease-in-out infinite; }
       .dsh-tb-office-walker-tag { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; padding: 4px 8px;
         box-sizing: border-box; border-radius: 7px; background: #332a3d; border: 1px solid rgba(255, 220, 160, .68);
         box-shadow: 0 8px 22px rgba(0, 0, 0, .38); color: #ffedc9; font-size: 12px; line-height: 18px; font-weight: 500; white-space: nowrap; }
@@ -2957,7 +2957,7 @@ window.__ModuleLoader__.load({
         transform: `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${grid.scale.toFixed(3)})`,
       },
       h('g', {
-        className: `dsh-tb-office-worker ${motion}${spotlight?.sessionId === row.sessionId ? ' is-spotlight' : ''}${dragEnabled ? ' is-draggable' : ''}${drag !== undefined && drag !== null && drag.draggingId === row.sessionId ? ' is-dragging' : ''}${drag !== undefined && drag !== null && drag.walkingId === row.sessionId ? ' is-walking-away' : ''}${drag !== undefined && drag !== null && drag.arrivedId === row.sessionId ? ' is-arriving' : ''}`,
+        className: `dsh-tb-office-worker ${motion}${spotlight?.sessionId === row.sessionId ? ' is-spotlight' : ''}${dragEnabled ? ' is-draggable' : ''}${drag !== undefined && drag !== null && drag.draggingId === row.sessionId ? ' is-dragging' : ''}${drag !== undefined && drag !== null && drag.walkingIds instanceof Set && drag.walkingIds.has(row.sessionId) ? ' is-walking-away' : ''}${drag !== undefined && drag !== null && drag.arrivedIds instanceof Set && drag.arrivedIds.has(row.sessionId) ? ' is-arriving' : ''}`,
         'data-office-session': row.sessionId,
         style: { '--dsh-office-delay': `${delay}ms` },
         onMouseEnter: handleEnter,
@@ -3489,7 +3489,7 @@ window.__ModuleLoader__.load({
             }
             nodes.push(h('g', {
               key: `nameplate-${column}`,
-              className: `dsh-tb-office-nameplate${drag !== undefined && drag !== null && drag.walkingId === worker.sessionId ? ' is-walking-away' : ''}${drag !== undefined && drag !== null && drag.arrivedId === worker.sessionId ? ' is-arriving' : ''}`,
+              className: `dsh-tb-office-nameplate${drag !== undefined && drag !== null && drag.walkingIds instanceof Set && drag.walkingIds.has(worker.sessionId) ? ' is-walking-away' : ''}${drag !== undefined && drag !== null && drag.arrivedIds instanceof Set && drag.arrivedIds.has(worker.sessionId) ? ' is-arriving' : ''}`,
               'data-office-name': worker.sessionId,
             },
             h('rect', {
@@ -3886,16 +3886,17 @@ window.__ModuleLoader__.load({
     const TaskBoardOfficeScene = React.memo(function TaskBoardOfficeScene({
       groups, t, onHover, onLeave, onQuickInfo, onQuickLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick,
       dragEnabled = false, draggingId = null, dragOver = null, onWorkerDragStart,
-      walkingId = null, arrivedId = null, walkTarget = null, layout = OFFICE_LAYOUT_WIDE, stretch = false,
+      walkingIds = null, arrivedIds = null, walkTargets = null, layout = OFFICE_LAYOUT_WIDE, stretch = false,
     }) {
       const labelCells = []
       const sceneCells = []
-      const drag = { enabled: dragEnabled === true, draggingId, overStatus: dragOver, walkingId, arrivedId, onWorkerDragStart }
+      const drag = { enabled: dragEnabled === true, draggingId, overStatus: dragOver, walkingIds, arrivedIds, onWorkerDragStart }
       STATUSES.forEach((status, index) => {
         const items = groups[status] ?? []
+        const walkTarget = walkTargets instanceof Set && walkTargets.has(status)
         labelCells.push(h('div', {
           key: `label-${status}`,
-          className: `dsh-tb-office-column-label is-${status}${dragOver === status ? ' is-drag-over' : ''}${walkTarget === status ? ' is-walk-target' : ''}`,
+          className: `dsh-tb-office-column-label is-${status}${dragOver === status ? ' is-drag-over' : ''}${walkTarget ? ' is-walk-target' : ''}`,
           'data-office-drop': status,
         },
         h('span', { className: 'dsh-tb-office-zone-icon', 'data-status': status, 'aria-hidden': true },
@@ -3922,7 +3923,7 @@ window.__ModuleLoader__.load({
         h('span', { className: 'dsh-tb-office-quick-label' }, t('office.quickInfoShort')))))
         sceneCells.push(h('div', {
           key: `scene-${status}`,
-          className: `dsh-tb-office-column is-${status}${dragOver === status ? ' is-drag-over' : ''}${walkTarget === status ? ' is-walk-target' : ''}`,
+          className: `dsh-tb-office-column is-${status}${dragOver === status ? ' is-drag-over' : ''}${walkTarget ? ' is-walk-target' : ''}`,
           'data-office-drop': status,
         }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag, layout, stretch)))
         if (index < STATUSES.length - 1) {
@@ -3975,8 +3976,8 @@ window.__ModuleLoader__.load({
       const suppressClickTimerRef = React.useRef(null)
       const onWorkerDropRef = React.useRef(onWorkerDrop)
       const dragEnabledRef = React.useRef(false)
-      const walkRef = React.useRef(null)
-      const arrivedTimerRef = React.useRef(null)
+      const walksRef = React.useRef(new Map())
+      const arrivedTimersRef = React.useRef(new Map())
       const groupsRef = React.useRef(groups)
       const tRef = React.useRef(t)
       groupsRef.current = groups
@@ -3987,13 +3988,13 @@ window.__ModuleLoader__.load({
       const [spotlight, setSpotlight] = React.useState(null)
       const [quotes, setQuotes] = React.useState([])
       const [drag, setDrag] = React.useState(null)
-      const [walking, setWalking] = React.useState(null)
-      const [arrived, setArrived] = React.useState(null)
+      const [walking, setWalking] = React.useState([])
+      const [arrived, setArrived] = React.useState([])
       const layout = useOfficeLayout()
       const layoutRef = React.useRef(layout)
       const appliedLayoutRef = React.useRef(layout)
       layoutRef.current = layout
-      const dragEnabled = suspended !== true && dragDisabled !== true && typeof onWorkerDrop === 'function' && walking === null
+      const dragEnabled = suspended !== true && dragDisabled !== true && typeof onWorkerDrop === 'function'
       dragEnabledRef.current = dragEnabled
       const clearQuotes = React.useCallback(() => {
         if (quoteHideTimer.current !== null) {
@@ -4017,7 +4018,7 @@ window.__ModuleLoader__.load({
         setQuickInfo(null)
       }, [])
       const showTooltip = React.useCallback((event, row) => {
-        if (dragHandleRef.current !== null || walkRef.current !== null) return
+        if (dragHandleRef.current !== null || walksRef.current.size > 0) return
         clearSpotlight()
         clearQuotes()
         if (quickTimer.current !== null) {
@@ -4237,7 +4238,7 @@ window.__ModuleLoader__.load({
         const fromX = sourceRect.left + sourceRect.width / 2
         const fromY = sourceRect.bottom
         const distance = Math.hypot(toX - fromX, toY - fromY)
-        const duration = Math.min(2760, Math.max(1560, 1380 + distance * 1.65))
+        const duration = Math.min(2760, Math.max(1560, 1380 + distance * 1.65)) * 2
         const look = officeWorkerLook(row)
         const title = typeof row.title === 'string' && row.title !== '' ? row.title : tRef.current('unnamed')
         const quotePool = String(tRef.current('office.walkQuotes') ?? '')
@@ -4257,14 +4258,18 @@ window.__ModuleLoader__.load({
           if (!bubbleLines.includes(line)) bubbleLines.push(line)
         }
         const plan = { sessionId: row.sessionId, title, look, targetStatus, fromX, fromY, toX, toY, duration, visibleTarget, bubbles: bubbleLines }
-        if (arrivedTimerRef.current !== null) {
-          window.clearTimeout(arrivedTimerRef.current)
-          arrivedTimerRef.current = null
+        const arrivedTimer = arrivedTimersRef.current.get(plan.sessionId)
+        if (arrivedTimer !== undefined) {
+          window.clearTimeout(arrivedTimer)
+          arrivedTimersRef.current.delete(plan.sessionId)
         }
-        setArrived(null)
+        setArrived(current => current.includes(plan.sessionId) ? current.filter(item => item !== plan.sessionId) : current)
         const state = { plan, raf: null, result: null, atEnd: false, finished: false }
-        walkRef.current = state
-        setWalking({ ...plan, x: fromX, y: fromY, bubble: bubbleLines[0] ?? null, bubbleKey: 0 })
+        walksRef.current.set(plan.sessionId, state)
+        setWalking(previous => [
+          ...previous.filter(entry => entry.sessionId !== plan.sessionId),
+          { ...plan, x: fromX, y: fromY, bubble: bubbleLines[0] ?? null, bubbleKey: 0 },
+        ])
         const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function'
           ? performance.now() : Date.now())
         const startedAt = nowMs()
@@ -4275,19 +4280,23 @@ window.__ModuleLoader__.load({
             window.cancelAnimationFrame(state.raf)
             state.raf = null
           }
-          if (walkRef.current === state) walkRef.current = null
-          setWalking(null)
+          if (walksRef.current.get(plan.sessionId) === state) walksRef.current.delete(plan.sessionId)
+          setWalking(previous => previous.filter(entry => entry.sessionId !== plan.sessionId))
           if (ok === true && plan.visibleTarget) {
-            if (arrivedTimerRef.current !== null) window.clearTimeout(arrivedTimerRef.current)
-            setArrived({ sessionId: plan.sessionId })
-            arrivedTimerRef.current = window.setTimeout(() => {
-              arrivedTimerRef.current = null
-              setArrived(current => current !== null && current.sessionId === plan.sessionId ? null : current)
+            const existing = arrivedTimersRef.current.get(plan.sessionId)
+            if (existing !== undefined) window.clearTimeout(existing)
+            setArrived(current => current.includes(plan.sessionId) ? current : [...current, plan.sessionId])
+            const arrivedTimer = window.setTimeout(() => {
+              if (arrivedTimersRef.current.get(plan.sessionId) === arrivedTimer) {
+                arrivedTimersRef.current.delete(plan.sessionId)
+              }
+              setArrived(current => current.filter(item => item !== plan.sessionId))
             }, 420)
+            arrivedTimersRef.current.set(plan.sessionId, arrivedTimer)
           }
         }
         function step(timestamp) {
-          if (walkRef.current !== state || state.finished) return
+          if (walksRef.current.get(plan.sessionId) !== state || state.finished) return
           const elapsed = Math.max(0, timestamp - startedAt)
           const t = Math.min(1, Math.max(0, elapsed / plan.duration))
           const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
@@ -4301,7 +4310,9 @@ window.__ModuleLoader__.load({
             const within = elapsed - bubbleKey * bubbleCycle
             if (bubbleKey < plan.bubbles.length && within < 900) bubble = plan.bubbles[bubbleKey]
           }
-          setWalking({ ...plan, x, y, bubble, bubbleKey })
+          setWalking(previous => previous.map(entry => entry.sessionId === plan.sessionId
+            ? { ...plan, x, y, bubble, bubbleKey }
+            : entry))
           if (t >= 1) {
             state.atEnd = true
             state.raf = null
@@ -4313,12 +4324,12 @@ window.__ModuleLoader__.load({
         }
         state.raf = window.requestAnimationFrame(step)
         Promise.resolve().then(() => drop(row.sessionId, targetStatus)).then((result) => {
-          if (walkRef.current !== state) return
+          if (walksRef.current.get(plan.sessionId) !== state) return
           state.result = result === true
           if (state.result !== true) finish(false)
           else if (state.atEnd) finish(true)
         }, () => {
-          if (walkRef.current !== state) return
+          if (walksRef.current.get(plan.sessionId) !== state) return
           state.result = false
           finish(false)
         })
@@ -4329,6 +4340,7 @@ window.__ModuleLoader__.load({
         if (event.ctrlKey === true || event.metaKey === true) return
         if (row === null || row === undefined || typeof row.sessionId !== 'string') return
         if (dragHandleRef.current !== null) return
+        if (walksRef.current.has(row.sessionId)) return
         const modal = modalRef.current
         if (modal === null) return
         const pointerId = event.pointerId
@@ -4383,11 +4395,12 @@ window.__ModuleLoader__.load({
             clearQuotes()
             hideQuickInfoNow()
             setHovered(null)
-            if (arrivedTimerRef.current !== null) {
-              window.clearTimeout(arrivedTimerRef.current)
-              arrivedTimerRef.current = null
+            const arrivalTimer = arrivedTimersRef.current.get(sessionId)
+            if (arrivalTimer !== undefined) {
+              window.clearTimeout(arrivalTimer)
+              arrivedTimersRef.current.delete(sessionId)
             }
-            setArrived(null)
+            setArrived(current => current.includes(sessionId) ? current.filter(item => item !== sessionId) : current)
           }
           if (typeof moveEvent.preventDefault === 'function') moveEvent.preventDefault()
           const overStatus = computeDropStatus(moveEvent.clientX, moveEvent.clientY)
@@ -4456,13 +4469,13 @@ window.__ModuleLoader__.load({
         const handle = dragHandleRef.current
         dragHandleRef.current = null
         if (handle !== null && typeof handle.cleanup === 'function') handle.cleanup()
-        const state = walkRef.current
-        walkRef.current = null
-        if (state !== null && state.raf !== null) window.cancelAnimationFrame(state.raf)
-        if (arrivedTimerRef.current !== null) {
-          window.clearTimeout(arrivedTimerRef.current)
-          arrivedTimerRef.current = null
+        for (const state of walksRef.current.values()) {
+          state.finished = true
+          if (state.raf !== null) window.cancelAnimationFrame(state.raf)
         }
+        walksRef.current.clear()
+        for (const timer of arrivedTimersRef.current.values()) window.clearTimeout(timer)
+        arrivedTimersRef.current.clear()
       }, [])
       React.useEffect(() => {
         if (!suspended && dragDisabled !== true) return undefined
@@ -4478,35 +4491,35 @@ window.__ModuleLoader__.load({
         hideQuickInfoNow()
         clearSpotlight()
         clearQuotes()
-        const state = walkRef.current
-        walkRef.current = null
-        if (state !== null && state.raf !== null) window.cancelAnimationFrame(state.raf)
-        if (arrivedTimerRef.current !== null) {
-          window.clearTimeout(arrivedTimerRef.current)
-          arrivedTimerRef.current = null
+        for (const state of walksRef.current.values()) {
+          state.finished = true
+          if (state.raf !== null) window.cancelAnimationFrame(state.raf)
         }
-        setWalking(null)
-        setArrived(null)
+        walksRef.current.clear()
+        for (const timer of arrivedTimersRef.current.values()) window.clearTimeout(timer)
+        arrivedTimersRef.current.clear()
+        setWalking([])
+        setArrived([])
       }, [suspended, hideQuickInfoNow, clearSpotlight, clearQuotes])
       React.useEffect(() => {
         if (appliedLayoutRef.current === layout) return
         appliedLayoutRef.current = layout
         const handle = dragHandleRef.current
         if (handle !== null && typeof handle.cancel === 'function') handle.cancel()
-        const state = walkRef.current
-        walkRef.current = null
-        if (state !== null && state.raf !== null) window.cancelAnimationFrame(state.raf)
-        if (arrivedTimerRef.current !== null) {
-          window.clearTimeout(arrivedTimerRef.current)
-          arrivedTimerRef.current = null
+        for (const state of walksRef.current.values()) {
+          state.finished = true
+          if (state.raf !== null) window.cancelAnimationFrame(state.raf)
         }
+        walksRef.current.clear()
+        for (const timer of arrivedTimersRef.current.values()) window.clearTimeout(timer)
+        arrivedTimersRef.current.clear()
         setDrag(null)
         setHovered(null)
         hideQuickInfoNow()
         clearSpotlight()
         clearQuotes()
-        setWalking(null)
-        setArrived(null)
+        setWalking([])
+        setArrived([])
       }, [layout, hideQuickInfoNow, clearSpotlight, clearQuotes])
       React.useEffect(() => {
         if (suspended) return undefined
@@ -4519,7 +4532,7 @@ window.__ModuleLoader__.load({
         const popQuotes = () => {
           const modal = modalRef.current
           if (modal === null) return
-          if (dragHandleRef.current !== null || walkRef.current !== null) return
+          if (dragHandleRef.current !== null || walksRef.current.size > 0) return
           if (document.querySelector('.dsh-tb-office-spotlight, .dsh-tb-office-quickpop, .dsh-tb-office-tooltip, .dsh-tb-context-menu') !== null) return
           const pool = String(tRef.current('office.quotes') ?? '')
             .split('|')
@@ -4867,37 +4880,38 @@ window.__ModuleLoader__.load({
             : null),
         h(OfficeWalkingWorker, { look: drag.look !== undefined && drag.look !== null ? drag.look : officeWorkerLook({ sessionId: drag.sessionId }) }))
       }
-      let walkMarker = null
-      let walker = null
-      if (walking !== null) {
-        walkMarker = h('div', {
-          className: 'dsh-tb-office-walk-marker',
-          'data-office-walk-marker': walking.targetStatus,
+      const walkingIds = new Set(walking.map(entry => entry.sessionId))
+      const arrivedIds = new Set(arrived)
+      const walkTargets = new Set(walking.map(entry => entry.targetStatus))
+      const walkMarkers = walking.map(entry => h('div', {
+        key: `walk-marker-${entry.sessionId}`,
+        className: 'dsh-tb-office-walk-marker',
+        'data-office-walk-marker': entry.targetStatus,
+        'aria-hidden': true,
+        style: { left: `${Math.round(entry.toX)}px`, top: `${Math.round(entry.toY)}px` },
+      }))
+      const walkers = walking.map(entry => h('div', {
+        key: `walker-${entry.sessionId}`,
+        className: 'dsh-tb-office-walker',
+        'data-office-walker': entry.sessionId,
+        'aria-hidden': true,
+        style: { left: `${Math.round(entry.x)}px`, top: `${Math.round(entry.y)}px` },
+      },
+      entry.bubble !== null && entry.bubble !== undefined
+        ? h('div', {
+          key: `walk-bubble-${entry.sessionId}-${entry.bubbleKey}`,
+          className: 'dsh-tb-office-walker-bubble',
+          'data-office-walk-bubble': '',
           'aria-hidden': true,
-          style: { left: `${Math.round(walking.toX)}px`, top: `${Math.round(walking.toY)}px` },
-        })
-        walker = h('div', {
-          className: 'dsh-tb-office-walker',
-          'data-office-walker': walking.sessionId,
-          'aria-hidden': true,
-          style: { left: `${Math.round(walking.x)}px`, top: `${Math.round(walking.y)}px` },
-        },
-        walking.bubble !== null && walking.bubble !== undefined
-          ? h('div', {
-            key: `walk-bubble-${walking.bubbleKey}`,
-            className: 'dsh-tb-office-walker-bubble',
-            'data-office-walk-bubble': '',
-            'aria-hidden': true,
-          }, walking.bubble)
-          : null,
-        h('div', { className: 'dsh-tb-office-walker-tag' },
-          h('span', { className: 'dsh-tb-office-walker-tag-name' }, walking.title),
-          h('span', {
-            className: `dsh-tb-office-target-chip is-${walking.targetStatus}`,
-            'data-office-walk-target': walking.targetStatus,
-          }, t(`status.${walking.targetStatus}`))),
-        h(OfficeWalkingWorker, { look: walking.look }))
-      }
+        }, entry.bubble)
+        : null,
+      h('div', { className: 'dsh-tb-office-walker-tag' },
+        h('span', { className: 'dsh-tb-office-walker-tag-name' }, entry.title),
+        h('span', {
+          className: `dsh-tb-office-target-chip is-${entry.targetStatus}`,
+          'data-office-walk-target': entry.targetStatus,
+        }, t(`status.${entry.targetStatus}`))),
+      h(OfficeWalkingWorker, { look: entry.look })))
       const officeNode = h('div', {
         ref: modalRef,
         className: `dsh-tb-modal dsh-tb-office is-${layout.id}${drag !== null ? ' is-dragging' : ''}${embedded ? ' is-page' : ''}`,
@@ -4964,13 +4978,13 @@ window.__ModuleLoader__.load({
             draggingId: drag === null ? null : drag.sessionId,
             dragOver: drag === null ? null : drag.overStatus,
             onWorkerDragStart: beginWorkerDrag,
-            walkingId: walking === null ? null : walking.sessionId,
-            arrivedId: arrived === null ? null : arrived.sessionId,
-            walkTarget: walking === null ? null : walking.targetStatus,
+            walkingIds,
+            arrivedIds,
+            walkTargets,
             layout,
             stretch: embedded,
           })))
-      const officeOverlays = [tooltip, quickPanel, spotlightBubble, quoteBubbles, dragGhost, walkMarker, walker]
+      const officeOverlays = [tooltip, quickPanel, spotlightBubble, quoteBubbles, dragGhost, ...walkMarkers, ...walkers]
       if (embedded) return h(React.Fragment, null, officeNode, ...officeOverlays)
       return h(Portal, null,
         h('div', {
