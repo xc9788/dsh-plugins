@@ -1239,6 +1239,8 @@ window.__ModuleLoader__.load({
           const sessionStatuses = useSessionStatus(state => state)
           const activePanelId = usePanelInfo(info => info.activePanelId)
           const Portal = useDocumentPortal()
+          const sessionStatusService = ctx.get('uiSession.sessionStatus') ?? ctx.get('uiSession')?.sessionStatus
+          const readingStore = sessionStatusService?.reading?.state
           const [tasks, setTasks] = React.useState({})
           const [pins, setPins] = React.useState({})
           const [hidden, setHidden] = React.useState({})
@@ -1271,6 +1273,7 @@ window.__ModuleLoader__.load({
           const [interactionError, setInteractionError] = React.useState(null)
           const [continueDialog, setContinueDialog] = React.useState(null)
           const [readOverrides, setReadOverrides] = React.useState({})
+          const [readingVersion, setReadingVersion] = React.useState(0)
           const [continueText, setContinueText] = React.useState('')
           const [continueFiles, setContinueFiles] = React.useState([])
           const [continueBusy, setContinueBusy] = React.useState(false)
@@ -1309,20 +1312,39 @@ window.__ModuleLoader__.load({
           React.useEffect(() => { continueTextRef.current = continueText }, [continueText])
 
           React.useEffect(() => {
+            if (typeof readingStore?.subscribe !== 'function') return undefined
+            return readingStore.subscribe(() => { setReadingVersion(version => version + 1) })
+          }, [readingStore])
+
+          React.useEffect(() => {
             if (sessionStatuses === undefined) return
+            const reading = readingStore?.getSnapshot?.()
+            const readingItems = reading !== null && typeof reading === 'object' ? reading.items : undefined
             setReadOverrides(previous => {
               const next = { ...previous }
               let changed = false
               for (const sessionId of Object.keys(previous)) {
                 const live = sessionStatuses.get(sessionId)
-                if (live?.completionUnread !== true || live?.running === true) {
+                const override = previous[sessionId]
+                const record = readingItems === undefined ? undefined : readingItems[sessionId]
+                const completedTurn = record !== undefined && typeof record.completedTurn === 'number'
+                  ? record.completedTurn
+                  : null
+                const markedTurn = override !== null && typeof override === 'object'
+                  && typeof override.completedTurn === 'number' ? override.completedTurn : null
+                const newCompletion = markedTurn !== null && completedTurn !== null && completedTurn > markedTurn
+                const endedRun = override !== null && typeof override === 'object'
+                  && override.runningAtClick === true && live?.running !== true
+                const startedRun = override !== null && typeof override === 'object'
+                  && override.completedTurn === null && override.runningAtClick === false && live?.running === true
+                if (live?.completionUnread !== true || newCompletion || endedRun || startedRun) {
                   delete next[sessionId]
                   changed = true
                 }
               }
               return changed ? next : previous
             })
-          }, [sessionStatuses])
+          }, [sessionStatuses, readingVersion, readingStore])
 
           React.useEffect(() => {
             if (continueSessionId === null) return undefined
@@ -1449,7 +1471,7 @@ window.__ModuleLoader__.load({
               const pendingKind = pending?.kind
               const waiting = pendingKind !== undefined
               const hasDraft = drafts[sessionId] === true || (summary.retainedBy?.draft ?? 0) > 0
-              const unread = live?.completionUnread === true && !archived && readOverrides[sessionId] !== true
+              const unread = live?.completionUnread === true && !archived && readOverrides[sessionId] === undefined
               const pinned = pins[sessionId] === true
               const status = STATUSES.includes(stored)
                 ? stored
@@ -1961,12 +1983,38 @@ window.__ModuleLoader__.load({
             if (row.archived) return
             openContinue(row, false)
             if (!row.unread) return
-            setReadOverrides(previous => ({ ...previous, [row.sessionId]: true }))
-            const sessionStatus = ctx.get('uiSession.sessionStatus') ?? ctx.get('uiSession')?.sessionStatus
-            if (sessionStatus?.mark === undefined) return
-            void Promise.resolve(sessionStatus.mark(row.sessionId, false)).catch(() => {
+            if (sessionStatusService?.mark === undefined) {
               setActionError('markError')
-            })
+              return
+            }
+            const clearOverride = () => {
+              setReadOverrides(previous => {
+                if (previous[row.sessionId] === undefined) return previous
+                const next = { ...previous }
+                delete next[row.sessionId]
+                return next
+              })
+            }
+            const reading = readingStore?.getSnapshot?.()
+            const record = reading !== null && typeof reading === 'object' && reading.items !== undefined
+              ? reading.items[row.sessionId]
+              : undefined
+            const completedTurn = record !== undefined && typeof record.completedTurn === 'number'
+              ? record.completedTurn
+              : null
+            setReadOverrides(previous => ({
+              ...previous,
+              [row.sessionId]: { completedTurn, runningAtClick: row.running === true },
+            }))
+            try {
+              void Promise.resolve(sessionStatusService.mark(row.sessionId, false)).catch(() => {
+                clearOverride()
+                setActionError('markError')
+              })
+            } catch {
+              clearOverride()
+              setActionError('markError')
+            }
           }
 
           const copyOutput = async () => {
