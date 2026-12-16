@@ -100,6 +100,7 @@ window.__ModuleLoader__.load({
       'continueHistoryHelp': '输入内容可自动匹配历史输入，↑↓ 选择',
       'continueRunningHint': '会话处理中，提交会话将插话发送',
       'continueApprovalHint': '会话正在等待授权，请先允许或拒绝授权请求',
+      'continuePendingHint': '会话正在等待你的处理，请先完成当前请求后再继续',
       'fileFallback': '文件',
       'removeFile': '移除文件',
       'pending.approval': '需要授权',
@@ -291,6 +292,7 @@ window.__ModuleLoader__.load({
       'continueHistoryHelp': 'Typing matches past inputs; use ↑↓ to select',
       'continueRunningHint': 'The session is running; Submit steers the current turn',
       'continueApprovalHint': 'The session is waiting for approval. Allow or reject the request first.',
+      'continuePendingHint': 'The session is waiting for your input. Handle the current request before continuing.',
       'fileFallback': 'File',
       'removeFile': 'Remove file',
       'pending.approval': 'Approval needed',
@@ -604,14 +606,14 @@ window.__ModuleLoader__.load({
       .dsh-tb-continue .dsh-tb-output-main .dsh-tb-output-box { flex: 1 1 auto; min-height: 100px; max-height: none; }
       .dsh-tb-continue .dsh-tb-modal-actions { align-items: center; flex-wrap: wrap; row-gap: 8px; }
       .dsh-tb-continue-model { position: relative; flex: 0 1 auto; min-width: 0; margin-right: auto; max-width: min(360px, 55vw); }
-      .dsh-tb-continue-approval { display: flex; flex-direction: column; gap: 8px; flex: none; box-sizing: border-box;
+      .dsh-tb-continue-pending { display: flex; flex-direction: column; gap: 8px; flex: none; box-sizing: border-box;
         padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 35%, transparent);
         border-radius: var(--dsw-radius-md);
         background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, var(--dsw-alias-bg-base)); }
-      .dsh-tb-continue-approval-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-      .dsh-tb-continue-approval-title { min-width: 0; font-size: 12px; line-height: 18px; font-weight: 500;
+      .dsh-tb-continue-pending-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      .dsh-tb-continue-pending-title { min-width: 0; font-size: 12px; line-height: 18px; font-weight: 500;
         color: var(--dsw-alias-label-secondary); }
-      .dsh-tb-continue-approval-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+      .dsh-tb-continue-pending-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px;
         flex-wrap: wrap; }
       .dsh-tb-model-trigger { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; height: 28px;
         box-sizing: border-box; padding: 0 4px 0 8px; border: none; border-radius: var(--dsw-radius-sm); outline: none;
@@ -2585,6 +2587,96 @@ window.__ModuleLoader__.load({
         }, h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': 'true' },
           h('path', { d: 'M6 6l12 12', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }),
           h('path', { d: 'M18 6L6 18', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }))))))
+    }
+
+    function TaskBoardPendingQuestionPanel({ pending, busy, t, resolveText, onSubmit }) {
+      const questions = Array.isArray(pending.questions) ? pending.questions : []
+      const [answers, setAnswers] = React.useState(() => {
+        const next = {}
+        for (const question of questions) next[question.id] = { selected: [], custom: '' }
+        return next
+      })
+      const [validationError, setValidationError] = React.useState(null)
+      const updateAnswer = (questionId, patch) => {
+        setValidationError(null)
+        setAnswers(previous => ({
+          ...previous,
+          [questionId]: { ...(previous[questionId] ?? { selected: [], custom: '' }), ...patch },
+        }))
+      }
+      const toggleOption = (question, label) => {
+        setValidationError(null)
+        setAnswers((previous) => {
+          const current = previous[question.id] ?? { selected: [], custom: '' }
+          const selected = question.multiSelect === true
+            ? (current.selected.includes(label)
+              ? current.selected.filter(item => item !== label)
+              : [...current.selected, label])
+            : [label]
+          return { ...previous, [question.id]: { ...current, selected } }
+        })
+      }
+      const submit = async () => {
+        if (busy || questions.length === 0) return
+        const items = []
+        for (const question of questions) {
+          const current = answers[question.id] ?? { selected: [], custom: '' }
+          const custom = current.custom.trim()
+          const selected = custom !== '' && question.multiSelect !== true ? [] : current.selected
+          if (selected.length === 0 && custom === '') {
+            setValidationError(t('questionRequired'))
+            return
+          }
+          items.push({ id: question.id, selected, ...(custom === '' ? {} : { custom }) })
+        }
+        setValidationError(null)
+        await onSubmit({ answers: items })
+      }
+      return h(React.Fragment, null,
+        questions.map((question, index) => {
+          const answer = answers[question.id] ?? { selected: [], custom: '' }
+          const displayQuestion = question.intent?.kind === 'approval' && question.intent.display?.question
+            ? resolveText(question.intent.display.question)
+            : (question.question ?? '')
+          const detail = question.intent?.kind === 'approval' && question.intent.display?.detail
+            ? resolveText(question.intent.display.detail)
+            : (question.detail ?? '')
+          const options = Array.isArray(question.options) ? question.options : []
+          const optionsView = options.length > 0
+            ? h('div', { className: 'dsh-tb-options' },
+              options.map(option => h('label', { key: option.label, className: 'dsh-tb-option' },
+                h('input', {
+                  type: question.multiSelect === true ? 'checkbox' : 'radio',
+                  name: `dsh-tb-continue-question-${question.id}`,
+                  checked: answer.selected.includes(option.label),
+                  disabled: busy,
+                  onChange: () => { toggleOption(question, option.label) },
+                }),
+                h('span', { className: 'dsh-tb-option-text' },
+                  h('span', null, option.label),
+                  option.description ? h('span', { className: 'dsh-tb-option-desc' }, option.description) : null))))
+            : null
+          return h('div', { key: `${question.id}-${String(index)}`, className: 'dsh-tb-question' },
+            question.header ? h('div', { className: 'dsh-tb-field-label' }, question.header) : null,
+            h('div', { className: 'dsh-tb-question-text' }, displayQuestion),
+            detail !== '' ? h('div', { className: 'dsh-tb-detail' }, detail) : null,
+            optionsView,
+            h('input', {
+              type: 'text',
+              className: 'dsh-tb-custom-input',
+              value: answer.custom,
+              disabled: busy,
+              placeholder: t('questionCustomPlaceholder'),
+              'aria-label': t('questionCustomPlaceholder'),
+              onChange: (event) => { updateAnswer(question.id, { custom: event.target.value }) },
+            }))
+        }),
+        validationError !== null ? h('div', { className: 'dsh-tb-modal-error', role: 'alert' }, validationError) : null,
+        h('div', { className: 'dsh-tb-continue-pending-actions' },
+          h('button', {
+            type: 'button', className: 'dsh-tb-modal-button primary', disabled: busy,
+            onClick: () => { void submit() },
+          }, t('questionSubmit'))))
     }
 
     function taskBoardModalFocusable(root) {
@@ -4933,7 +5025,7 @@ window.__ModuleLoader__.load({
           const [continueFiles, setContinueFiles] = React.useState([])
           const [continueBusy, setContinueBusy] = React.useState(false)
           const [continueError, setContinueError] = React.useState(null)
-          const [continueApprovalDone, setContinueApprovalDone] = React.useState(null)
+          const [continuePendingDone, setContinuePendingDone] = React.useState(null)
           const [imagePreview, setImagePreview] = React.useState(null)
           const [quickOpen, setQuickOpen] = React.useState(false)
           const [quickWorkspaceId, setQuickWorkspaceId] = React.useState('')
@@ -5561,33 +5653,40 @@ window.__ModuleLoader__.load({
               : null
           }
 
-          const answerContinueApproval = async (decision) => {
-            if (continueDialog === null || continueBusy) return
-            if (decision !== 'allowed-once' && decision !== 'rejected') return
-            const sessionId = continueDialog.row.sessionId
-            const pending = continuePendingOf(sessionId)
-            if (pending === null || typeof pending !== 'object' || typeof pending.answer !== 'function') return
-            let settle
-            if (pending.kind === 'approval') {
-              settle = () => pending.answer(decision)
-            } else {
-              const question = approvalQuestionOf(pending)
-              if (question === null) return
-              const label = decision === 'allowed-once' ? question.intent.approve : question.intent.reject
-              if (typeof label !== 'string' || label === '') return
-              settle = () => pending.answer({ answers: [{ id: question.id, selected: [label] }] })
-            }
+          const resolveContinuePending = async (pending, answer, errorKey) => {
+            if (continueDialog === null || continueBusy) return false
+            if (pending === null || typeof pending !== 'object' || typeof pending.answer !== 'function') return false
             setContinueBusy(true)
             setContinueError(null)
             try {
-              await settle()
-              setContinueApprovalDone(pending)
+              await pending.answer(answer)
+              setContinuePendingDone(pending)
               setContinueError(null)
+              return true
             } catch {
-              setContinueError(t('approvalError'))
+              setContinueError(t(errorKey))
+              return false
             } finally {
               setContinueBusy(false)
             }
+          }
+
+          const answerContinueApproval = async (decision) => {
+            if (decision !== 'allowed-once' && decision !== 'rejected') return false
+            if (continueDialog === null || continueBusy) return false
+            const pending = continuePendingOf(continueDialog.row.sessionId)
+            if (pending === null || typeof pending !== 'object' || typeof pending.answer !== 'function') return false
+            if (pending.kind === 'approval') return resolveContinuePending(pending, decision, 'approvalError')
+            const question = approvalQuestionOf(pending)
+            if (question === null) return false
+            const label = decision === 'allowed-once' ? question.intent.approve : question.intent.reject
+            if (typeof label !== 'string' || label === '') return false
+            return resolveContinuePending(pending, { answers: [{ id: question.id, selected: [label] }] }, 'approvalError')
+          }
+
+          const submitContinueQuestion = async (pending, answer) => {
+            if (answer === null || typeof answer !== 'object' || !Array.isArray(answer.answers)) return false
+            return resolveContinuePending(pending, answer, 'questionError')
           }
 
           const releaseContinuePreviews = () => {
@@ -5767,7 +5866,7 @@ window.__ModuleLoader__.load({
             setHistoryClosed(true)
             setContinueFiles([])
             setContinueError(null)
-            setContinueApprovalDone(null)
+            setContinuePendingDone(null)
             setContinueBusy(false)
             setContinueOutput({ status: 'loading', text: '', process: [], lastUser: null, userHistory: [] })
             setOutputCopied(false)
@@ -5839,7 +5938,7 @@ window.__ModuleLoader__.load({
             setContinueHistoryServer([])
             setContinueFiles([])
             setContinueError(null)
-            setContinueApprovalDone(null)
+            setContinuePendingDone(null)
             setContinueOutput({ status: 'idle', text: '', process: [], lastUser: null, userHistory: [] })
             setOutputCopied(false)
             if (copyTimer.current !== null) {
@@ -7035,14 +7134,18 @@ window.__ModuleLoader__.load({
             const continueLiveRow = allRows.find(row => row.sessionId === continueDialog.row.sessionId)
             const rawContinuePending = continuePendingOf(continueDialog.row.sessionId)
             const continuePending = rawContinuePending !== undefined && rawContinuePending !== null
-              && rawContinuePending !== continueApprovalDone ? rawContinuePending : null
+              && rawContinuePending !== continuePendingDone ? rawContinuePending : null
             const continueApprovalQuestion = approvalQuestionOf(continuePending)
             const pendingApproval = continuePending !== null
               && (continuePending.kind === 'approval' || continueApprovalQuestion !== null)
+            const pendingQuestion = continuePending !== null && continueApprovalQuestion === null
+              && (continuePending.kind === 'question' || continuePending.kind === 'plan-review')
+              && Array.isArray(continuePending.questions) && continuePending.questions.length > 0
+            const pendingBlocking = pendingApproval || pendingQuestion
             const runningNow = continueLiveRow !== undefined
               ? continueLiveRow.running
               : allRows.some(row => row.sessionId === continueDialog.row.sessionId && row.running)
-            const canSubmit = !pendingApproval && (continueText.trim().length > 0 || continueFiles.length > 0
+            const canSubmit = !pendingBlocking && (continueText.trim().length > 0 || continueFiles.length > 0
               || continueDialog.existingAttachments.length > 0)
             const continueModelAvailable = (() => {
               const sessionsService = ctx.get('sessions')
@@ -7210,15 +7313,15 @@ window.__ModuleLoader__.load({
                   detail.trim() !== '' ? renderRichContent(detail) : null)
               }
               approvalSection = h('div', {
-                className: 'dsh-tb-continue-approval',
+                className: 'dsh-tb-continue-pending',
                 role: 'group',
                 'aria-label': t('approvalTitle'),
               },
-              h('div', { className: 'dsh-tb-continue-approval-head' },
+              h('div', { className: 'dsh-tb-continue-pending-head' },
                 h('span', { className: 'dsh-tb-badge is-warning' }, t('pending.approval')),
-                h('span', { className: 'dsh-tb-continue-approval-title' }, t('approvalTitle'))),
+                h('span', { className: 'dsh-tb-continue-pending-title' }, t('approvalTitle'))),
               approvalBody,
-              h('div', { className: 'dsh-tb-continue-approval-actions' },
+              h('div', { className: 'dsh-tb-continue-pending-actions' },
                 h('button', {
                   type: 'button', className: 'dsh-tb-modal-button secondary', disabled: continueBusy,
                   onClick: () => { void answerContinueApproval('rejected') },
@@ -7227,6 +7330,28 @@ window.__ModuleLoader__.load({
                   type: 'button', className: 'dsh-tb-modal-button primary', disabled: continueBusy,
                   onClick: () => { void answerContinueApproval('allowed-once') },
                 }, t('approvalAllow'))))
+            }
+            let questionSection = null
+            if (pendingQuestion) {
+              const questionTitle = continuePending.kind === 'plan-review' ? t('planReviewTitle') : t('questionTitle')
+              questionSection = h('div', {
+                className: 'dsh-tb-continue-pending',
+                role: 'group',
+                'aria-label': questionTitle,
+              },
+              h('div', { className: 'dsh-tb-continue-pending-head' },
+                h('span', { className: 'dsh-tb-badge is-warning' }, pendingTextOf(continuePending, t)),
+                h('span', { className: 'dsh-tb-continue-pending-title' }, questionTitle)),
+              h(TaskBoardPendingQuestionPanel, {
+                key: typeof continuePending.key === 'string' && continuePending.key !== ''
+                  ? continuePending.key
+                  : `continue-question-${continuePending.questions.map(question => question.id).join(',')}`,
+                pending: continuePending,
+                busy: continueBusy,
+                t,
+                resolveText: resolveLocalized,
+                onSubmit: (answer) => submitContinueQuestion(continuePending, answer),
+              }))
             }
             const bodySections = hasLastUser && pendingInput
               ? [outputSection, lastSentSection, progressSection]
@@ -7358,6 +7483,7 @@ window.__ModuleLoader__.load({
             h('h2', null, continueDialog.row.title),
             h('div', { className: 'dsh-tb-interaction-body' },
               approvalSection,
+              questionSection,
               ...bodySections,
               h('div', { className: 'dsh-tb-continue-input' },
               h('textarea', {
@@ -7516,8 +7642,9 @@ window.__ModuleLoader__.load({
                   'aria-label': `${t('removeFile')} ${file.name || t('fileFallback')}`,
                   onClick: (event) => { event.stopPropagation(); removeContinueFile(index) },
                 }, '×')))) : null,
-              pendingApproval
-                ? h('div', { className: 'dsh-tb-modal-hint' }, t('continueApprovalHint'))
+              pendingBlocking
+                ? h('div', { className: 'dsh-tb-modal-hint' },
+                  pendingApproval ? t('continueApprovalHint') : t('continuePendingHint'))
                 : runningNow ? h('div', { className: 'dsh-tb-modal-hint' }, t('continueRunningHint')) : null,
               h('div', { className: 'dsh-tb-modal-hint' }, continueHistory.length > 0
                 ? `${t('continueHint')} · ${t('continueHistoryHelp')}`
@@ -7549,7 +7676,7 @@ window.__ModuleLoader__.load({
                   && continueDialog.removedIds.length === 0 && continueDialog.clearAll !== true),
                 onClick: () => { void persistContinue(false) },
               }, t('continueSave')),
-              runningNow && !pendingApproval ? h('button', {
+              runningNow && !pendingBlocking ? h('button', {
                 type: 'button', className: 'dsh-tb-modal-button secondary',
                 disabled: continueBusy || !canSubmit,
                 onClick: () => { void submitContinue(true) },
