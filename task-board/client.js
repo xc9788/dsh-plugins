@@ -709,7 +709,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-button:hover { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, var(--dsw-alias-bg-base));
         color: var(--dsw-alias-label-primary); }
       .dsh-tb-office-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
-      .dsh-tb-modal.dsh-tb-office { width: min(1200px, 100%); max-height: calc(100dvh - 16px); display: flex; flex-direction: column;
+      .dsh-tb-modal.dsh-tb-office { width: min(1520px, 100%); max-height: calc(100dvh - 16px); display: flex; flex-direction: column;
         padding: 0; overflow: hidden; background: var(--dsw-alias-bg-layer-2); }
       .dsh-tb-office-head { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
         padding: 16px 18px 12px; box-sizing: border-box; }
@@ -749,24 +749,24 @@ window.__ModuleLoader__.load({
         grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr); }
       .dsh-tb-office-labels { align-items: stretch; }
       .dsh-tb-office-scenes { align-items: stretch; }
-      .dsh-tb-office-column-label { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px 9px; box-sizing: border-box;
+      .dsh-tb-office-column-label { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 7px 10px; box-sizing: border-box;
         border-radius: var(--dsw-radius-md); background: rgba(255, 255, 255, .08); color: #f4efe6;
-        font-size: 12px; line-height: 18px; font-weight: 500; }
+        font-size: 13px; line-height: 19px; font-weight: 500; }
       .dsh-tb-office-column-label.is-todo { background: rgba(232, 166, 58, .18); box-shadow: inset 0 -2px 0 #e8a63a; }
       .dsh-tb-office-column-label.is-doing { background: rgba(93, 169, 232, .18); box-shadow: inset 0 -2px 0 #5da9e8; }
       .dsh-tb-office-column-label.is-done { background: rgba(88, 179, 124, .18); box-shadow: inset 0 -2px 0 #58b37c; }
       .dsh-tb-office-column-label.is-paused { background: rgba(168, 149, 214, .18); box-shadow: inset 0 -2px 0 #a895d6; }
       .dsh-tb-office-label-aisle { min-width: 0; }
-      .dsh-tb-office-zone-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px;
+      .dsh-tb-office-zone-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px;
         border-radius: var(--dsw-radius-sm); background: color-mix(in srgb, currentColor 16%, transparent); color: #f4efe6; }
       .dsh-tb-office-column-label.is-todo .dsh-tb-office-zone-icon { color: #ffd166; }
       .dsh-tb-office-column-label.is-doing .dsh-tb-office-zone-icon { color: #8dccff; }
       .dsh-tb-office-column-label.is-done .dsh-tb-office-zone-icon { color: #9ce3b0; }
       .dsh-tb-office-column-label.is-paused .dsh-tb-office-zone-icon { color: #c9b8ef; }
-      .dsh-tb-office-zone-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px;
+      .dsh-tb-office-zone-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px;
         margin-left: auto; padding: 0 6px; box-sizing: border-box; border-radius: var(--dsw-radius-sm);
         background: rgba(255, 255, 255, .12); color: #f4efe6;
-        font-size: 11px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+        font-size: 12px; line-height: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
       .dsh-tb-office-column { display: flex; min-width: 0; overflow: hidden; border-radius: var(--dsw-radius-md);
         box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
       .dsh-tb-office-column svg { display: block; width: 100%; height: auto; }
@@ -805,7 +805,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-zzz { animation: dsh-tb-office-float 2.6s ease-in-out infinite;
         animation-delay: var(--dsh-office-delay, 0ms); }
       .dsh-tb-office-hit { pointer-events: all; }
-      .dsh-tb-office-screen.is-doing { animation: dsh-tb-office-flicker 2.6s steps(2, end) infinite; }
+      .dsh-tb-office-screen.is-lit { animation: dsh-tb-office-flicker 2.6s steps(2, end) infinite; }
       .dsh-tb-office-led { animation: dsh-tb-office-blink 1.4s steps(2, end) infinite; }
       .dsh-tb-office-live-dot { animation: dsh-tb-office-pulse 1.8s ease-in-out infinite; }
       .dsh-tb-office-tooltip { position: fixed; z-index: 1400; box-sizing: border-box; pointer-events: none; padding: 10px 12px;
@@ -1408,12 +1408,13 @@ window.__ModuleLoader__.load({
     const OFFICE_DESK_DARK = '#8f5f3b'
     const OFFICE_MONITOR = '#2c3245'
     const OFFICE_MONITOR_DARK = '#1f2535'
+    const OFFICE_SCREEN_OFF = '#0e1118'
     const OFFICE_CAP = 200
-    const OFFICE_MIN_SEATS = 36
+    const OFFICE_MIN_SEATS = 48
     const OFFICE_THEMES = {
       todo: {
         backdrop: '#6d593d', wall: '#f5d88c', wallLow: '#e8c267', trim: '#c2933f',
-        floor: '#f2d59a', floorAlt: '#e9ca8c', sky: '#c2ebff', board: '#d8a768', screen: '#8ea4b8',
+        floor: '#f2d59a', floorAlt: '#e9ca8c', sky: '#c2ebff', board: '#d8a768', screen: '#9fd3ff',
       },
       doing: {
         backdrop: '#2f455a', wall: '#b9dcf5', wallLow: '#96c2e2', trim: '#5b91b9',
@@ -1421,11 +1422,11 @@ window.__ModuleLoader__.load({
       },
       done: {
         backdrop: '#2e4f3d', wall: '#c8ecd0', wallLow: '#a6d7b3', trim: '#68a37a',
-        floor: '#b4dfbd', floorAlt: '#a6d6b0', sky: '#d7fff2', board: '#f7fff9', screen: '#9be0a9',
+        floor: '#b4dfbd', floorAlt: '#a6d6b0', sky: '#d7fff2', board: '#f7fff9', screen: '#a6f0b8',
       },
       paused: {
         backdrop: '#3b3352', wall: '#d8ceee', wallLow: '#beb0dc', trim: '#8a79b0',
-        floor: '#c8bce2', floorAlt: '#baadd6', sky: '#1c2740', board: '#e7e0f7', screen: '#4b5568',
+        floor: '#c8bce2', floorAlt: '#baadd6', sky: '#1c2740', board: '#e7e0f7', screen: '#b9a6ff',
       },
     }
     const OFFICE_SKINS = ['#f2c9a0', '#e2aa7c', '#c88c60', '#a06a46', '#7b4a32', '#f7d8b8']
@@ -1453,9 +1454,9 @@ window.__ModuleLoader__.load({
     }
 
     function officeWorkerGrid(count) {
-      const area = { x: 16, y: 214, w: 248, h: 418 }
+      const area = { x: 14, y: 186, w: 252, h: 450 }
       const seats = Math.max(OFFICE_MIN_SEATS, Math.min(count, OFFICE_CAP))
-      const cols = Math.max(1, Math.ceil(Math.sqrt(seats * (area.w / area.h))))
+      const cols = Math.max(1, Math.round(Math.sqrt(seats * (area.w / area.h) * 1.5)))
       const rows = Math.ceil(seats / cols)
       const cellW = Math.min(area.w / cols, 46)
       const cellH = Math.min(area.h / rows, 34)
@@ -1465,7 +1466,7 @@ window.__ModuleLoader__.load({
         cols, rows, cellW, cellH,
         startX: area.x + (area.w - gridW) / 2,
         startY: area.y + (area.h - gridH) / 2,
-        scale: Math.max(0.55, Math.min(1.5, Math.min(cellW / 12, cellH / 18))),
+        scale: Math.max(0.55, Math.min(1.75, Math.min(cellW / 12, cellH / 18))),
       }
     }
 
@@ -1544,186 +1545,414 @@ window.__ModuleLoader__.load({
               h('rect', { x: 1, y: 3, width: 1, height: 1, fill: '#8c79b8' }),
               h('rect', { x: 0, y: 4, width: 5, height: 1, fill: '#8c79b8' })))
           : null,
-        h('rect', { className: 'dsh-tb-office-hit', x: -7, y: -23, width: 14, height: 15, fill: 'transparent' })))
+        h('rect', { className: 'dsh-tb-office-hit', x: -6, y: -23, width: 12, height: 15, fill: 'transparent' })))
+    }
+
+    function officeCatNode(x, y, palette, sleeping, key) {
+      const fur = palette.fur
+      const dark = palette.dark
+      const belly = palette.belly
+      if (sleeping) {
+        return h('g', { key, transform: `translate(${x} ${y})` },
+          h('ellipse', { cx: 8, cy: 10, rx: 8, ry: 1.5, fill: 'rgba(38,28,44,0.18)' }),
+          h('rect', { x: 1, y: 4, width: 15, height: 7, fill: fur }),
+          h('rect', { x: 1, y: 4, width: 15, height: 2, fill: dark, opacity: 0.45 }),
+          h('rect', { x: 0, y: 1, width: 8, height: 6, fill: fur }),
+          h('rect', { x: 0, y: -1, width: 2, height: 2, fill: fur }),
+          h('rect', { x: 5, y: -1, width: 2, height: 2, fill: fur }),
+          h('rect', { x: 1, y: 3, width: 2, height: 1, fill: dark }),
+          h('rect', { x: 4, y: 3, width: 2, height: 1, fill: dark }),
+          h('rect', { x: 2, y: 5, width: 1, height: 1, fill: '#f3a6b8' }),
+          h('rect', { x: 13, y: 2, width: 4, height: 2, fill: fur }),
+          h('rect', { x: 15, y: 4, width: 2, height: 3, fill: fur }),
+          h('rect', { x: 14, y: -8, width: 5, height: 1, fill: '#e8e2f5' }),
+          h('rect', { x: 17, y: -7, width: 1, height: 1, fill: '#e8e2f5' }),
+          h('rect', { x: 16, y: -6, width: 1, height: 1, fill: '#e8e2f5' }),
+          h('rect', { x: 15, y: -5, width: 1, height: 1, fill: '#e8e2f5' }),
+          h('rect', { x: 14, y: -4, width: 5, height: 1, fill: '#e8e2f5' }),
+          h('rect', { x: 20, y: -13, width: 4, height: 1, fill: '#c9b8ef' }),
+          h('rect', { x: 21, y: -12, width: 1, height: 2, fill: '#c9b8ef' }),
+          h('rect', { x: 20, y: -10, width: 4, height: 1, fill: '#c9b8ef' }))
+      }
+      return h('g', { key, transform: `translate(${x} ${y})` },
+        h('ellipse', { cx: 6, cy: 14, rx: 7, ry: 1.5, fill: 'rgba(38,28,44,0.18)' }),
+        h('rect', { x: 10, y: 9, width: 4, height: 2, fill: fur }),
+        h('rect', { x: 12, y: 7, width: 2, height: 2, fill: fur }),
+        h('rect', { x: 0, y: 5, width: 12, height: 9, fill: fur }),
+        h('rect', { x: 3, y: 8, width: 6, height: 5, fill: belly }),
+        h('rect', { x: 2, y: 12, width: 3, height: 2, fill: belly }),
+        h('rect', { x: 7, y: 12, width: 3, height: 2, fill: belly }),
+        h('rect', { x: 1, y: 0, width: 9, height: 7, fill: fur }),
+        h('rect', { x: 1, y: -2, width: 2, height: 2, fill: fur }),
+        h('rect', { x: 8, y: -2, width: 2, height: 2, fill: fur }),
+        h('rect', { x: 2, y: -1, width: 1, height: 1, fill: '#f3a6b8' }),
+        h('rect', { x: 8, y: -1, width: 1, height: 1, fill: '#f3a6b8' }),
+        h('rect', { x: 3, y: 2, width: 1, height: 1, fill: palette.eye }),
+        h('rect', { x: 7, y: 2, width: 1, height: 1, fill: palette.eye }),
+        h('rect', { x: 5, y: 4, width: 1, height: 1, fill: '#f3a6b8' }),
+        h('rect', { x: 0, y: 4, width: 1, height: 1, fill: dark, opacity: 0.6 }),
+        h('rect', { x: 10, y: 4, width: 1, height: 1, fill: dark, opacity: 0.6 }),
+        h('rect', { x: 5, y: 6, width: 3, height: 2, fill: dark, opacity: 0.45 }))
     }
 
     function officeColumnDecorNodes(status, theme) {
       const nodes = []
       const night = status === 'paused'
       const windowChildren = [
-        h('rect', { key: 'frame', x: 26, y: 26, width: 70, height: 54, fill: theme.wallLow, stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
-        h('rect', { key: 'sky', x: 31, y: 31, width: 60, height: 44, fill: theme.sky }),
+        h('rect', { key: 'frame', x: 24, y: 16, width: 62, height: 48, fill: theme.wallLow, stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+        h('rect', { key: 'sky', x: 29, y: 21, width: 52, height: 38, fill: theme.sky }),
       ]
       if (night) {
         windowChildren.push(
-          h('rect', { key: 'moon', x: 70, y: 38, width: 10, height: 10, fill: '#f6e8a6' }),
-          h('rect', { key: 'moon-cut', x: 74, y: 40, width: 4, height: 4, fill: theme.sky }),
-          h('rect', { key: 'star-1', x: 37, y: 37, width: 2, height: 2, fill: '#dfe9ff' }),
-          h('rect', { key: 'star-2', x: 48, y: 45, width: 1.5, height: 1.5, fill: '#dfe9ff' }),
-          h('rect', { key: 'star-3', x: 62, y: 35, width: 1.5, height: 1.5, fill: '#dfe9ff' }))
+          h('rect', { key: 'moon', x: 63, y: 27, width: 9, height: 9, fill: '#f6e8a6' }),
+          h('rect', { key: 'moon-cut', x: 67, y: 29, width: 4, height: 4, fill: theme.sky }),
+          h('rect', { key: 'star-1', x: 34, y: 27, width: 2, height: 2, fill: '#dfe9ff' }),
+          h('rect', { key: 'star-2', x: 44, y: 34, width: 1.5, height: 1.5, fill: '#dfe9ff' }),
+          h('rect', { key: 'star-3', x: 57, y: 24, width: 1.5, height: 1.5, fill: '#dfe9ff' }))
       } else {
         windowChildren.push(
-          h('rect', { key: 'sun', x: 77, y: 36, width: 8, height: 8, fill: '#ffe27a' }),
-          h('rect', { key: 'cloud-a', x: 36, y: 39, width: 15, height: 3, fill: '#ffffff', opacity: 0.9 }),
-          h('rect', { key: 'cloud-b', x: 41, y: 36, width: 6, height: 3, fill: '#ffffff', opacity: 0.9 }),
-          h('rect', { key: 'cloud-c', x: 65, y: 60, width: 12, height: 3, fill: '#ffffff', opacity: 0.7 }))
+          h('rect', { key: 'sun', x: 66, y: 25, width: 8, height: 8, fill: '#ffe27a' }),
+          h('rect', { key: 'cloud-a', x: 34, y: 34, width: 14, height: 3, fill: '#ffffff', opacity: 0.9 }),
+          h('rect', { key: 'cloud-b', x: 39, y: 31, width: 6, height: 3, fill: '#ffffff', opacity: 0.9 }),
+          h('rect', { key: 'cloud-c', x: 56, y: 50, width: 11, height: 3, fill: '#ffffff', opacity: 0.7 }))
       }
       windowChildren.push(
-        h('rect', { key: 'bar-v', x: 58, y: 31, width: 4, height: 44, fill: theme.wallLow }),
-        h('rect', { key: 'bar-h', x: 31, y: 51, width: 60, height: 3, fill: theme.wallLow }),
-        h('rect', { key: 'sill', x: 22, y: 80, width: 78, height: 6, fill: theme.trim, stroke: OFFICE_OUTLINE, strokeWidth: 2 }))
+        h('rect', { key: 'bar-v', x: 53, y: 21, width: 4, height: 38, fill: theme.wallLow }),
+        h('rect', { key: 'bar-h', x: 29, y: 37, width: 52, height: 3, fill: theme.wallLow }),
+        h('rect', { key: 'sill', x: 20, y: 62, width: 70, height: 6, fill: theme.trim, stroke: OFFICE_OUTLINE, strokeWidth: 2 }))
       nodes.push(h('g', { key: 'window' }, windowChildren))
 
       const boardChildren = [
-        h('rect', { key: 'frame', x: 150, y: 24, width: 104, height: 64, fill: OFFICE_WOOD_DARK, stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
-        h('rect', { key: 'inner', x: 155, y: 29, width: 94, height: 54, fill: theme.board }),
+        h('rect', { key: 'frame', x: 148, y: 14, width: 96, height: 58, fill: OFFICE_WOOD_DARK, stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+        h('rect', { key: 'inner', x: 153, y: 19, width: 86, height: 48, fill: theme.board }),
       ]
       if (status === 'todo') {
         const notes = [
-          { x: 160, y: 34, fill: '#ffe08a' },
-          { x: 183, y: 34, fill: '#ffb8c6' },
-          { x: 206, y: 34, fill: '#b8e6ff' },
-          { x: 229, y: 34, fill: '#c7f2ca' },
+          { x: 157, y: 24, fill: '#ffe08a' },
+          { x: 178, y: 24, fill: '#ffb8c6' },
+          { x: 199, y: 24, fill: '#b8e6ff' },
+          { x: 220, y: 24, fill: '#c7f2ca' },
         ]
         notes.forEach((note, index) => {
           boardChildren.push(
-            h('rect', { key: `note-${index}`, x: note.x, y: note.y, width: 20, height: 20, fill: note.fill }),
-            h('rect', { key: `pin-${index}`, x: note.x + 9, y: note.y + 2, width: 2, height: 2, fill: OFFICE_OUTLINE }))
+            h('rect', { key: `note-${index}`, x: note.x, y: note.y, width: 18, height: 18, fill: note.fill }),
+            h('rect', { key: `pin-${index}`, x: note.x + 8, y: note.y + 2, width: 2, height: 2, fill: OFFICE_OUTLINE }))
         })
       } else if (status === 'doing') {
         const bars = [
-          { x: 161, height: 17, fill: '#6fb1e6' },
-          { x: 174, height: 25, fill: '#69c38c' },
-          { x: 187, height: 11, fill: '#f0bf61' },
-          { x: 200, height: 21, fill: '#9a83d6' },
-          { x: 213, height: 29, fill: '#e07b71' },
-          { x: 226, height: 19, fill: '#5ec5bd' },
+          { x: 159, height: 13, fill: '#6fb1e6' },
+          { x: 171, height: 20, fill: '#69c38c' },
+          { x: 183, height: 9, fill: '#f0bf61' },
+          { x: 195, height: 17, fill: '#9a83d6' },
+          { x: 207, height: 23, fill: '#e07b71' },
+          { x: 219, height: 15, fill: '#5ec5bd' },
         ]
-        boardChildren.push(h('rect', { key: 'baseline', x: 158, y: 78, width: 88, height: 2, fill: '#b8c8d8' }))
+        boardChildren.push(h('rect', { key: 'baseline', x: 157, y: 60, width: 78, height: 2, fill: '#b8c8d8' }))
         bars.forEach((bar, index) => boardChildren.push(
-          h('rect', { key: `bar-${index}`, x: bar.x, y: 78 - bar.height, width: 9, height: bar.height, fill: bar.fill })))
+          h('rect', { key: `bar-${index}`, x: bar.x, y: 60 - bar.height, width: 8, height: bar.height, fill: bar.fill })))
       } else if (status === 'done') {
         for (let index = 0; index < 3; index += 1) {
-          const x = 160 + index * 25
+          const x = 159 + index * 25
           boardChildren.push(
-            h('rect', { key: `tile-${index}`, x, y: 34, width: 22, height: 22, fill: '#d3f4da', stroke: '#7cc18d', strokeWidth: 2 }),
-            h('rect', { key: `check-a-${index}`, x: x + 4, y: 45, width: 4, height: 4, fill: '#3d8d5d' }),
-            h('rect', { key: `check-b-${index}`, x: x + 8, y: 49, width: 4, height: 4, fill: '#3d8d5d' }),
-            h('rect', { key: `check-c-${index}`, x: x + 12, y: 41, width: 4, height: 4, fill: '#3d8d5d' }))
+            h('rect', { key: `tile-${index}`, x, y: 24, width: 20, height: 20, fill: '#d3f4da', stroke: '#7cc18d', strokeWidth: 2 }),
+            h('rect', { key: `check-a-${index}`, x: x + 4, y: 34, width: 4, height: 4, fill: '#3d8d5d' }),
+            h('rect', { key: `check-b-${index}`, x: x + 8, y: 38, width: 4, height: 4, fill: '#3d8d5d' }),
+            h('rect', { key: `check-c-${index}`, x: x + 12, y: 30, width: 4, height: 4, fill: '#3d8d5d' }))
         }
-        boardChildren.push(h('rect', { key: 'done-line', x: 160, y: 68, width: 84, height: 3, fill: '#b5dcc0' }))
+        boardChildren.push(h('rect', { key: 'done-line', x: 159, y: 52, width: 74, height: 3, fill: '#b5dcc0' }))
       } else {
         boardChildren.push(
-          h('rect', { key: 'clock-frame', x: 184, y: 34, width: 36, height: 36, fill: '#f7f2ff', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
-          h('rect', { key: 'tick-top', x: 201, y: 37, width: 2, height: 4, fill: '#7a6a9c' }),
-          h('rect', { key: 'tick-bottom', x: 201, y: 63, width: 2, height: 4, fill: '#7a6a9c' }),
-          h('rect', { key: 'tick-left', x: 187, y: 51, width: 4, height: 2, fill: '#7a6a9c' }),
-          h('rect', { key: 'tick-right', x: 213, y: 51, width: 4, height: 2, fill: '#7a6a9c' }),
-          h('rect', { key: 'hand-v', x: 201, y: 42, width: 2, height: 13, fill: OFFICE_OUTLINE }),
-          h('rect', { key: 'hand-h', x: 202, y: 54, width: 10, height: 2, fill: OFFICE_OUTLINE }))
+          h('rect', { key: 'clock-frame', x: 181, y: 21, width: 34, height: 34, fill: '#f7f2ff', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+          h('rect', { key: 'tick-top', x: 197, y: 24, width: 2, height: 4, fill: '#7a6a9c' }),
+          h('rect', { key: 'tick-bottom', x: 197, y: 48, width: 2, height: 4, fill: '#7a6a9c' }),
+          h('rect', { key: 'tick-left', x: 184, y: 36, width: 4, height: 2, fill: '#7a6a9c' }),
+          h('rect', { key: 'tick-right', x: 210, y: 36, width: 4, height: 2, fill: '#7a6a9c' }),
+          h('rect', { key: 'hand-v', x: 197, y: 29, width: 2, height: 12, fill: OFFICE_OUTLINE }),
+          h('rect', { key: 'hand-h', x: 198, y: 40, width: 9, height: 2, fill: OFFICE_OUTLINE }))
       }
       nodes.push(h('g', { key: 'board' }, boardChildren))
 
+      if (night) {
+        nodes.push(h('g', { key: 'night-art' },
+          h('rect', { x: 104, y: 16, width: 28, height: 32, fill: OFFICE_WOOD_DARK, stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
+          h('rect', { x: 108, y: 20, width: 20, height: 24, fill: '#1c2740' }),
+          h('rect', { x: 118, y: 25, width: 7, height: 7, fill: '#f6e8a6' }),
+          h('rect', { x: 121, y: 27, width: 3, height: 3, fill: '#1c2740' }),
+          h('rect', { x: 112, y: 24, width: 1.5, height: 1.5, fill: '#dfe9ff' }),
+          h('rect', { x: 123, y: 36, width: 1.5, height: 1.5, fill: '#dfe9ff' }),
+          h('rect', { x: 112, y: 38, width: 1.5, height: 1.5, fill: '#dfe9ff' })))
+      } else {
+        nodes.push(h('g', { key: 'wall-clock' },
+          h('rect', { x: 104, y: 18, width: 26, height: 26, fill: '#f7f2ff', stroke: OFFICE_OUTLINE, strokeWidth: 2.5 }),
+          h('rect', { x: 116, y: 20, width: 2, height: 4, fill: '#7a6a9c' }),
+          h('rect', { x: 116, y: 38, width: 2, height: 4, fill: '#7a6a9c' }),
+          h('rect', { x: 106, y: 30, width: 4, height: 2, fill: '#7a6a9c' }),
+          h('rect', { x: 124, y: 30, width: 4, height: 2, fill: '#7a6a9c' }),
+          h('rect', { x: 116, y: 23, width: 2, height: 9, fill: OFFICE_OUTLINE }),
+          h('rect', { x: 117, y: 30, width: 7, height: 2, fill: OFFICE_OUTLINE })))
+      }
+
+      const shelfChildren = [
+        h('rect', { key: 'plank', x: 94, y: 62, width: 52, height: 4, fill: OFFICE_WOOD_DARK, stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+        h('rect', { key: 'bracket-l', x: 98, y: 66, width: 2, height: 8, fill: OFFICE_WOOD_DARK }),
+        h('rect', { key: 'bracket-r', x: 140, y: 66, width: 2, height: 8, fill: OFFICE_WOOD_DARK }),
+        h('rect', { key: 'book-0', x: 98, y: 53, width: 3, height: 9, fill: '#6f9fe0' }),
+        h('rect', { key: 'book-1', x: 102, y: 55, width: 3, height: 7, fill: '#e07b71' }),
+        h('rect', { key: 'book-2', x: 106, y: 51, width: 4, height: 11, fill: '#69c38c' }),
+        h('rect', { key: 'book-3', x: 111, y: 54, width: 3, height: 8, fill: '#f0bf61' }),
+        h('rect', { key: 'shelf-pot', x: 119, y: 56, width: 8, height: 6, fill: '#c47a52' }),
+        h('rect', { key: 'shelf-leaf-0', x: 118, y: 50, width: 4, height: 7, fill: '#4f9362' }),
+        h('rect', { key: 'shelf-leaf-1', x: 123, y: 49, width: 5, height: 8, fill: '#69b37f' }),
+        h('rect', { key: 'shelf-leaf-2', x: 121, y: 46, width: 3, height: 7, fill: '#356f49' }),
+      ]
+      if (status === 'todo') {
+        shelfChildren.push(
+          h('rect', { key: 'duck-body', x: 132, y: 57, width: 8, height: 5, fill: '#ffd166' }),
+          h('rect', { key: 'duck-head', x: 136, y: 53, width: 5, height: 5, fill: '#ffd166' }),
+          h('rect', { key: 'duck-beak', x: 140, y: 56, width: 2, height: 1, fill: '#f08a3c' }),
+          h('rect', { key: 'duck-eye', x: 138, y: 55, width: 1, height: 1, fill: '#332a3d' }))
+      } else if (status === 'doing') {
+        shelfChildren.push(
+          h('rect', { key: 'shelf-robot-antenna', x: 137, y: 49, width: 1, height: 4, fill: '#56617a' }),
+          h('rect', { key: 'shelf-robot-tip', x: 136, y: 48, width: 3, height: 1, fill: '#ff7a7a' }),
+          h('rect', { key: 'shelf-robot-head', x: 133, y: 53, width: 9, height: 9, fill: '#9fb3cc', stroke: OFFICE_OUTLINE, strokeWidth: 1.2 }),
+          h('rect', { key: 'shelf-robot-eye-l', x: 135, y: 56, width: 2, height: 2, fill: '#4fd6ff' }),
+          h('rect', { key: 'shelf-robot-eye-r', x: 139, y: 56, width: 2, height: 2, fill: '#4fd6ff' }),
+          h('rect', { key: 'shelf-robot-mouth', x: 136, y: 59, width: 4, height: 1, fill: '#56617a' }))
+      } else if (status === 'done') {
+        shelfChildren.push(
+          h('rect', { key: 'shelf-trophy-handle-l', x: 132, y: 51, width: 2, height: 3, fill: '#f0b84a' }),
+          h('rect', { key: 'shelf-trophy-handle-r', x: 141, y: 51, width: 2, height: 3, fill: '#f0b84a' }),
+          h('rect', { key: 'shelf-trophy-cup', x: 134, y: 49, width: 7, height: 7, fill: '#ffd166', stroke: OFFICE_OUTLINE, strokeWidth: 1 }),
+          h('rect', { key: 'shelf-trophy-stem', x: 136, y: 56, width: 3, height: 3, fill: '#e0a93a' }),
+          h('rect', { key: 'shelf-trophy-base', x: 134, y: 59, width: 7, height: 3, fill: '#c98a2e' }),
+          h('rect', { key: 'shelf-trophy-spark', x: 136, y: 51, width: 2, height: 2, fill: '#fff7d6' }))
+      } else {
+        shelfChildren.push(
+          h('rect', { key: 'shelf-candle-glow', x: 133, y: 46, width: 10, height: 12, fill: '#ffe9a8', opacity: 0.22 }),
+          h('rect', { key: 'shelf-candle-flame', x: 137, y: 49, width: 2, height: 4, fill: '#ffd166' }),
+          h('rect', { key: 'shelf-candle-body', x: 134, y: 54, width: 8, height: 8, fill: '#e8d9ff', stroke: OFFICE_OUTLINE, strokeWidth: 1.2 }),
+          h('rect', { key: 'shelf-candle-wax', x: 135, y: 55, width: 2, height: 2, fill: '#fffdf5' }))
+      }
+      nodes.push(h('g', { key: 'shelf' }, shelfChildren))
+
       if (status === 'done') {
-        const flags = [h('rect', { key: 'bunting-line', x: 16, y: 14, width: 248, height: 2, fill: OFFICE_OUTLINE, opacity: 0.55 })]
+        const flags = [h('rect', { key: 'bunting-line', x: 16, y: 8, width: 248, height: 2, fill: OFFICE_OUTLINE, opacity: 0.5 })]
         for (let index = 0; index < 10; index += 1) {
           const x = 20 + index * 24
           const fill = ['#f0bf61', '#e07b71', '#7fc28c', '#7fb8e6', '#b79ce2'][index % 5]
           flags.push(
-            h('rect', { key: `flag-${index}`, x, y: 16, width: 12, height: 8, fill }),
-            h('rect', { key: `flag-tip-${index}`, x: x + 3, y: 24, width: 6, height: 3, fill }))
+            h('rect', { key: `flag-${index}`, x, y: 10, width: 12, height: 5, fill }),
+            h('rect', { key: `flag-tip-${index}`, x: x + 4, y: 15, width: 4, height: 1, fill }))
         }
         nodes.push(h('g', { key: 'bunting' }, flags))
       }
 
       if (status === 'todo') {
         nodes.push(h('g', { key: 'cooler' },
-          h('rect', { x: 18, y: 144, width: 20, height: 46, fill: '#eef2f6', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
-          h('rect', { x: 22, y: 128, width: 12, height: 18, fill: '#8fd3ff', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
-          h('rect', { x: 24, y: 156, width: 8, height: 5, fill: '#a8b7c6' }),
-          h('rect', { x: 25, y: 174, width: 6, height: 4, fill: '#7d8c9d' })))
+          h('rect', { x: 16, y: 116, width: 22, height: 42, fill: '#eef2f6', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+          h('rect', { x: 21, y: 102, width: 12, height: 16, fill: '#8fd3ff', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
+          h('rect', { x: 24, y: 99, width: 6, height: 3, fill: '#7da9c7' }),
+          h('rect', { x: 22, y: 128, width: 8, height: 5, fill: '#a8b7c6' }),
+          h('rect', { x: 25, y: 136, width: 3, height: 4, fill: '#7d8c9d' })))
+        nodes.push(h('g', { key: 'snack-table' },
+          h('rect', { x: 67, y: 144, width: 3, height: 14, fill: OFFICE_DESK_DARK }),
+          h('rect', { x: 90, y: 144, width: 3, height: 14, fill: OFFICE_DESK_DARK }),
+          h('rect', { x: 64, y: 140, width: 32, height: 4, fill: OFFICE_DESK, stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 64, y: 140, width: 32, height: 1, fill: '#e2a975' }),
+          h('rect', { x: 68, y: 130, width: 16, height: 10, fill: '#f7c6d4', stroke: OFFICE_OUTLINE, strokeWidth: 1.2 }),
+          h('rect', { x: 68, y: 130, width: 16, height: 3, fill: '#fbe0e8' }),
+          h('rect', { x: 70, y: 133, width: 4, height: 4, fill: '#f5d9a0' }),
+          h('rect', { x: 71, y: 134, width: 2, height: 2, fill: '#f7c6d4' }),
+          h('rect', { x: 77, y: 133, width: 4, height: 4, fill: '#f5d9a0' }),
+          h('rect', { x: 78, y: 134, width: 2, height: 2, fill: '#f7c6d4' }),
+          h('rect', { x: 86, y: 134, width: 5, height: 6, fill: '#ffffff', stroke: OFFICE_OUTLINE, strokeWidth: 1 }),
+          h('rect', { x: 86, y: 134, width: 5, height: 1, fill: '#7a4b2a' }),
+          h('rect', { x: 91, y: 135, width: 2, height: 3, fill: '#ffffff', stroke: OFFICE_OUTLINE, strokeWidth: 1 })))
         nodes.push(h('g', { key: 'boxes' },
-          h('rect', { x: 236, y: 152, width: 28, height: 18, fill: '#c9935f', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
-          h('rect', { x: 241, y: 158, width: 18, height: 2, fill: '#a97647' }),
-          h('rect', { x: 242, y: 170, width: 22, height: 16, fill: '#d7a36d', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
-          h('rect', { x: 247, y: 176, width: 12, height: 2, fill: '#b78352' })))
+          h('rect', { x: 240, y: 142, width: 24, height: 16, fill: '#c9935f', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
+          h('rect', { x: 249, y: 142, width: 4, height: 16, fill: '#e6c08f', opacity: 0.65 }),
+          h('rect', { x: 246, y: 128, width: 18, height: 14, fill: '#d7a36d', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
+          h('rect', { x: 250, y: 133, width: 8, height: 4, fill: '#f5e3c4' })))
+        nodes.push(officeCatNode(242, 116, { fur: '#e8a25c', dark: '#b9733c', belly: '#f7d9ad', eye: '#4e7a3a' }, true, 'cat'))
       } else if (status === 'doing') {
-        nodes.push(h('g', { key: 'server' },
-          h('rect', { x: 236, y: 116, width: 32, height: 74, fill: '#364158', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
-          h('rect', { x: 241, y: 122, width: 22, height: 14, fill: '#263146' }),
-          h('rect', { className: 'dsh-tb-office-led', x: 244, y: 126, width: 4, height: 4, fill: '#61e39e' }),
-          h('rect', { className: 'dsh-tb-office-led', x: 253, y: 126, width: 4, height: 4, fill: '#ffcf5c', style: { animationDelay: '-0.6s' } }),
-          h('rect', { x: 241, y: 144, width: 22, height: 14, fill: '#263146' }),
-          h('rect', { className: 'dsh-tb-office-led', x: 244, y: 148, width: 4, height: 4, fill: '#ff8c7a', style: { animationDelay: '-1.1s' } }),
-          h('rect', { x: 253, y: 148, width: 4, height: 4, fill: '#8fc8ff' }),
-          h('rect', { x: 241, y: 166, width: 22, height: 14, fill: '#263146' }),
-          h('rect', { className: 'dsh-tb-office-led', x: 244, y: 170, width: 4, height: 4, fill: '#61e39e', style: { animationDelay: '-0.3s' } }),
-          h('rect', { x: 253, y: 170, width: 4, height: 4, fill: '#ffcf5c' })))
         nodes.push(h('g', { key: 'printer' },
-          h('rect', { x: 18, y: 158, width: 26, height: 30, fill: '#c8ccd6', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
-          h('rect', { x: 22, y: 152, width: 18, height: 6, fill: '#f5f2ea', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
-          h('rect', { x: 23, y: 166, width: 16, height: 3, fill: '#7c8798' }),
-          h('rect', { className: 'dsh-tb-office-led', x: 37, y: 162, width: 3, height: 3, fill: '#61e39e' })))
+          h('rect', { x: 16, y: 128, width: 26, height: 30, fill: '#c8ccd6', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
+          h('rect', { x: 20, y: 122, width: 18, height: 6, fill: '#f5f2ea', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 21, y: 138, width: 16, height: 3, fill: '#7c8798' }),
+          h('rect', { className: 'dsh-tb-office-led', x: 36, y: 134, width: 3, height: 3, fill: '#61e39e' })))
+        nodes.push(h('g', { key: 'coffee' },
+          h('rect', { x: 63, y: 144, width: 3, height: 14, fill: OFFICE_DESK_DARK }),
+          h('rect', { x: 88, y: 144, width: 3, height: 14, fill: OFFICE_DESK_DARK }),
+          h('rect', { x: 60, y: 140, width: 34, height: 4, fill: OFFICE_DESK, stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 60, y: 140, width: 34, height: 1, fill: '#e2a975' }),
+          h('rect', { x: 64, y: 124, width: 13, height: 16, fill: '#3a4254', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 64, y: 124, width: 13, height: 3, fill: '#56617a' }),
+          h('rect', { x: 69, y: 134, width: 3, height: 3, fill: '#1f2535' }),
+          h('rect', { x: 74, y: 128, width: 2, height: 2, fill: '#ff7a7a' }),
+          h('rect', { x: 74, y: 131, width: 2, height: 2, fill: '#61e39e' }),
+          h('rect', { x: 68, y: 136, width: 5, height: 4, fill: '#ffffff', stroke: OFFICE_OUTLINE, strokeWidth: 1 }),
+          h('rect', { x: 84, y: 134, width: 5, height: 6, fill: '#ffffff', stroke: OFFICE_OUTLINE, strokeWidth: 1 }),
+          h('rect', { x: 84, y: 134, width: 5, height: 1, fill: '#7a4b2a' }),
+          h('rect', { x: 89, y: 135, width: 2, height: 3, fill: '#ffffff', stroke: OFFICE_OUTLINE, strokeWidth: 1 }),
+          h('rect', { x: 68, y: 120, width: 2, height: 2, fill: '#ffffff', opacity: 0.45 }),
+          h('rect', { x: 72, y: 118, width: 2, height: 2, fill: '#ffffff', opacity: 0.3 })))
+        nodes.push(h('g', { key: 'robot' },
+          h('rect', { x: 103, y: 134, width: 3, height: 2, fill: '#ff7a7a' }),
+          h('rect', { x: 104, y: 136, width: 1, height: 4, fill: '#56617a' }),
+          h('rect', { x: 100, y: 140, width: 9, height: 7, fill: '#c6d6e8', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 102, y: 142, width: 2, height: 2, fill: '#4fd6ff' }),
+          h('rect', { x: 106, y: 142, width: 2, height: 2, fill: '#4fd6ff' }),
+          h('rect', { x: 99, y: 146, width: 11, height: 9, fill: '#9fb3cc', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 97, y: 148, width: 2, height: 5, fill: '#7f92aa' }),
+          h('rect', { x: 110, y: 148, width: 2, height: 5, fill: '#7f92aa' }),
+          h('rect', { x: 100, y: 155, width: 4, height: 3, fill: '#56617a' }),
+          h('rect', { x: 105, y: 155, width: 4, height: 3, fill: '#56617a' })))
+        nodes.push(h('g', { key: 'server' },
+          h('rect', { x: 238, y: 106, width: 30, height: 52, fill: '#364158', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+          h('rect', { x: 242, y: 112, width: 22, height: 11, fill: '#263146' }),
+          h('rect', { x: 242, y: 126, width: 22, height: 11, fill: '#263146' }),
+          h('rect', { x: 242, y: 140, width: 22, height: 11, fill: '#263146' }),
+          h('rect', { className: 'dsh-tb-office-led', x: 245, y: 115, width: 4, height: 4, fill: '#61e39e' }),
+          h('rect', { className: 'dsh-tb-office-led', x: 253, y: 115, width: 4, height: 4, fill: '#ffcf5c', style: { animationDelay: '-0.6s' } }),
+          h('rect', { className: 'dsh-tb-office-led', x: 245, y: 129, width: 4, height: 4, fill: '#ff8c7a', style: { animationDelay: '-1.1s' } }),
+          h('rect', { x: 253, y: 129, width: 4, height: 4, fill: '#8fc8ff' }),
+          h('rect', { className: 'dsh-tb-office-led', x: 245, y: 143, width: 4, height: 4, fill: '#61e39e', style: { animationDelay: '-0.3s' } }),
+          h('rect', { x: 253, y: 143, width: 4, height: 4, fill: '#ffcf5c' })))
+        nodes.push(officeCatNode(244, 92, { fur: '#d9d4cc', dark: '#9c958c', belly: '#f7f4ee', eye: '#4e7a3a' }, false, 'cat'))
       } else if (status === 'done') {
         const leaf = ['#4f9362', '#356f49']
         nodes.push(h('g', { key: 'plant' },
-          h('rect', { x: 18, y: 168, width: 22, height: 22, fill: '#b06f4d', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
-          h('rect', { x: 22, y: 174, width: 14, height: 3, fill: '#8a5139' }),
-          h('rect', { x: 26, y: 146, width: 5, height: 22, fill: leaf[1] }),
-          h('rect', { x: 16, y: 152, width: 12, height: 8, fill: leaf[0] }),
-          h('rect', { x: 30, y: 142, width: 12, height: 9, fill: leaf[0] }),
-          h('rect', { x: 22, y: 140, width: 10, height: 10, fill: leaf[1] }),
-          h('rect', { x: 32, y: 158, width: 10, height: 7, fill: leaf[1] })))
+          h('rect', { x: 16, y: 136, width: 22, height: 22, fill: '#b06f4d', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+          h('rect', { x: 20, y: 142, width: 14, height: 3, fill: '#8a5139' }),
+          h('rect', { x: 25, y: 114, width: 4, height: 22, fill: leaf[1] }),
+          h('rect', { x: 14, y: 122, width: 12, height: 8, fill: leaf[0] }),
+          h('rect', { x: 28, y: 112, width: 12, height: 9, fill: leaf[0] }),
+          h('rect', { x: 20, y: 108, width: 10, height: 10, fill: leaf[1] }),
+          h('rect', { x: 30, y: 128, width: 10, height: 7, fill: leaf[1] })))
         nodes.push(h('g', { key: 'printer' },
-          h('rect', { x: 234, y: 158, width: 32, height: 30, fill: '#d3d7df', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
-          h('rect', { x: 239, y: 152, width: 22, height: 6, fill: '#f5f2ea', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
-          h('rect', { x: 240, y: 166, width: 20, height: 3, fill: '#7c8798' }),
-          h('rect', { className: 'dsh-tb-office-led', x: 258, y: 162, width: 3, height: 3, fill: '#61e39e' })))
+          h('rect', { x: 236, y: 128, width: 30, height: 30, fill: '#d3d7df', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
+          h('rect', { x: 240, y: 122, width: 22, height: 6, fill: '#f5f2ea', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 241, y: 138, width: 20, height: 3, fill: '#7c8798' }),
+          h('rect', { className: 'dsh-tb-office-led', x: 258, y: 134, width: 3, height: 3, fill: '#61e39e' })))
+        nodes.push(h('g', { key: 'trophy' },
+          h('rect', { x: 98, y: 146, width: 26, height: 3, fill: '#8a5a38' }),
+          h('rect', { x: 100, y: 149, width: 22, height: 9, fill: '#5a3f2e', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
+          h('rect', { x: 103, y: 129, width: 3, height: 3, fill: '#f0b84a' }),
+          h('rect', { x: 116, y: 129, width: 3, height: 3, fill: '#f0b84a' }),
+          h('rect', { x: 106, y: 126, width: 10, height: 10, fill: '#ffd166', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 110, y: 129, width: 2, height: 2, fill: '#fff7d6' }),
+          h('rect', { x: 109, y: 136, width: 4, height: 5, fill: '#e0a93a' }),
+          h('rect', { x: 105, y: 141, width: 12, height: 4, fill: '#c98a2e' })))
+        const confetti = [
+          { x: 84, y: 118, w: 3, h: 2, fill: '#e07b71' }, { x: 90, y: 134, w: 2, h: 3, fill: '#7fb8e6' },
+          { x: 94, y: 150, w: 3, h: 2, fill: '#f0bf61' }, { x: 126, y: 116, w: 2, h: 3, fill: '#b79ce2' },
+          { x: 130, y: 132, w: 3, h: 2, fill: '#7fc28c' }, { x: 140, y: 120, w: 2, h: 2, fill: '#e07b71' },
+          { x: 146, y: 142, w: 3, h: 2, fill: '#f0bf61' }, { x: 152, y: 130, w: 2, h: 3, fill: '#7fb8e6' },
+          { x: 136, y: 152, w: 3, h: 2, fill: '#b79ce2' }, { x: 116, y: 112, w: 2, h: 2, fill: '#7fc28c' },
+          { x: 74, y: 154, w: 3, h: 2, fill: '#f0bf61' }, { x: 160, y: 154, w: 2, h: 2, fill: '#e07b71' },
+        ]
+        nodes.push(h('g', { key: 'confetti' }, confetti.map((piece, index) => h('rect', {
+          key: `confetti-${index}`, x: piece.x, y: piece.y, width: piece.w, height: piece.h, fill: piece.fill,
+          transform: `rotate(${(index % 3) * 28 - 28} ${piece.x + piece.w / 2} ${piece.y + piece.h / 2})`,
+        }))))
+        nodes.push(officeCatNode(242, 114, { fur: '#3b3b4a', dark: '#22222d', belly: '#f5f0e6', eye: '#ffd166' }, false, 'cat'))
       } else {
         const leaf = ['#6d7fa8', '#4b5a84']
         nodes.push(h('g', { key: 'plant' },
-          h('rect', { x: 18, y: 168, width: 22, height: 22, fill: '#b06f4d', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
-          h('rect', { x: 22, y: 174, width: 14, height: 3, fill: '#8a5139' }),
-          h('rect', { x: 26, y: 146, width: 5, height: 22, fill: leaf[1] }),
-          h('rect', { x: 16, y: 152, width: 12, height: 8, fill: leaf[0] }),
-          h('rect', { x: 30, y: 142, width: 12, height: 9, fill: leaf[0] }),
-          h('rect', { x: 22, y: 140, width: 10, height: 10, fill: leaf[1] }),
-          h('rect', { x: 32, y: 158, width: 10, height: 7, fill: leaf[1] })))
+          h('rect', { x: 16, y: 136, width: 22, height: 22, fill: '#b06f4d', stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+          h('rect', { x: 20, y: 142, width: 14, height: 3, fill: '#8a5139' }),
+          h('rect', { x: 25, y: 114, width: 4, height: 22, fill: leaf[1] }),
+          h('rect', { x: 14, y: 122, width: 12, height: 8, fill: leaf[0] }),
+          h('rect', { x: 28, y: 112, width: 12, height: 9, fill: leaf[0] }),
+          h('rect', { x: 20, y: 108, width: 10, height: 10, fill: leaf[1] }),
+          h('rect', { x: 30, y: 128, width: 10, height: 7, fill: leaf[1] })))
+        nodes.push(h('g', { key: 'lamp' },
+          h('rect', { x: 42, y: 112, width: 28, height: 20, fill: '#ffe9a8', opacity: 0.16 }),
+          h('rect', { x: 48, y: 154, width: 14, height: 4, fill: '#5a4a7a', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 54, y: 122, width: 2.5, height: 32, fill: '#7a6a9c' }),
+          h('rect', { x: 46, y: 110, width: 18, height: 14, fill: '#ffe9a8', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
+          h('rect', { x: 50, y: 114, width: 2, height: 8, fill: '#f0d27a', opacity: 0.6 }),
+          h('rect', { x: 58, y: 114, width: 2, height: 8, fill: '#f0d27a', opacity: 0.6 })))
+        nodes.push(h('g', { key: 'beanbag', transform: 'translate(90 136)' },
+          h('rect', { x: 0, y: 10, width: 36, height: 12, fill: '#5d4c80', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 4, y: 6, width: 28, height: 8, fill: '#75629f' }),
+          h('rect', { x: 8, y: 3, width: 20, height: 6, fill: '#8b76b8' }),
+          h('rect', { x: 12, y: 5, width: 12, height: 5, fill: '#c9b8ef' }),
+          h('rect', { x: 16, y: 1, width: 9, height: 4, fill: '#f0e6c8', stroke: OFFICE_OUTLINE, strokeWidth: 1 }),
+          h('rect', { x: 18, y: 1, width: 1, height: 4, fill: '#c9b27e' }),
+          h('rect', { x: 17, y: 6, width: 2, height: 2, fill: '#fff7d6' })))
         nodes.push(h('g', { key: 'cabinet' },
-          h('rect', { x: 234, y: 142, width: 30, height: 48, fill: '#9b8fb8', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
-          h('rect', { x: 238, y: 148, width: 22, height: 11, fill: '#b5a9d1', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
-          h('rect', { x: 238, y: 164, width: 22, height: 11, fill: '#b5a9d1', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
-          h('rect', { x: 238, y: 180, width: 22, height: 6, fill: '#b5a9d1', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
-          h('rect', { x: 247, y: 152, width: 4, height: 2, fill: OFFICE_OUTLINE }),
-          h('rect', { x: 247, y: 168, width: 4, height: 2, fill: OFFICE_OUTLINE })))
+          h('rect', { x: 238, y: 112, width: 28, height: 46, fill: '#9b8fb8', stroke: OFFICE_OUTLINE, strokeWidth: 2 }),
+          h('rect', { x: 242, y: 117, width: 20, height: 11, fill: '#b5a9d1', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 242, y: 132, width: 20, height: 11, fill: '#b5a9d1', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 242, y: 147, width: 20, height: 7, fill: '#b5a9d1', stroke: OFFICE_OUTLINE, strokeWidth: 1.5 }),
+          h('rect', { x: 250, y: 121, width: 4, height: 2, fill: OFFICE_OUTLINE }),
+          h('rect', { x: 250, y: 136, width: 4, height: 2, fill: OFFICE_OUTLINE })))
+        nodes.push(officeCatNode(242, 100, { fur: '#8f93a8', dark: '#64687c', belly: '#d9dce8', eye: '#4e7a3a' }, true, 'cat'))
       }
       return nodes
     }
 
-    function officeWorkstationRow(rowIndex, grid, status, theme) {
+    function officeWorkstationRow(rowIndex, grid, status, theme, rowItems) {
       const y = grid.startY + (rowIndex + 0.5) * grid.cellH
       const left = grid.startX
       const width = grid.cols * grid.cellW
+      const scale = grid.scale
+      const deskTop = -5 * scale
+      const deskHeight = -deskTop
+      const monitorHeight = Math.min(8.5, Math.max(7, 5 * scale))
+      const monitorWidth = Math.min(12.5, Math.max(10, 7.8 * scale))
+      const monitorTop = deskTop - 1.5 - monitorHeight
+      const keyboardWidth = Math.min(9.5, Math.max(7, 6 * scale))
       const nodes = [
-        h('rect', { key: 'desk-shadow', x: left + 1, y: y - 2, width: width - 2, height: 5, fill: 'rgba(45,32,35,0.18)' }),
-        h('rect', { key: 'desk', x: left, y: y - 5, width, height: 4, fill: OFFICE_DESK, stroke: OFFICE_OUTLINE, strokeWidth: 1.2 }),
-        h('rect', { key: 'desk-top', x: left, y: y - 5, width, height: 1, fill: '#e2a975' }),
-        h('rect', { key: 'leg-left', x: left + 2, y: y - 1, width: 2, height: 4, fill: OFFICE_DESK_DARK }),
-        h('rect', { key: 'leg-right', x: left + width - 4, y: y - 1, width: 2, height: 4, fill: OFFICE_DESK_DARK }),
+        h('rect', { key: 'desk-shadow', x: left + 1, y: -0.5, width: width - 2, height: 4, fill: 'rgba(45,32,35,0.2)' }),
+        h('rect', { key: 'desk', x: left, y: deskTop, width, height: deskHeight, fill: OFFICE_DESK, stroke: OFFICE_OUTLINE, strokeWidth: 1.2 }),
+        h('rect', { key: 'desk-top', x: left, y: deskTop, width, height: Math.min(2.2, deskHeight * 0.28), fill: '#e2a975' }),
+        h('rect', { key: 'desk-edge', x: left, y: -1.6, width, height: 1.6, fill: OFFICE_DESK_DARK, opacity: 0.55 }),
       ]
-      for (let column = 0; column < grid.cols; column += 1) {
-        const cx = grid.startX + (column + 0.5) * grid.cellW
-        nodes.push(
-          h('rect', { key: `monitor-${column}`, x: cx - 4.5, y: y - 13, width: 9, height: 7, rx: 1, fill: OFFICE_MONITOR, stroke: OFFICE_OUTLINE, strokeWidth: 1 }),
-          h('rect', { key: `screen-${column}`, className: `dsh-tb-office-screen is-${status}`, x: cx - 3.3, y: y - 12.2, width: 6.6, height: 4.6, fill: theme.screen }),
-          h('rect', { key: `stand-${column}`, x: cx - 1, y: y - 6, width: 2, height: 1.5, fill: OFFICE_MONITOR_DARK }),
-          h('rect', { key: `keyboard-${column}`, x: cx - 4, y: y - 4.3, width: 8, height: 1.3, fill: '#d9d2c4' }))
-      }
       for (let column = 0; column <= grid.cols; column += 1) {
-        const dividerX = grid.startX + column * grid.cellW
-        nodes.push(h('rect', { key: `divider-${column}`, x: dividerX - 0.8, y: y - 13, width: 1.6, height: 12, fill: 'rgba(51,42,61,0.22)' }))
+        const dividerX = left + column * grid.cellW
+        nodes.push(h('rect', {
+          key: `divider-${column}`,
+          x: dividerX - 1, y: deskTop - 6, width: 2, height: deskHeight + 6,
+          fill: 'rgba(51,42,61,0.22)',
+        }))
       }
-      return h('g', { key: `workstations-${rowIndex}` }, nodes)
+      for (let column = 0; column < grid.cols; column += 1) {
+        const cx = left + (column + 0.5) * grid.cellW
+        const worker = rowItems[column]
+        const active = worker !== undefined && worker.running === true
+          && worker.pendingKind === undefined && worker.unread !== true
+        const screenWidth = monitorWidth - 2.4
+        const screenHeight = monitorHeight - 1.8
+        const screenX = cx - screenWidth / 2
+        const screenY = monitorTop + 1.2
+        nodes.push(
+          h('rect', { key: `stand-${column}`, x: cx - 1.2, y: deskTop - 1.5, width: 2.4, height: 1.5, fill: OFFICE_MONITOR_DARK }),
+          h('rect', { key: `monitor-${column}`, x: cx - monitorWidth / 2, y: monitorTop, width: monitorWidth, height: monitorHeight, rx: 1, fill: OFFICE_MONITOR, stroke: OFFICE_OUTLINE, strokeWidth: 1 }),
+          h('rect', {
+            key: `screen-${column}`,
+            className: active ? 'dsh-tb-office-screen is-lit' : 'dsh-tb-office-screen is-off',
+            x: screenX, y: screenY, width: screenWidth, height: screenHeight, rx: 0.5,
+            fill: active ? theme.screen : OFFICE_SCREEN_OFF,
+          }))
+        if (active) {
+          nodes.push(
+            h('rect', { key: `line-a-${column}`, x: screenX + 1.2, y: screenY + 1.2, width: screenWidth * 0.52, height: 0.7, fill: 'rgba(255,255,255,0.82)' }),
+            h('rect', { key: `line-b-${column}`, x: screenX + 1.2, y: screenY + 2.6, width: screenWidth * 0.34, height: 0.7, fill: 'rgba(255,255,255,0.58)' }),
+            h('rect', { key: `cursor-${column}`, x: screenX + 1.2 + screenWidth * 0.34 + 0.6, y: screenY + 2.5, width: 1, height: 0.9, fill: '#ffffff' }))
+        } else {
+          nodes.push(
+            h('rect', { key: `glare-${column}`, x: screenX + 1.4, y: screenY + 2.6, width: screenWidth * 0.24, height: 0.6, fill: 'rgba(255,255,255,0.08)' }),
+            h('rect', { key: `standby-${column}`, x: cx + monitorWidth / 2 - 2.2, y: monitorTop + monitorHeight - 1.6, width: 1, height: 1, fill: '#5a6478' }))
+        }
+        nodes.push(h('rect', {
+          key: `keyboard-${column}`,
+          x: cx - keyboardWidth / 2, y: deskTop + 1.8, width: keyboardWidth, height: 1.7, fill: '#d9d2c4',
+        }))
+      }
+      return h('g', { key: `workstations-${rowIndex}`, transform: `translate(0 ${y.toFixed(2)})` }, nodes)
     }
 
     function officeCompressedArea(extra, t) {
@@ -1760,10 +1989,10 @@ window.__ModuleLoader__.load({
             h('rect', { x: 0, y: 0, width: 16, height: 16, fill: theme.floorAlt }),
             h('rect', { x: 16, y: 16, width: 16, height: 16, fill: theme.floorAlt }))),
         h('rect', { key: 'backdrop', x: 0, y: 0, width: 280, height: 700, fill: theme.backdrop }),
-        h('rect', { key: 'wall', x: 10, y: 10, width: 260, height: 136, fill: theme.wall, stroke: OFFICE_OUTLINE, strokeWidth: 4 }),
-        h('rect', { key: 'wall-low', x: 14, y: 100, width: 252, height: 46, fill: theme.wallLow }),
-        h('rect', { key: 'trim', x: 6, y: 138, width: 268, height: 12, fill: theme.trim, stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
-        h('rect', { key: 'floor', x: 0, y: 146, width: 280, height: 548, fill: `url(#${patternId})`, stroke: OFFICE_OUTLINE, strokeWidth: 4 }),
+        h('rect', { key: 'wall', x: 8, y: 8, width: 264, height: 92, fill: theme.wall, stroke: OFFICE_OUTLINE, strokeWidth: 4 }),
+        h('rect', { key: 'wall-low', x: 12, y: 74, width: 256, height: 26, fill: theme.wallLow }),
+        h('rect', { key: 'trim', x: 4, y: 94, width: 272, height: 14, fill: theme.trim, stroke: OFFICE_OUTLINE, strokeWidth: 3 }),
+        h('rect', { key: 'floor', x: 0, y: 108, width: 280, height: 586, fill: `url(#${patternId})`, stroke: OFFICE_OUTLINE, strokeWidth: 4 }),
       ]
       elements.push(...officeColumnDecorNodes(status, theme))
       if (grid !== null) {
@@ -1773,7 +2002,7 @@ window.__ModuleLoader__.load({
           rowItems.forEach((row, columnIndex) => {
             elements.push(officeWorkerNode(row, rowStart + columnIndex, grid, onHover, onLeave))
           })
-          elements.push(officeWorkstationRow(rowIndex, grid, status, theme))
+          elements.push(officeWorkstationRow(rowIndex, grid, status, theme, rowItems))
         }
       }
       if (extra > 0) elements.push(officeCompressedArea(extra, t))
@@ -1796,7 +2025,7 @@ window.__ModuleLoader__.load({
           className: `dsh-tb-office-column-label is-${status}`,
         },
         h('span', { className: 'dsh-tb-office-zone-icon', 'data-status': status, 'aria-hidden': true },
-          h(MenuItemIcon, { kind: status, size: 14 })),
+          h(MenuItemIcon, { kind: status, size: 15 })),
         h('span', null, t(`status.${status}`)),
         h('span', { className: 'dsh-tb-office-zone-count' }, String(items.length))))
         sceneCells.push(h('div', {
