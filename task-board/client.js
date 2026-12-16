@@ -143,6 +143,9 @@ window.__ModuleLoader__.load({
       'quickCreate.newWorkspace': '新建工作区…',
       'quickCreate.worktree': '创建工作树模式',
       'quickCreate.worktreeHint': '在独立工作树中创建新分支运行，修改不会影响当前工作区目录',
+      'quickCreate.name': '会话名称（可选）',
+      'quickCreate.namePlaceholder': '留空将根据首条消息自动生成标题',
+      'quickCreate.renameError': '设置会话名称失败，请重试',
       'quickCreate.placeholder': '输入要发送给新会话的内容',
       'quickCreate.submit': '发起会话',
       'quickCreate.empty': '请输入内容或添加附件',
@@ -335,6 +338,9 @@ window.__ModuleLoader__.load({
       'quickCreate.newWorkspace': 'New workspace…',
       'quickCreate.worktree': 'Create in worktree mode',
       'quickCreate.worktreeHint': 'Create a branch in an independent worktree; changes stay out of the workspace directory',
+      'quickCreate.name': 'Session name (optional)',
+      'quickCreate.namePlaceholder': 'Leave empty to generate a title from the first message',
+      'quickCreate.renameError': 'Could not set the session name. Try again.',
       'quickCreate.placeholder': 'Message for the new session',
       'quickCreate.submit': 'Start session',
       'quickCreate.empty': 'Enter a message or add attachments',
@@ -615,6 +621,15 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-secondary); }
       .dsh-tb-continue-pending-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px;
         flex-wrap: wrap; }
+      .dsh-tb-title-button { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0;
+        margin: 0; padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: inherit;
+        font: inherit; text-align: left; cursor: pointer; }
+      .dsh-tb-title-button:hover:not(:disabled) .dsh-tb-title-text { text-decoration: underline; }
+      .dsh-tb-title-button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+      .dsh-tb-title-button:disabled { cursor: default; }
+      .dsh-tb-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dsh-tb-title-icon { display: inline-flex; align-items: center; justify-content: center; flex: none;
+        color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-model-trigger { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; height: 28px;
         box-sizing: border-box; padding: 0 4px 0 8px; border: none; border-radius: var(--dsw-radius-sm); outline: none;
         background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 13px; line-height: 20px;
@@ -5089,6 +5104,7 @@ window.__ModuleLoader__.load({
           const [quickOpen, setQuickOpen] = React.useState(false)
           const [quickWorkspaceId, setQuickWorkspaceId] = React.useState('')
           const [quickWorktree, setQuickWorktree] = React.useState(false)
+          const [quickTitle, setQuickTitle] = React.useState('')
           const [quickText, setQuickText] = React.useState('')
           const [quickFiles, setQuickFiles] = React.useState([])
           const [quickBusy, setQuickBusy] = React.useState(false)
@@ -5579,8 +5595,8 @@ window.__ModuleLoader__.load({
             }
           }
 
-          const openRename = (row) => {
-            rememberModalFocus()
+          const openRename = (row, keepFocusReturn = false) => {
+            if (!keepFocusReturn) rememberModalFocus()
             setTaskMenu(null)
             setRename({ sessionId: row.sessionId })
             setRenameValue(row.title)
@@ -6341,6 +6357,7 @@ window.__ModuleLoader__.load({
             releaseQuickPreviews()
             quickModelSelectionRef.current = null
             setQuickOpen(false)
+            setQuickTitle('')
             setQuickText('')
             setQuickFiles([])
             setQuickError(null)
@@ -6359,6 +6376,7 @@ window.__ModuleLoader__.load({
             const selected = preferred?.workspaceId ?? items[0]?.workspaceId ?? ''
             setQuickWorkspaceId(selected)
             setQuickWorktree(false)
+            setQuickTitle('')
             setQuickText('')
             setQuickFiles([])
             setQuickError(null)
@@ -6543,6 +6561,7 @@ window.__ModuleLoader__.load({
             if (quickBusy) return
             const text = quickText
             const files = quickFiles.map(item => item.file)
+            const title = quickTitle.trim()
             if (quickWorkspaceId === '') {
               setQuickError(t('quickCreate.workspaceRequired'))
               return
@@ -6623,6 +6642,17 @@ window.__ModuleLoader__.load({
                       })
                     }
                   }
+                  if (title !== '') {
+                    let renamed
+                    try {
+                      renamed = await reference.binding.session.rename(title)
+                    } catch {
+                      renamed = null
+                    }
+                    if (renamed === null || renamed === undefined || renamed.ok !== true) {
+                      throw Object.assign(new Error('session rename failed'), { code: 'rename-failed' })
+                    }
+                  }
                   const shell = conversation.input.for(reference.binding.ctx)
                   const initialized = conversation.input.requestDraftInitialization(reference.binding, {
                     prompt: text,
@@ -6665,6 +6695,7 @@ window.__ModuleLoader__.load({
               if (code === 'worktree-unavailable') setQuickError(t('quickCreate.worktreeUnavailable'))
               else if (code === 'worktree-failed') setQuickError(t('quickCreate.worktreeError'))
               else if (code === 'model-selection-failed') setQuickError(t('quickCreate.modelError'))
+              else if (code === 'rename-failed') setQuickError(t('quickCreate.renameError'))
               else if (code === 'session/writer-held') setQuickError(tModel('error.sessionInUse'))
               else setQuickError(t('quickCreate.error'))
             } finally {
@@ -7191,6 +7222,7 @@ window.__ModuleLoader__.load({
           let continueDialogView = null
           if (continueDialog !== null) {
             const continueLiveRow = allRows.find(row => row.sessionId === continueDialog.row.sessionId)
+            const continueTitle = continueLiveRow !== undefined ? continueLiveRow.title : continueDialog.row.title
             const rawContinuePending = continuePendingOf(continueDialog.row.sessionId)
             const continuePending = rawContinuePending !== undefined && rawContinuePending !== null
               && rawContinuePending !== continuePendingDone ? rawContinuePending : null
@@ -7537,9 +7569,23 @@ window.__ModuleLoader__.load({
               className: 'dsh-tb-modal dsh-tb-interaction dsh-tb-continue',
               role: 'dialog',
               'aria-modal': 'true',
-              'aria-label': continueDialog.row.title,
+              'aria-label': continueTitle,
             },
-            h('h2', null, continueDialog.row.title),
+            h('h2', null,
+              h('button', {
+                type: 'button',
+                className: 'dsh-tb-title-button',
+                disabled: continueBusy,
+                title: t('renameAction'),
+                'aria-label': `${t('renameAction')}: ${continueTitle}`,
+                onClick: () => {
+                  if (continueBusy) return
+                  openRename({ sessionId: continueDialog.row.sessionId, title: continueTitle }, true)
+                },
+              },
+              h('span', { className: 'dsh-tb-title-text' }, continueTitle),
+              h('span', { className: 'dsh-tb-title-icon', 'aria-hidden': true },
+                h(MenuItemIcon, { kind: 'rename', size: 13 })))),
             h('div', { className: 'dsh-tb-interaction-body' },
               approvalSection,
               questionSection,
@@ -7822,6 +7868,17 @@ window.__ModuleLoader__.load({
                     disabled: quickBusy,
                     onClick: () => { void createQuickWorkspace() },
                   }, t('quickCreate.newWorkspace')))),
+              h('div', null,
+                h('div', { className: 'dsh-tb-field-label' }, t('quickCreate.name')),
+                h('input', {
+                  type: 'text',
+                  className: 'dsh-tb-quick-title',
+                  value: quickTitle,
+                  disabled: quickBusy,
+                  placeholder: t('quickCreate.namePlaceholder'),
+                  'aria-label': t('quickCreate.name'),
+                  onChange: (event) => { setQuickTitle(event.target.value); setQuickError(null) },
+                })),
               quickWorkspaceId !== ''
                 ? h('label', { className: 'dsh-tb-quick-check' },
                   h('input', {
@@ -8021,9 +8078,9 @@ window.__ModuleLoader__.load({
                   STATUSES.map(renderColumn)))),
             previewTooltip,
             contextMenu,
-            renameDialog,
             interactionDialog,
             continueDialogView,
+            renameDialog,
             quickDialogView,
             officeDialog,
             imageLightbox)
