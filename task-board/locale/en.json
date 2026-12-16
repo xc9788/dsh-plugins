@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Task board",
-    "description": "Adds a Task board entry to the left sidebar and groups sessions into to do, in progress, done, and paused columns. Drag a card to change its status, use its context menu to pin, rename, continue input, mark unread, or copy the Session ID, and quickly approve or answer pending requests, archive it, see color-coded draft, working, approval-needed, and unread-completion states, check completion time, and hover for the last output, and open sessions directly."
+    "description": "Adds a Task board entry to the left sidebar and groups sessions into to do, in progress, done, and paused columns. Drag a card to change its status, use its context menu to pin, rename, continue input, mark unread, or copy the Session ID, quickly approve or answer pending requests or handle pending approvals inside the Continue conversation dialog, archive it, see color-coded draft, working, approval-needed, and unread-completion states, check completion time, and hover for the last output, and open sessions directly."
   }
 }
