@@ -142,6 +142,8 @@ window.__ModuleLoader__.load({
       'quickCreate.workspace': '工作区',
       'quickCreate.workspacePlaceholder': '选择工作区',
       'quickCreate.newWorkspace': '新建工作区…',
+      'quickCreate.workspaceFilterPlaceholder': '输入关键字筛选工作区',
+      'quickCreate.workspaceNoMatch': '没有匹配的工作区',
       'quickCreate.worktree': '创建工作树模式',
       'quickCreate.worktreeHint': '在独立工作树中创建新分支运行，修改不会影响当前工作区目录',
       'quickCreate.name': '会话名称（可选）',
@@ -180,7 +182,9 @@ window.__ModuleLoader__.load({
       'office.quickInfoShort': '检索',
       'office.quickInfoHeading': '{target} · 最近 10 条',
       'office.quickInfoEmpty': '暂无最近信息',
-      'office.quickInfoOpen': '打开会话',
+      'office.quickInfoFilterPlaceholder': '输入会话标题关键字筛选',
+      'office.quickInfoNoMatch': '没有匹配的会话',
+      'office.quickInfoOpen': '打开会话弹窗',
       'office.spotlightKicker': '对应会话',
       'office.spotlightCompressed': '该会话在压缩区，未显示在当前 {count} 个工位中',
       'office.spotlightHidden': '当前看板筛选未显示该会话',
@@ -337,6 +341,8 @@ window.__ModuleLoader__.load({
       'quickCreate.workspace': 'Workspace',
       'quickCreate.workspacePlaceholder': 'Select a workspace',
       'quickCreate.newWorkspace': 'New workspace…',
+      'quickCreate.workspaceFilterPlaceholder': 'Filter workspaces by keyword',
+      'quickCreate.workspaceNoMatch': 'No matching workspaces',
       'quickCreate.worktree': 'Create in worktree mode',
       'quickCreate.worktreeHint': 'Create a branch in an independent worktree; changes stay out of the workspace directory',
       'quickCreate.name': 'Session name (optional)',
@@ -375,7 +381,9 @@ window.__ModuleLoader__.load({
       'office.quickInfoShort': 'Info',
       'office.quickInfoHeading': '{target} · latest 10',
       'office.quickInfoEmpty': 'No recent items',
-      'office.quickInfoOpen': 'Open session',
+      'office.quickInfoFilterPlaceholder': 'Filter sessions by title',
+      'office.quickInfoNoMatch': 'No matching sessions',
+      'office.quickInfoOpen': 'Open session dialog',
       'office.spotlightKicker': 'Matching session',
       'office.spotlightCompressed': 'In the compressed area, outside the {count} shown workstations',
       'office.spotlightHidden': 'The current board filter hides this session',
@@ -433,6 +441,7 @@ window.__ModuleLoader__.load({
         background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; outline: none; }
       .dsh-tb-select:focus-visible { border-color: var(--dsw-alias-state-business-primary); }
       .dsh-tb-quick-new { flex: none; height: 32px; }
+      .dsh-tb-quick-workspace-filter { margin-bottom: 8px; }
       .dsh-tb-quick-check { display: flex; align-items: center; gap: 8px; color: var(--dsw-alias-label-primary);
         font-size: 13px; line-height: 20px; cursor: pointer; }
       .dsh-tb-quick-check input { flex: none; width: 14px; height: 14px; margin: 0; padding: 0; accent-color: var(--dsw-alias-state-business-primary); }
@@ -1061,6 +1070,11 @@ window.__ModuleLoader__.load({
         border-radius: var(--dsw-radius-md); background: var(--dsw-specific-menu); color: var(--dsw-alias-label-primary);
         box-shadow: var(--dsw-elevation-prominent); font-size: 12px; line-height: 18px; }
       .dsh-tb-office-quickpop-head { margin-bottom: 6px; padding: 0 2px; font-size: 12px; line-height: 18px; font-weight: 500; }
+      .dsh-tb-office-quickpop-filter { width: 100%; height: 28px; box-sizing: border-box; margin-bottom: 6px; padding: 0 8px;
+        border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm);
+        background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px;
+        line-height: 18px; outline: none; }
+      .dsh-tb-office-quickpop-filter:focus { border-color: var(--dsw-alias-state-business-primary); }
       .dsh-tb-office-quickpop-list { display: flex; flex-direction: column; gap: 2px; }
       .dsh-tb-office-quickpop-empty { padding: 14px 4px; text-align: center; color: var(--dsw-alias-label-tertiary); }
       .dsh-tb-office-quickpop-item { display: flex; align-items: flex-start; gap: 8px; width: 100%; box-sizing: border-box; padding: 6px;
@@ -3961,7 +3975,7 @@ window.__ModuleLoader__.load({
     }
 
     const TaskBoardOffice = React.memo(function TaskBoardOffice({
-      groups, rows, models, t, Portal, onClose, onOpenSession, onWorkerMenu, onEmptySeat, onWorkerClick,
+      groups, rows, models, t, Portal, onClose, onWorkerMenu, onEmptySeat, onWorkerClick,
       suspendKeys = false, suspended = false, dragDisabled = false, onWorkerDrop, actionError = null, onDismissActionError,
       embedded = false,
     }) {
@@ -3985,6 +3999,7 @@ window.__ModuleLoader__.load({
       onWorkerDropRef.current = onWorkerDrop
       const [hovered, setHovered] = React.useState(null)
       const [quickInfo, setQuickInfo] = React.useState(null)
+      const [quickFilter, setQuickFilter] = React.useState('')
       const [spotlight, setSpotlight] = React.useState(null)
       const [quotes, setQuotes] = React.useState([])
       const [drag, setDrag] = React.useState(null)
@@ -4016,6 +4031,7 @@ window.__ModuleLoader__.load({
           quickTimer.current = null
         }
         setQuickInfo(null)
+        setQuickFilter('')
       }, [])
       const showTooltip = React.useCallback((event, row) => {
         if (dragHandleRef.current !== null || walksRef.current.size > 0) return
@@ -4041,6 +4057,7 @@ window.__ModuleLoader__.load({
             quickTimer.current = null
           }
           setHovered(null)
+          setQuickFilter('')
           setQuickInfo({ key, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom })
         }
       }, [clearQuotes, clearSpotlight])
@@ -4055,16 +4072,17 @@ window.__ModuleLoader__.load({
         quickTimer.current = window.setTimeout(() => {
           quickTimer.current = null
           setQuickInfo(null)
+          setQuickFilter('')
         }, 160)
       }, [])
-      const openLinkedSession = React.useCallback((sessionId) => {
+      const openQuickInfoSession = React.useCallback((row) => {
         clearSpotlight()
         clearQuotes()
         hideQuickInfoNow()
         setHovered(null)
-        if (typeof onClose === 'function') onClose()
-        if (onOpenSession !== undefined) onOpenSession(sessionId)
-      }, [clearQuotes, clearSpotlight, hideQuickInfoNow, onClose, onOpenSession])
+        if (row === null || typeof row !== 'object') return
+        if (typeof onWorkerClick === 'function') onWorkerClick(row)
+      }, [clearQuotes, clearSpotlight, hideQuickInfoNow, onWorkerClick])
       const handleWorkerMenu = React.useCallback((event, row) => {
         clearSpotlight()
         clearQuotes()
@@ -4754,9 +4772,13 @@ window.__ModuleLoader__.load({
       if (quickInfo !== null) {
         const key = quickInfo.key
         const target = key === 'president' ? t('office.presidentOffice') : t(`status.${key}`)
-        const list = (key === 'president' ? (rows ?? []) : (groups[key] ?? []))
+        const allList = (key === 'president' ? (rows ?? []) : (groups[key] ?? []))
           .slice()
           .sort((left, right) => right.updatedAt - left.updatedAt)
+        const filterText = quickFilter.trim().toLowerCase()
+        const list = (filterText === ''
+          ? allList
+          : allList.filter(row => String(row.title ?? '').toLowerCase().includes(filterText)))
           .slice(0, 10)
         const width = 332
         const maxHeight = 560
@@ -4804,7 +4826,7 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'dsh-tb-office-quickpop-item',
             title: `${row.title} · ${t('office.quickInfoOpen')}`,
-            onClick: () => { openLinkedSession(row.sessionId) },
+            onClick: () => { openQuickInfoSession(row) },
           }, content)
         })
         quickPanel = h('div', {
@@ -4816,8 +4838,17 @@ window.__ModuleLoader__.load({
           onMouseLeave: hideQuickInfoNow,
         },
         h('div', { className: 'dsh-tb-office-quickpop-head' }, t('office.quickInfoHeading', { target })),
+        h('input', {
+          type: 'search',
+          className: 'dsh-tb-office-quickpop-filter',
+          value: quickFilter,
+          placeholder: t('office.quickInfoFilterPlaceholder'),
+          'aria-label': t('office.quickInfoFilterPlaceholder'),
+          onChange: (event) => { setQuickFilter(event.target.value) },
+        }),
         items.length === 0
-          ? h('div', { className: 'dsh-tb-office-quickpop-empty' }, t('office.quickInfoEmpty'))
+          ? h('div', { className: 'dsh-tb-office-quickpop-empty' },
+            filterText === '' ? t('office.quickInfoEmpty') : t('office.quickInfoNoMatch'))
           : h('div', { className: 'dsh-tb-office-quickpop-list' }, items))
       }
       let spotlightBubble = null
@@ -5152,6 +5183,7 @@ window.__ModuleLoader__.load({
           const [imagePreview, setImagePreview] = React.useState(null)
           const [quickOpen, setQuickOpen] = React.useState(false)
           const [quickWorkspaceId, setQuickWorkspaceId] = React.useState('')
+          const [quickWorkspaceQuery, setQuickWorkspaceQuery] = React.useState('')
           const [quickWorktree, setQuickWorktree] = React.useState(false)
           const [quickTitle, setQuickTitle] = React.useState('')
           const [quickText, setQuickText] = React.useState('')
@@ -6430,6 +6462,7 @@ window.__ModuleLoader__.load({
             quickModelSelectionRef.current = null
             setQuickOpen(false)
             setQuickTitle('')
+            setQuickWorkspaceQuery('')
             setQuickText('')
             setQuickFiles([])
             setQuickError(null)
@@ -6447,6 +6480,7 @@ window.__ModuleLoader__.load({
               : undefined
             const selected = preferred?.workspaceId ?? items[0]?.workspaceId ?? ''
             setQuickWorkspaceId(selected)
+            setQuickWorkspaceQuery('')
             setQuickWorktree(false)
             setQuickTitle('')
             setQuickText('')
@@ -6621,6 +6655,7 @@ window.__ModuleLoader__.load({
               if (path === null || path === undefined) return
               const workspace = await workspacesService.create({ path })
               setQuickWorkspaceId(workspace.workspaceId)
+              setQuickWorkspaceQuery('')
               setQuickWorktree(false)
             } catch {
               setQuickError(t('quickCreate.workspaceError'))
@@ -7862,6 +7897,11 @@ window.__ModuleLoader__.load({
           let quickDialogView = null
           if (quickOpen) {
             const workspaceItems = workspaces?.items ?? []
+            const workspaceFilterText = quickWorkspaceQuery.trim().toLowerCase()
+            const workspaceMatches = (item) => workspaceFilterText === ''
+              || `${item.title ?? ''}\n${item.path ?? ''}\n${item.workspaceId ?? ''}`.toLowerCase().includes(workspaceFilterText)
+            const filteredWorkspaceItems = workspaceItems.filter(item => workspaceMatches(item) || item.workspaceId === quickWorkspaceId)
+            const workspaceNoMatch = workspaceFilterText !== '' && !workspaceItems.some(workspaceMatches)
             const quickCanSubmit = quickWorkspaceId !== ''
               && (quickText.trim().length > 0 || quickFiles.length > 0)
             const quickModelCatalogService = ctx.get('remote.models')
@@ -7913,6 +7953,15 @@ window.__ModuleLoader__.load({
             h('div', { className: 'dsh-tb-interaction-body' },
               h('div', null,
                 h('div', { className: 'dsh-tb-field-label' }, t('quickCreate.workspace')),
+                h('input', {
+                  type: 'search',
+                  className: 'dsh-tb-quick-workspace-filter',
+                  value: quickWorkspaceQuery,
+                  disabled: quickBusy,
+                  placeholder: t('quickCreate.workspaceFilterPlaceholder'),
+                  'aria-label': t('quickCreate.workspaceFilterPlaceholder'),
+                  onChange: (event) => { setQuickWorkspaceQuery(event.target.value); setQuickError(null) },
+                }),
                 h('div', { className: 'dsh-tb-quick-row' },
                   h('select', {
                     className: 'dsh-tb-select',
@@ -7926,14 +7975,15 @@ window.__ModuleLoader__.load({
                     },
                   },
                   h('option', { value: '' }, t('quickCreate.workspacePlaceholder')),
-                  workspaceItems.map(item => h('option', {
+                  filteredWorkspaceItems.map(item => h('option', {
                     key: item.workspaceId, value: item.workspaceId,
                   }, item.title || item.path || item.workspaceId))),
                   h('button', {
                     type: 'button', className: 'dsh-tb-modal-button secondary dsh-tb-quick-new',
                     disabled: quickBusy,
                     onClick: () => { void createQuickWorkspace() },
-                  }, t('quickCreate.newWorkspace')))),
+                  }, t('quickCreate.newWorkspace'))),
+                workspaceNoMatch ? h('div', { className: 'dsh-tb-modal-hint' }, t('quickCreate.workspaceNoMatch')) : null),
               h('div', null,
                 h('div', { className: 'dsh-tb-field-label' }, t('quickCreate.name')),
                 h('input', {
@@ -8041,7 +8091,6 @@ window.__ModuleLoader__.load({
             t,
             Portal,
             onClose: closeOffice,
-            onOpenSession: openSession,
             onWorkerMenu: openWorkerMenu,
             onEmptySeat: openQuickCreate,
             onWorkerClick: (row) => {
