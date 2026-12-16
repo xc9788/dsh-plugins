@@ -407,10 +407,10 @@ window.__ModuleLoader__.load({
         overflow: hidden; box-sizing: border-box; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
         font-size: 14px; line-height: 1.6; }
       .dsh-tb-content { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0;
-        padding: 0 clamp(24px, 4vw, 48px) 24px; box-sizing: border-box; }
+        padding: 0 28px 16px 20px; box-sizing: border-box; }
       .dsh-tb-heading { display: flex; flex: none; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
-        gap: 16px; padding-top: 28px; margin-bottom: 20px; }
-      [data-platform='darwin'] .dsh-tb-heading { padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px)); }
+        gap: 16px; padding-top: 10px; margin-bottom: 16px;
+        padding-left: max(0px, calc(var(--dsh-frame-leading-clearance, 0px) - 20px)); }
       .dsh-tb-heading-title { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
       .dsh-tb-title-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px;
         margin-top: 2px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-module-platform);
@@ -887,9 +887,12 @@ window.__ModuleLoader__.load({
       .dsh-tb-modal.dsh-tb-office { width: min(1920px, 100%, max(calc((100dvh - 230px) * 1.75 + 124px), min(1240px, calc((100dvh - 230px) * 2.05 + 124px)))); max-height: calc(100dvh - 8px);
         display: flex; flex-direction: column;
         padding: 0; overflow: hidden; background: var(--dsw-alias-bg-layer-2); }
-      .dsh-tb-office-page { padding: 28px clamp(16px, 3vw, 32px) 20px; }
-      [data-platform='darwin'] .dsh-tb-office-page { padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px)); }
-      .dsh-tb-office-page .dsh-tb-office { flex: 1 1 0%; width: 100%; max-width: none; max-height: none; min-height: 0; margin: 0; }
+      .dsh-tb-office-page { padding: 0 28px 16px 20px; }
+      .dsh-tb-office-page .dsh-tb-office { flex: 1 1 0%; width: 100%; max-width: none; max-height: none; min-height: 0;
+        margin: 0; border-radius: 0; box-shadow: none; background: var(--dsw-alias-bg-base); }
+      .dsh-tb-office-page .dsh-tb-office-head { padding: 10px 0 6px;
+        padding-left: max(0px, calc(var(--dsh-frame-leading-clearance, 0px) - 20px)); }
+      .dsh-tb-office-page .dsh-tb-office-floor { margin: 0; }
       .dsh-tb-office-head { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto;
         align-items: center; column-gap: 10px; row-gap: 2px; padding: 8px 16px 6px; box-sizing: border-box; }
       .dsh-tb-office-heading { display: contents; }
@@ -1291,7 +1294,7 @@ window.__ModuleLoader__.load({
         .dsh-tb-office-empty-hit, .dsh-tb-office-empty-plus { transition: none !important; }
       }
       @media (max-width: 1180px) { .dsh-tb-board { grid-template-columns: repeat(4, minmax(260px, 1fr)); } }
-      @media (max-width: 767px) { .dsh-tb-content { padding-inline: 20px; }
+      @media (max-width: 767px) { .dsh-tb-content, .dsh-tb-office-page { padding-inline: 20px; }
         .dsh-tb-search-wrap { width: 100%; min-width: 0; } .dsh-tb-tools { width: 100%; }
         .dsh-tb-tool-wrap { flex: 1; min-width: 0; } .dsh-tb-filter { width: 100%; flex: 1; min-width: 0; }
         .dsh-tb-office-head-actions { width: 100%; justify-content: space-between; } }
@@ -4899,7 +4902,7 @@ window.__ModuleLoader__.load({
         'data-office-layout': layout.id,
         'data-office-capacity': String(layout.cap),
       },
-        h('div', { className: 'dsh-tb-office-head' },
+        h('div', { className: 'dsh-tb-office-head', 'data-window-drag': embedded ? '' : undefined },
           h('div', { className: 'dsh-tb-office-heading' },
             h('span', { className: 'dsh-tb-office-logo', 'aria-hidden': true }, h(OfficePixelIcon, { size: 22 })),
             h('div', { className: 'dsh-tb-office-heading-text' },
@@ -8041,7 +8044,7 @@ window.__ModuleLoader__.load({
             h('style', null, STYLE),
             isOfficePage ? officePageView : h('div', { className: 'dsh-tb-page' },
               h('div', { className: 'dsh-tb-content' },
-                h('div', { className: 'dsh-tb-heading' },
+                h('div', { className: 'dsh-tb-heading', 'data-window-drag': '' },
                   h('div', { className: 'dsh-tb-heading-title' },
                     h('span', { className: 'dsh-tb-title-icon', 'aria-hidden': true }, h(TaskBoardIcon, { size: 18 })),
                     h('div', { className: 'dsh-tb-heading-text' },
