@@ -2093,16 +2093,10 @@ window.__ModuleLoader__.load({
     function officeRowGroupNodes(grid, theme) {
       const nodes = []
       grid.walkways.forEach((walkway, index) => {
-        nodes.push(
-          h('rect', {
-            key: `walkway-fill-${index}`, className: 'dsh-tb-office-walkway',
-            x: 14, y: walkway.y, width: 252, height: walkway.height, fill: 'rgba(255,255,255,0.18)',
-          }),
-          h('line', {
-            key: `walkway-line-${index}`, className: 'dsh-tb-office-walkway-line',
-            x1: 22, y1: walkway.y + walkway.height / 2, x2: 258, y2: walkway.y + walkway.height / 2,
-            stroke: theme.trim, strokeWidth: 1.4, strokeDasharray: '8 10', opacity: 0.62, strokeLinecap: 'round',
-          }))
+        nodes.push(h('rect', {
+          key: `walkway-fill-${index}`, className: 'dsh-tb-office-walkway',
+          x: 14, y: walkway.y, width: 252, height: walkway.height, fill: 'rgba(255,255,255,0.18)',
+        }))
       })
       grid.pairDividers.forEach((divider, index) => {
         nodes.push(
