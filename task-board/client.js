@@ -147,6 +147,7 @@ window.__ModuleLoader__.load({
       'quickCreate.workspaceRequired': '请先选择或新建工作区',
       'quickCreate.workspaceError': '创建工作区失败，请重试',
       'quickCreate.error': '创建会话失败，请重试',
+      'quickCreate.modelError': '切换模型失败，请重试',
       'quickCreate.worktreeUnavailable': '当前环境不支持工作树模式',
       'quickCreate.worktreeError': '创建工作树失败，请重试',
       'quickCreate.hostOutdated': '任务看板后台尚未更新，请完全退出并重新打开客户端后重试',
@@ -331,6 +332,7 @@ window.__ModuleLoader__.load({
       'quickCreate.workspaceRequired': 'Select or create a workspace first',
       'quickCreate.workspaceError': 'Could not create the workspace. Try again.',
       'quickCreate.error': 'Could not create the session. Try again.',
+      'quickCreate.modelError': 'Could not switch the model. Try again.',
       'quickCreate.worktreeUnavailable': 'Worktree mode is not available in this environment',
       'quickCreate.worktreeError': 'Could not create the worktree. Try again.',
       'quickCreate.hostOutdated': 'The task board host is outdated. Quit and reopen the app, then try again.',
@@ -797,6 +799,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-card-checkbox:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
       .dsh-tb-modal .dsh-tb-quick-check { min-height: 16px; }
       .dsh-tb-modal.dsh-tb-quick { width: min(640px, 100%); }
+      .dsh-tb-quick .dsh-tb-modal-actions { align-items: center; flex-wrap: wrap; row-gap: 8px; }
       .dsh-tb-modal.dsh-tb-quick .dsh-tb-interaction-body { flex: 0 1 auto; }
       .dsh-tb-trigger-menu { display: flex; flex-direction: column; gap: 2px; max-height: 256px; overflow-y: auto;
         padding: 6px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md);
@@ -1722,10 +1725,10 @@ window.__ModuleLoader__.load({
         }
       }, [available, modelDirectories, sessionId])
       if (directory === null) return null
-      return h(TaskBoardContinueModelControl, { ...props, directory })
+      return h(TaskBoardModelPickerControl, { ...props, directory })
     }
 
-    function TaskBoardContinueModelControl(props) {
+    function TaskBoardModelPickerControl(props) {
       const {
         directory, disabled = false, blocked = false, tModel, menuControlRef,
       } = props
@@ -1742,6 +1745,7 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = React.useState('')
       const [selecting, setSelecting] = React.useState(false)
       const [localError, setLocalError] = React.useState(null)
+      const [menuPosition, setMenuPosition] = React.useState(null)
       const rootRef = React.useRef(null)
       const triggerRef = React.useRef(null)
       const menuRef = React.useRef(null)
@@ -1891,6 +1895,18 @@ window.__ModuleLoader__.load({
 
       const openMenu = () => {
         if (disabled === true || busy || openRef.current) return
+        const trigger = triggerRef.current
+        if (trigger !== null) {
+          const rect = trigger.getBoundingClientRect()
+          const viewportWidth = window.innerWidth
+          const viewportHeight = window.innerHeight
+          const left = Math.max(8, Math.min(rect.left, viewportWidth - 320 - 12))
+          const bottom = Math.max(8, Math.round(viewportHeight - rect.top + 8))
+          const maxHeight = Math.max(120, Math.min(380, Math.round(rect.top - 16)))
+          setMenuPosition({ left: Math.round(left), bottom, maxHeight })
+        } else {
+          setMenuPosition(null)
+        }
         rootFocusRef.current = null
         setPane('root')
         setQuery('')
@@ -2063,7 +2079,7 @@ window.__ModuleLoader__.load({
         if (!open) return undefined
         const closeOnPointerDown = (event) => {
           const target = event.target
-          if (target instanceof Element && target.matches('[data-task-board-modal="continue"]')) return
+          if (target instanceof Element && target.matches('[data-task-board-modal]')) return
           if (target instanceof Node) {
             if (rootRef.current?.contains(target) === true) return
             if (menuRef.current?.contains(target) === true) return
@@ -2272,6 +2288,9 @@ window.__ModuleLoader__.load({
             'aria-label': pane === 'model' ? tModel('menu.model') : pane === 'effort' ? tModel('menu.effort') : tModel('menu.aria'),
             'aria-busy': busy || loading,
             tabIndex: -1,
+            style: menuPosition === null || menuPosition === undefined
+              ? undefined
+              : { position: 'fixed', left: `${menuPosition.left}px`, bottom: `${menuPosition.bottom}px`, maxHeight: `${menuPosition.maxHeight}px` },
             onKeyDown: onMenuKeyDown,
             onMouseDown: (event) => {
               const target = event.target
@@ -2281,6 +2300,101 @@ window.__ModuleLoader__.load({
           errorView,
           paneContent)
           : null)
+    }
+
+    function createQuickModelDirectory(modelCatalogService, selectionRef) {
+      let snapshot = {
+        current: null, retainedEffort: undefined, routable: null, groups: [], failures: [],
+        status: 'idle', pending: null, error: null,
+      }
+      const listeners = new Set()
+      const update = (patch) => {
+        snapshot = { ...snapshot, ...patch }
+        for (const listener of [...listeners]) listener()
+      }
+      const load = () => {
+        update({ status: 'loading', error: null, pending: null })
+        return Promise.resolve().then(() => {
+          if (modelCatalogService === null || modelCatalogService === undefined
+            || typeof modelCatalogService.catalog !== 'function') {
+            throw new Error('model catalog unavailable')
+          }
+          return modelCatalogService.catalog()
+        }).then((response) => {
+          const value = response !== null && typeof response === 'object' && response.ok === true ? response.value : response
+          if (value === null || typeof value !== 'object' || !Array.isArray(value.groups)) {
+            throw new Error('invalid model catalog')
+          }
+          const previous = snapshot
+          const routableSelection = (selection) => selection !== null && selection !== undefined
+            && value.groups.some(group => group.id === selection.provider && Array.isArray(group.models)
+              && group.models.some(model => model.id === selection.model))
+          let current = previous.current
+          if (current === null) {
+            current = value.default !== null && value.default !== undefined && typeof value.default === 'object'
+              ? { ...value.default }
+              : null
+            if (current !== null && routableSelection(current) && selectionRef !== null && selectionRef !== undefined) {
+              selectionRef.current = { ...current }
+            }
+          }
+          update({
+            current,
+            groups: value.groups,
+            failures: Array.isArray(value.failures) ? value.failures : [],
+            status: 'ready',
+            pending: null,
+            error: null,
+            routable: current === null ? null : routableSelection(current),
+          })
+          return snapshot
+        }).catch((error) => {
+          update({ status: 'error', pending: null, error: error instanceof Error ? error.message : String(error) })
+          throw error
+        })
+      }
+      const select = (selection) => {
+        update({ status: 'selecting', pending: selection, error: null })
+        return Promise.resolve().then(() => {
+          if (selectionRef !== null && selectionRef !== undefined) selectionRef.current = { ...selection }
+          update({ current: { ...selection }, status: 'ready', pending: null, error: null, routable: true })
+          return { ok: true, value: undefined }
+        })
+      }
+      return {
+        store: {
+          getSnapshot: () => snapshot,
+          subscribe: (listener) => {
+            listeners.add(listener)
+            return () => { listeners.delete(listener) }
+          },
+        },
+        load,
+        select,
+      }
+    }
+
+    function TaskBoardQuickModelPicker(props) {
+      const {
+        available, modelCatalogService, selectionRef, disabled = false, blocked = false, tModel, menuControlRef,
+      } = props
+      const adapterRef = React.useRef(null)
+      if (adapterRef.current === null && available === true
+        && modelCatalogService !== null && modelCatalogService !== undefined
+        && typeof modelCatalogService.catalog === 'function') {
+        adapterRef.current = createQuickModelDirectory(modelCatalogService, selectionRef)
+      }
+      React.useEffect(() => () => {
+        if (selectionRef !== null && selectionRef !== undefined) selectionRef.current = null
+      }, [selectionRef])
+      if (available !== true || adapterRef.current === null) return null
+      return h(TaskBoardModelPickerControl, {
+        directory: adapterRef.current,
+        disabled,
+        blocked,
+        tModel,
+        menuControlRef,
+      })
     }
 
     function TaskBoardImageLightbox({ src, alt, Portal, dialogLabel, closeLabel, onClose }) {
@@ -4294,7 +4408,8 @@ window.__ModuleLoader__.load({
           const previewRequests = React.useRef(new Set())
           const menuRef = React.useRef(null)
           const savingRef = React.useRef(null)
-          const continueModelMenuRef = React.useRef(null)
+          const boardModelMenuRef = React.useRef(null)
+          const quickModelSelectionRef = React.useRef(null)
           const continueSessionId = continueDialog === null ? null : continueDialog.row.sessionId
           const continueHistory = React.useMemo(
             () => mergeContinueHistorySources(continueHistoryLocal, continueHistoryServer),
@@ -5423,6 +5538,7 @@ window.__ModuleLoader__.load({
 
           const resetQuickCreate = () => {
             releaseQuickPreviews()
+            quickModelSelectionRef.current = null
             setQuickOpen(false)
             setQuickText('')
             setQuickFiles([])
@@ -5446,6 +5562,7 @@ window.__ModuleLoader__.load({
             setQuickFiles([])
             setQuickError(null)
             setQuickBusy(false)
+            quickModelSelectionRef.current = null
             setQuickOpen(true)
           }, [releaseQuickPreviews, rememberModalFocus, workspaceFilter, workspaces])
 
@@ -5463,17 +5580,17 @@ window.__ModuleLoader__.load({
                     : continueDialog !== null ? 'continue' : null
               if (top === null) return
               if (continueDialog !== null && continueTriggerController.current?.menu?.getSnapshot?.()?.open === true) return
-              if (continueDialog !== null && continueModelMenuRef.current?.isOpen?.() === true) {
+              if ((continueDialog !== null || quickOpen) && boardModelMenuRef.current?.isOpen?.() === true) {
                 if (event.key === 'Escape') {
                   event.preventDefault()
                   event.stopPropagation()
-                  continueModelMenuRef.current.escape?.()
+                  boardModelMenuRef.current.escape?.()
                   return
                 }
                 if (event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) {
                   event.preventDefault()
                   event.stopPropagation()
-                  continueModelMenuRef.current.dismiss?.(true)
+                  boardModelMenuRef.current.dismiss?.(true)
                   return
                 }
               }
@@ -5637,6 +5754,9 @@ window.__ModuleLoader__.load({
               setQuickError(t(hostOutdated ? 'quickCreate.hostOutdated' : 'quickCreate.worktreeUnavailable'))
               return
             }
+            const selectedModel = quickModelSelectionRef.current === null || quickModelSelectionRef.current === undefined
+              ? null
+              : { ...quickModelSelectionRef.current }
             setQuickBusy(true)
             setQuickError(null)
             let sessionId = null
@@ -5673,6 +5793,35 @@ window.__ModuleLoader__.load({
                 sessionId,
                 { source: 'workspaceOperation' },
                 async (reference) => {
+                  if (selectedModel !== null) {
+                    const modelDirectories = ctx.get('modelDirectories')
+                    if (modelDirectories === undefined || modelDirectories === null || typeof modelDirectories.directoryFor !== 'function') {
+                      throw Object.assign(new Error('model selection service unavailable'), { code: 'model-selection-failed' })
+                    }
+                    let modelDirectory = null
+                    try {
+                      modelDirectory = modelDirectories.directoryFor(sessionId)
+                    } catch {
+                      modelDirectory = null
+                    }
+                    if (modelDirectory === null || modelDirectory === undefined || typeof modelDirectory.select !== 'function') {
+                      throw Object.assign(new Error('model selection directory unavailable'), { code: 'model-selection-failed' })
+                    }
+                    let applied = null
+                    try {
+                      applied = await modelDirectory.select(selectedModel)
+                    } catch {
+                      throw Object.assign(new Error('model selection failed'), { code: 'model-selection-failed' })
+                    }
+                    if (applied === null || applied === undefined || applied.ok !== true) {
+                      const appliedCode = applied !== null && applied !== undefined
+                        && applied.error !== null && applied.error !== undefined
+                        && typeof applied.error.code === 'string' ? applied.error.code : ''
+                      throw Object.assign(new Error('model selection failed'), {
+                        code: appliedCode === 'session/writer-held' ? 'session/writer-held' : 'model-selection-failed',
+                      })
+                    }
+                  }
                   const shell = conversation.input.for(reference.binding.ctx)
                   const initialized = conversation.input.requestDraftInitialization(reference.binding, {
                     prompt: text,
@@ -5714,6 +5863,8 @@ window.__ModuleLoader__.load({
               const code = error !== null && typeof error === 'object' && typeof error.code === 'string' ? error.code : ''
               if (code === 'worktree-unavailable') setQuickError(t('quickCreate.worktreeUnavailable'))
               else if (code === 'worktree-failed') setQuickError(t('quickCreate.worktreeError'))
+              else if (code === 'model-selection-failed') setQuickError(t('quickCreate.modelError'))
+              else if (code === 'session/writer-held') setQuickError(tModel('error.sessionInUse'))
               else setQuickError(t('quickCreate.error'))
             } finally {
               setQuickBusy(false)
@@ -6494,8 +6645,8 @@ window.__ModuleLoader__.load({
               'data-task-board-modal': 'continue',
               onMouseDown: (event) => {
                 if (event.target !== event.currentTarget) return
-                if (continueModelMenuRef.current?.isOpen?.() === true) {
-                  continueModelMenuRef.current.dismiss?.(false)
+                if (boardModelMenuRef.current?.isOpen?.() === true) {
+                  boardModelMenuRef.current.dismiss?.(false)
                   return
                 }
                 if (!continueBusy) closeContinue()
@@ -6686,7 +6837,7 @@ window.__ModuleLoader__.load({
                 disabled: continueBusy,
                 blocked: imagePreview !== null,
                 tModel,
-                menuControlRef: continueModelMenuRef,
+                menuControlRef: boardModelMenuRef,
               }),
               h('button', {
                 type: 'button', className: 'dsh-tb-modal-button secondary', disabled: continueBusy,
@@ -6720,6 +6871,12 @@ window.__ModuleLoader__.load({
             const workspaceItems = workspaces?.items ?? []
             const quickCanSubmit = quickWorkspaceId !== ''
               && (quickText.trim().length > 0 || quickFiles.length > 0)
+            const quickModelCatalogService = ctx.get('remote.models')
+            const quickModelDirectoryService = ctx.get('modelDirectories')
+            const quickModelAvailable = quickModelCatalogService !== null && quickModelCatalogService !== undefined
+              && typeof quickModelCatalogService.catalog === 'function'
+              && quickModelDirectoryService !== null && quickModelDirectoryService !== undefined
+              && typeof quickModelDirectoryService.directoryFor === 'function'
             const pasteQuickFiles = (event) => {
               const clipboard = event.clipboardData
               if (clipboard === null || clipboard === undefined) return
@@ -6740,7 +6897,12 @@ window.__ModuleLoader__.load({
               className: 'dsh-tb-modal-mask',
               'data-task-board-modal': 'quick',
               onMouseDown: (event) => {
-                if (event.target === event.currentTarget && !quickBusy) closeQuickCreate()
+                if (event.target !== event.currentTarget) return
+                if (boardModelMenuRef.current?.isOpen?.() === true) {
+                  boardModelMenuRef.current.dismiss?.(false)
+                  return
+                }
+                if (!quickBusy) closeQuickCreate()
               },
               onKeyDown: (event) => {
                 if (event.key === 'Escape' && !quickBusy) {
@@ -6837,6 +6999,15 @@ window.__ModuleLoader__.load({
               h('div', { className: 'dsh-tb-modal-hint' }, t('continueHint'))),
             quickError !== null ? h('div', { className: 'dsh-tb-modal-error', role: 'alert' }, quickError) : null,
             h('div', { className: 'dsh-tb-modal-actions' },
+              h(TaskBoardQuickModelPicker, {
+                available: quickModelAvailable,
+                modelCatalogService: quickModelCatalogService,
+                selectionRef: quickModelSelectionRef,
+                disabled: quickBusy,
+                blocked: imagePreview !== null,
+                tModel,
+                menuControlRef: boardModelMenuRef,
+              }),
               h('button', {
                 type: 'button', className: 'dsh-tb-modal-button secondary', disabled: quickBusy,
                 onClick: closeQuickCreate,
