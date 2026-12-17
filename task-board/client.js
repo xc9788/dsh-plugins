@@ -911,7 +911,7 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-page .dsh-tb-office-labels { flex: none; }
       .dsh-tb-office-page .dsh-tb-office-scenes { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
       .dsh-tb-office-page .dsh-tb-office-column { min-height: 0; }
-      .dsh-tb-office-page .dsh-tb-office-column svg { height: 100%; }
+      .dsh-tb-office-page .dsh-tb-office-column > svg { height: 100%; }
       .dsh-tb-office-head { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto;
         align-items: center; column-gap: 10px; row-gap: 2px; padding: 8px 16px 6px; box-sizing: border-box; }
       .dsh-tb-office-heading { display: contents; }
@@ -1145,9 +1145,12 @@ window.__ModuleLoader__.load({
       .dsh-tb-office-compressed.is-spotlight { filter: drop-shadow(0 0 4px rgba(255, 209, 102, .95)); }
       .dsh-tb-office-compressed { cursor: pointer; }
       .dsh-tb-office-compressed:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
-      .dsh-tb-office.is-column-expanded .dsh-tb-office-scenes { align-items: start; }
-      .dsh-tb-office-page .dsh-tb-office.is-column-expanded .dsh-tb-office-scenes { flex: none; grid-auto-rows: auto; }
-      .dsh-tb-office-page .dsh-tb-office.is-column-expanded .dsh-tb-office-column svg { height: auto; }
+      .dsh-tb-office-column.is-expanded { position: relative; min-height: 0; }
+      .dsh-tb-office-column-expanded { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
+      .dsh-tb-office-column-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+      .dsh-tb-office-column-scroll > svg { display: block; width: 100%; height: auto; }
+      .dsh-tb-office-column-footer { flex: none; }
+      .dsh-tb-office-column-footer > svg { display: block; width: 100%; height: auto; }
       .dsh-tb-office-nameplate.is-walking-away { opacity: 0; }
       .dsh-tb-office-nameplate.is-arriving { animation: dsh-tb-office-nameplate-in .34s ease-out; }
       @keyframes dsh-tb-office-nameplate-in { from { opacity: 0; } to { opacity: 1; } }
@@ -3643,7 +3646,24 @@ window.__ModuleLoader__.load({
       }, nodes)
     }
 
-    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag, layout = OFFICE_LAYOUT_WIDE, stretch = false, expanded = false, onToggleCompressed) {
+    function officeCompressedFooter(status, t, onToggle) {
+      const theme = OFFICE_THEMES[status]
+      const patternId = `dsh-tb-office-compressed-floor-${status}`
+      return h('svg', {
+        viewBox: '0 0 280 56',
+        preserveAspectRatio: 'xMidYMid meet',
+        shapeRendering: 'crispEdges',
+      },
+      h('defs', { key: 'defs' },
+        h('pattern', { id: patternId, width: 32, height: 32, patternUnits: 'userSpaceOnUse' },
+          h('rect', { width: 32, height: 32, fill: theme.floor }),
+          h('rect', { x: 0, y: 0, width: 16, height: 16, fill: theme.floorAlt }),
+          h('rect', { x: 16, y: 16, width: 16, height: 16, fill: theme.floorAlt }))),
+      h('rect', { key: 'floor', x: 0, y: 0, width: 280, height: 56, fill: `url(#${patternId})` }),
+      officeCompressedArea(0, t, status, false, 0, true, onToggle))
+    }
+
+    function officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag, layout = OFFICE_LAYOUT_WIDE, stretch = false, expanded = false, onToggleCompressed, showCompressed = true) {
       const theme = OFFICE_THEMES[status]
       const canExpand = items.length > layout.cap
       const isExpanded = expanded === true && canExpand
@@ -3652,7 +3672,9 @@ window.__ModuleLoader__.load({
       const rows = isExpanded ? Math.max(layout.rows, Math.ceil(items.length / layout.columns)) : layout.rows
       const grid = officeWorkerGrid(rows === layout.rows ? layout : { ...layout, rows })
       const lastRowCenter = grid.rowCenters[grid.rowCenters.length - 1] ?? 0
-      const svgHeight = isExpanded ? Math.max(640, Math.ceil(lastRowCenter + 100)) : 640
+      const svgHeight = isExpanded
+        ? Math.max(640, Math.ceil(lastRowCenter + (showCompressed ? 100 : 44)))
+        : 640
       const compressedY = svgHeight - 56
       const patternId = `dsh-tb-office-floor-${status}`
       const elements = [
@@ -3677,7 +3699,7 @@ window.__ModuleLoader__.load({
         })
         elements.push(officeWorkstationRow(rowIndex, grid, status, theme, rowItems, onEmptySeat, onWorkerClick, drag))
       }
-      if (canExpand) {
+      if (canExpand && showCompressed) {
         elements.push(officeCompressedArea(extra, t, status, spotlight?.anchor === 'compressed' && spotlight?.status === status,
           compressedY, isExpanded, onToggleCompressed))
       }
@@ -3975,12 +3997,26 @@ window.__ModuleLoader__.load({
         },
         h(OfficeQuickIcon),
         h('span', { className: 'dsh-tb-office-quick-label' }, t('office.quickInfoShort')))))
-        sceneCells.push(h('div', {
-          key: `scene-${status}`,
-          className: `dsh-tb-office-column is-${status}${dragOver === status ? ' is-drag-over' : ''}${walkTarget ? ' is-walk-target' : ''}${isExpanded ? ' is-expanded' : ''}`,
-          'data-office-drop': status,
-          'data-office-expanded': isExpanded ? 'true' : undefined,
-        }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag, layout, stretch, isExpanded, onToggleCompressed)))
+        const columnClass = `dsh-tb-office-column is-${status}${dragOver === status ? ' is-drag-over' : ''}${walkTarget ? ' is-walk-target' : ''}${isExpanded ? ' is-expanded' : ''}`
+        if (isExpanded) {
+          sceneCells.push(h('div', {
+            key: `scene-${status}`,
+            className: columnClass,
+            'data-office-drop': status,
+            'data-office-expanded': 'true',
+          },
+          h('div', { className: 'dsh-tb-office-column-expanded' },
+            h('div', { className: 'dsh-tb-office-column-scroll' },
+              officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag, layout, stretch, true, onToggleCompressed, false)),
+            h('div', { className: 'dsh-tb-office-column-footer' },
+              officeCompressedFooter(status, t, onToggleCompressed)))))
+        } else {
+          sceneCells.push(h('div', {
+            key: `scene-${status}`,
+            className: columnClass,
+            'data-office-drop': status,
+          }, officeColumnSvg(status, items, t, onHover, onLeave, onWorkerMenu, spotlight, onEmptySeat, onWorkerClick, drag, layout, stretch, false, onToggleCompressed, true)))
+        }
         if (index < STATUSES.length - 1) {
           labelCells.push(h('div', { key: `label-aisle-${status}`, className: 'dsh-tb-office-label-aisle', 'aria-hidden': true }))
           sceneCells.push(h('div', { key: `aisle-${status}`, className: 'dsh-tb-office-aisle', 'aria-hidden': true }))
@@ -4206,6 +4242,16 @@ window.__ModuleLoader__.load({
             if (before.top < floorRect.top + 8) floor.scrollTop -= (floorRect.top + 8) - before.top
             else if (before.bottom > floorRect.bottom - 8) floor.scrollTop += before.bottom - (floorRect.bottom - 8)
           }
+          const columnScroll = target.closest('.dsh-tb-office-column-scroll')
+          if (columnScroll !== null) {
+            const scrollRect = columnScroll.getBoundingClientRect()
+            const beforeScroll = target.getBoundingClientRect()
+            if (beforeScroll.top < scrollRect.top + 8) {
+              columnScroll.scrollTop -= (scrollRect.top + 8) - beforeScroll.top
+            } else if (beforeScroll.bottom > scrollRect.bottom - 8) {
+              columnScroll.scrollTop += beforeScroll.bottom - (scrollRect.bottom - 8)
+            }
+          }
           anchorRect = target.getBoundingClientRect()
         } else if (event !== undefined && event !== null && event.currentTarget !== null
           && typeof event.currentTarget.getBoundingClientRect === 'function') {
@@ -4309,8 +4355,24 @@ window.__ModuleLoader__.load({
           const floorRect = floor !== null ? floor.getBoundingClientRect() : targetRect
           targetY = Math.max(120, Math.min(630, (Math.min(targetRect.bottom, floorRect.bottom - 22) - targetRect.top) / scaleY))
         }
-        const toX = targetRect.left + targetX * scaleX
-        const toY = targetRect.top + targetY * scaleY
+        let animatedRect = targetRect
+        if (expandedTarget && targetSvg !== null) {
+          const columnScroll = targetColumn.querySelector('.dsh-tb-office-column-scroll')
+          if (columnScroll !== null) {
+            const scrollRect = columnScroll.getBoundingClientRect()
+            const rowY = targetRect.top + targetY * scaleY
+            if (rowY < scrollRect.top + 18 || rowY > scrollRect.bottom - 18) {
+              columnScroll.scrollTop += rowY - (scrollRect.top + scrollRect.height / 2)
+              animatedRect = targetSvg.getBoundingClientRect()
+            }
+          }
+        }
+        const animatedScaleX = animatedRect.width / 280
+        const animatedScaleY = animatedRect.height > 0
+          ? animatedRect.height / (Number.isFinite(targetViewBoxHeight) && targetViewBoxHeight > 0 ? targetViewBoxHeight : 640)
+          : animatedScaleX
+        const toX = animatedRect.left + targetX * animatedScaleX
+        const toY = animatedRect.top + targetY * animatedScaleY
         const sourceRect = workerEl.getBoundingClientRect()
         const fromX = sourceRect.left + sourceRect.width / 2
         const fromY = sourceRect.bottom
@@ -5004,7 +5066,7 @@ window.__ModuleLoader__.load({
       h(OfficeWalkingWorker, { look: entry.look })))
       const officeNode = h('div', {
         ref: modalRef,
-        className: `dsh-tb-modal dsh-tb-office is-${layout.id}${drag !== null ? ' is-dragging' : ''}${embedded ? ' is-page' : ''}${expandedActive ? ' is-column-expanded' : ''}`,
+        className: `dsh-tb-modal dsh-tb-office is-${layout.id}${drag !== null ? ' is-dragging' : ''}${embedded ? ' is-page' : ''}`,
         role: embedded ? 'region' : 'dialog',
         'aria-modal': embedded ? undefined : 'true',
         'aria-label': t('office.title'),
