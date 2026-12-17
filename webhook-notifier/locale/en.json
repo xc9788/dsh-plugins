@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Webhook notifications",
+    "description": "Adds a Webhook notifications page to the sidebar. Choose associated workspaces and notification nodes, then configure one or more Feishu or WeCom group-bot webhooks. Completed conversations send the conversation title and latest answer; approval, question, and plan-review nodes send a reminder for the action that needs attention. Webhook URLs and signing secrets stay in local credentials and are never shown again; earlier messages are not replayed."
+  }
+}

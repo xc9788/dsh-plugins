@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <defs>
+    <linearGradient id="wn-bell" x1="9" y1="5" x2="27" y2="31" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6BA5FF"/>
+      <stop offset="1" stop-color="#3D78E6"/>
+    </linearGradient>
+  </defs>
+  <path d="M18 5.8c-5.2 0-8.6 4.1-8.6 9.1v4.3c0 1.8-.9 3.2-2.4 4.6-.5.5-.1 1.4.6 1.4h20.8c.7 0 1.1-.9.6-1.4-1.5-1.4-2.4-2.8-2.4-4.6v-4.3c0-5-3.4-9.1-8.6-9.1Z" fill="url(#wn-bell)"/>
+  <path d="M14.9 25.1c.3 1.8 1.5 3.2 3.1 3.2s2.8-1.4 3.1-3.2" fill="none" stroke="#2F62C7" stroke-width="2.1" stroke-linecap="round"/>
+  <circle cx="27.3" cy="9.2" r="4.4" fill="#FFFFFF"/>
+  <circle cx="27.3" cy="9.2" r="3.4" fill="#2DBE8A"/>
+  <path d="M25.8 9.2l1 1.1 1.9-2.1" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

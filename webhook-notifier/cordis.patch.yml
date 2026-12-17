@@ -1,0 +1,3 @@
+- insert:
+    - id: webhook-notifier
+      name: '@local/webhook-notifier'
