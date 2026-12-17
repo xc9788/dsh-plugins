@@ -1,6 +1,8 @@
 /** Host half: persists per-Session task board statuses. */
 
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -15,6 +17,8 @@ const MAX_SESSION_ID_LENGTH = 200
 const USER_HISTORY_LIMIT = 50
 const STATUSES = new Set(['todo', 'doing', 'done', 'paused'])
 const API_REVISION = '3'
+const GIT_TIMEOUT_MS = 120_000
+const GIT_MAX_BUFFER = 16 * 1024 * 1024
 
 let writeTail = Promise.resolve()
 
@@ -330,7 +334,10 @@ function sendJson(res, status, payload) {
 function worktreeSupport(ctx) {
   const forgePanel = ctx.get('forgePanel')
   if (typeof forgePanel?.requestWorktree === 'function') return true
-  return ctx.get('worktrees') !== undefined && typeof ctx.get('agents')?.get === 'function'
+  if (typeof ctx.get('agents')?.get !== 'function') return false
+  if (typeof ctx.get('worktrees')?.create === 'function') return true
+  const workingDirectory = ctx.get('workingDirectory')
+  return typeof workingDirectory?.get === 'function' && typeof workingDirectory?.set === 'function'
 }
 
 /** @param {import('@deepseek-ai/cordis').Context} ctx - Host context. @param {object} state - Board state. @returns {object} State plus current host capabilities. */
@@ -339,10 +346,162 @@ function withCapabilities(ctx, state) {
 }
 
 /**
+ * Run Git without a shell and return stdout.
+ * @param {string[]} args - Arguments after the shared Git safety options and `-C <cwd>`.
+ * @param {string} cwd - Directory whose repository is queried.
+ * @param {{ env?: Record<string, string>, allowedExitCodes?: number[] }} options - Extra environment and accepted statuses.
+ * @returns {Promise<string>} Stdout.
+ */
+function runGit(args, cwd, { env, allowedExitCodes = [0] } = {}) {
+  return new Promise((resolvePromise, reject) => {
+    execFile('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-C', cwd, ...args], {
+      timeout: GIT_TIMEOUT_MS,
+      maxBuffer: GIT_MAX_BUFFER,
+      windowsHide: true,
+      env: env === undefined ? process.env : { ...process.env, ...env },
+    }, (error, stdout, stderr) => {
+      if (error !== null) {
+        const exitCode = typeof error.code === 'number' ? error.code : -1
+        if (!allowedExitCodes.includes(exitCode)) {
+          const detail = String(stderr || stdout || error.message).trim()
+          reject(new Error(detail || 'git command failed'))
+          return
+        }
+      }
+      resolvePromise(String(stdout))
+    })
+  })
+}
+
+/** @param {string} path - Candidate path. @returns {Promise<boolean>} Whether the path exists, including a dangling symlink. */
+async function pathExists(path) {
+  try {
+    await stat(path)
+    return true
+  } catch (error) {
+    if (error !== null && typeof error === 'object' && 'code' in error
+      && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) return false
+    throw error
+  }
+}
+
+/**
+ * Generate a branch and checkout name that is valid for Git and identifies the Session.
+ * @param {string} sessionId - Session that will own the checkout.
+ * @returns {string} A fresh candidate name.
+ */
+function directWorktreeName(sessionId) {
+  const id = String(sessionId)
+    .replace(/^session-/u, '')
+    .replace(/[^a-zA-Z0-9]/gu, '')
+    .slice(0, 8)
+    .toLowerCase() || 'session'
+  return `dsh-${id}-${randomBytes(3).toString('hex')}`
+}
+
+/**
+ * Disable repository-configured checkout filters for one command without changing Git config.
+ * @param {string} checkout - New checkout whose Git config is read.
+ * @returns {Promise<Record<string, string>>} Environment overrides for the checkout command.
+ */
+async function checkoutFilterEnv(checkout) {
+  const configured = await runGit([
+    'config', '--null', '--name-only', '--get-regexp', '^filter\\.',
+  ], checkout, { allowedExitCodes: [0, 1] })
+  const drivers = new Set()
+  for (const key of configured.split('\0')) {
+    const separator = key.lastIndexOf('.')
+    if (separator > 'filter.'.length
+      && ['clean', 'smudge', 'process', 'required'].includes(key.slice(separator + 1))) {
+      drivers.add(key.slice('filter.'.length, separator))
+    }
+  }
+  const env = { GIT_CONFIG_COUNT: String(drivers.size * 4) }
+  let index = 0
+  for (const driver of drivers) {
+    for (const attribute of ['clean', 'smudge', 'process', 'required']) {
+      env[`GIT_CONFIG_KEY_${index}`] = `filter.${driver}.${attribute}`
+      env[`GIT_CONFIG_VALUE_${index}`] = attribute === 'required' ? 'false' : ''
+      index++
+    }
+  }
+  return env
+}
+
+/**
+ * Create a checkout and switch a not-yet-started Session to it without any DSH worktree service.
+ * This is the fallback for fresh profiles where the official forge bundle, its worktree service,
+ * and its composer menu are not installed. It never uses a shell and disables checkout hooks and
+ * configured filters, like the official worktree service.
+ * @param {import('@deepseek-ai/cordis').Context} ctx - Host context carrying Agents and Working directory.
+ * @param {any} agent - Session Agent that will enter the checkout.
+ * @param {string} sessionId - Session id used to name the branch.
+ * @returns {Promise<Record<string, unknown>>} Worktree request result.
+ */
+async function createWorktreeWithoutService(ctx, agent, sessionId) {
+  const workingDirectory = ctx.get('workingDirectory')
+  if (workingDirectory === undefined || typeof workingDirectory.get !== 'function'
+    || typeof workingDirectory.set !== 'function') {
+    throw Object.assign(new Error('worktree unavailable'), { status: 503, code: 'worktree-unavailable' })
+  }
+  const current = workingDirectory.get(agent.session)
+  if (typeof current !== 'string' || current.length === 0) throw new Error('current working directory unavailable')
+  const cwd = await realpath(current)
+  const repositoryRoot = await realpath((await runGit(['rev-parse', '--show-toplevel'], cwd)).trim())
+  const baseCommit = (await runGit(['rev-parse', '--verify', 'HEAD^{commit}'], cwd)).trim()
+  const pool = join(cwd, '.agents', 'worktrees')
+  await mkdir(pool, { recursive: true })
+  const ignoreFile = join(pool, '.gitignore')
+  if (!(await pathExists(ignoreFile))) {
+    await writeFile(ignoreFile, '*\n', { encoding: 'utf8', flag: 'wx' }).catch((error) => {
+      if (!(error !== null && typeof error === 'object' && error.code === 'EEXIST')) throw error
+    })
+  }
+  let lastError
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const branch = directWorktreeName(sessionId)
+    const target = join(pool, branch)
+    if (await pathExists(target)) continue
+    const existing = await runGit([
+      'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`,
+    ], repositoryRoot, { allowedExitCodes: [0, 1] })
+    if (existing.trim().length > 0) continue
+    let added = false
+    try {
+      await runGit([
+        '--work-tree', repositoryRoot, 'worktree', 'add', '--no-checkout',
+        '-b', branch, '--', target, baseCommit,
+      ], repositoryRoot)
+      added = true
+      const filterEnv = await checkoutFilterEnv(target)
+      await runGit([
+        '--work-tree', target, 'reset', '--hard', '--no-recurse-submodules', baseCommit,
+      ], target, { env: filterEnv })
+      const path = await workingDirectory.set(agent, target, AbortSignal.timeout(30_000))
+      return {
+        ok: true,
+        mode: 'git',
+        worktree: { path, branch, baseCommit, repositoryRoot },
+      }
+    } catch (error) {
+      lastError = error
+      if (added) {
+        await runGit(['worktree', 'remove', '--force', '--', target], repositoryRoot).catch(() => {})
+        await runGit(['branch', '-D', branch], repositoryRoot).catch(() => {})
+      }
+      if (!added && attempt < 2 && /already exists|already checked out|already used/iu.test(String(error))) continue
+      break
+    }
+  }
+  throw lastError ?? new Error('could not allocate a worktree name')
+}
+
+/**
  * Create or request a worktree for a Session that has not started its first turn.
  * The official forge panel path records the request and holds the first message
- * until the worktree exists; without that service the worktree service creates
- * and enters the checkout directly.
+ * until the worktree exists. Without that service the worktree service creates
+ * and enters the checkout directly; when neither official service is mounted,
+ * this plugin creates the checkout and moves the Session with its own Git fallback.
  * @param {import('@deepseek-ai/cordis').Context} ctx - Host context.
  * @param {string} sessionId - Session created for a quick-start message.
  * @returns {Promise<Record<string, unknown>>} Worktree request result.
@@ -359,34 +518,43 @@ async function requestWorktree(ctx, sessionId) {
       await forgePanel.requestWorktree(session, null, null, AbortSignal.timeout(30_000))
       return { ok: true, mode: 'requested' }
     } catch (error) {
-      if (error !== null && typeof error === 'object' && error.code === 'forgePanel/worktrees-unavailable') {
-        throw Object.assign(new Error('worktree unavailable', { cause: error }), { status: 503, code: 'worktree-unavailable' })
+      if (error === null || typeof error !== 'object' || error.code !== 'forgePanel/worktrees-unavailable') {
+        throw Object.assign(new Error('worktree request failed', { cause: error }), { status: 500, code: 'worktree-failed' })
       }
-      throw Object.assign(new Error('worktree request failed', { cause: error }), { status: 500, code: 'worktree-failed' })
     }
   }
   const worktrees = ctx.get('worktrees')
   const agents = ctx.get('agents')
-  if (worktrees === undefined || typeof agents?.get !== 'function') {
+  const agent = typeof agents?.get === 'function' ? agents.get(sessionId) : undefined
+  if (typeof worktrees?.create === 'function' && agent !== undefined) {
+    try {
+      const created = await worktrees.create(agent, {}, AbortSignal.timeout(600_000))
+      return {
+        ok: true,
+        mode: 'created',
+        worktree: {
+          path: created.path,
+          branch: created.branch,
+          baseCommit: created.baseCommit,
+          repositoryRoot: created.repositoryRoot,
+        },
+      }
+    } catch (error) {
+      if (error === null || typeof error !== 'object' || error.code !== 'WORKTREE_UNAVAILABLE') {
+        throw Object.assign(new Error('worktree creation failed', { cause: error }), { status: 500, code: 'worktree-failed' })
+      }
+    }
+  }
+  if (typeof agents?.get !== 'function' || typeof ctx.get('workingDirectory')?.set !== 'function') {
     throw Object.assign(new Error('worktree unavailable'), { status: 503, code: 'worktree-unavailable' })
   }
-  const agent = agents.get(sessionId)
   if (agent === undefined) {
     throw Object.assign(new Error('session unavailable'), { status: 404, code: 'session-unavailable' })
   }
   try {
-    const created = await worktrees.create(agent, {}, AbortSignal.timeout(600_000))
-    return {
-      ok: true,
-      mode: 'created',
-      worktree: {
-        path: created.path,
-        branch: created.branch,
-        baseCommit: created.baseCommit,
-        repositoryRoot: created.repositoryRoot,
-      },
-    }
+    return await createWorktreeWithoutService(ctx, agent, sessionId)
   } catch (error) {
+    if (error !== null && typeof error === 'object' && error.code === 'worktree-unavailable') throw error
     throw Object.assign(new Error('worktree creation failed', { cause: error }), { status: 500, code: 'worktree-failed' })
   }
 }
